@@ -445,11 +445,11 @@ export const WEAPONS = [
   {
     id: 'destroyer', code: 7070, name: '毀滅者', en: 'Destroyer',
     category: 'bow', subtype: 'longbow', cost: 20, rarity: 'mythic', sprite: 'wpn_destroyer',
-    stats: { pow: 60.0, loadTime: 2.0, projSpd: 10.0 * MS_TO_PX, range: 900, weight: 320, allEm: -100 },
+    stats: { pow: 120.0, loadTime: 2.0, projSpd: 10.0 * MS_TO_PX, range: 900, weight: 320, allEm: -100 },
     lore: '自魔物殘骸所鑄造的毀滅之弓，因其威能而被施加禁錮。',
     abilities: [
-      S('被動', '被封印的神話 Sealed Mythic Bow', '毀滅者將會固定擁有 60 POW、2.0 秒基準拉弓、0 🏹STR，並且你的箭矢會以 10 m/s 的固定速度行進。只有拉滿毀滅者時，玩家才可造成傷害。'),
-      S('被動', '咒縛蝕啃 Seal Devour', '在戰鬥狀態時，「被封印的神話」將不再生效。毀滅者的⌚拉弓時間將減半，POW 將被減少 80%，而箭矢飛行速度會被減少 3 m/s。'),
+      S('被動', '被封印的神話 Sealed Mythic Bow', '毀滅者將會固定擁有 120 POW、2.0 秒基準拉弓、0 🏹STR，並且你的箭矢會以 10 m/s 的固定速度行進。只有拉滿毀滅者時，玩家才可造成傷害。'),
+      S('被動', '咒縛蝕啃 Seal Devour', '在戰鬥狀態時，「被封印的神話」將不再生效。毀滅者的⌚拉弓時間將減半，POW 將被減少 80%（24 POW），而箭矢飛行速度會被減少 3 m/s。'),
       S('被動', '咒縛移轉 Seal Inheritance', '在戰鬥狀態時，你會被附加封印效果（-40% 最大 HP）。')
     ]
   },
@@ -492,7 +492,7 @@ export const WEAPONS = [
     doubleE: { name: '喪狂舞步', cd: 25.0, minMana: 10000, manaCost: 10000, radiusBlocks: 15, debuffDur: 5.0, curseDur: 120, curseMax: 5, curseInterval: 18, selfDmgDownDur: 5.0 },
     lore: '以歡快舞步印證昔日風光。',
     abilities: [
-      S('左鍵/自動', '華爾茲的迴聲 Echo of Waltz', '射出一發射程為 15 格，以 5 m/s 速度行走的衝擊波（暗屬性傷害，穿透）。消耗 1100 Mana。'),
+      S('左鍵/自動', '華爾茲的迴聲 Echo of Waltz', '射出一發寬度 2 格、射程 15 格，以 5 m/s 速度推進的暗屬性月牙衝擊波（全貫穿）。消耗 1100 Mana。'),
       S('[雙擊 E]', '喪狂舞步 Frenzied Steps', '根據玩家的元素，在 5 秒內給予 15 格半徑範圍內的敵人所對應的元素減益效果。受影響的敵人會被附加持續 120 秒的詛咒，詛咒最多可疊加 5 次（每次附加詛咒之間有 18 秒的間隔）。一旦使用，使用者的 ALL DMG 將被減少 50%（5 秒）。消耗至少 10000 Mana（冷卻 25 秒）。'),
       S('被動', '華爾茲舞疫 Waltzing Plague', '對於每個級別的詛咒，華爾茲的迴聲將會造成額外的 4 點暗屬性 DMG。')
     ]

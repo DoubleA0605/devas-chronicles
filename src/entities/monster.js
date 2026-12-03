@@ -1,4 +1,4 @@
-// Monster & 10 Distinct Boss Definitions, PvE Vision Aggro AI, Building Collision & Special Attack Flash (for F-key Perfect Parry)
+// Monster & 10 Distinct Boss Definitions, Multi-Pattern Boss AI, Phase 2 Enrage, Telegraphs & Perfect Parry Flash
 import { createAffinityState, tickEntityElementEffects } from '../engine/elementSystem.js';
 import { WORLD_PX } from '../constants.js';
 
@@ -49,80 +49,93 @@ export const MONSTER_DEFS = {
     ranged: false, specialCd: 4.8
   },
 
-  // ===================== ALL 10 DEVAS BOSS TYPES =====================
+  // ===================== ALL 10 DEVAS BOSS TYPES (UPGRADED DMG + 3 DISTINCT PATTERNS + PHASE 2 ENRAGE) =====================
   boss_colossus: {
     id: 'boss_colossus', name: '【先鋒首領】晶脈巨像・伊格尼斯', sprite: 'boss_colossus',
     isBoss: true, radius: 38, bossStyle: 'magma_ring',
-    hp: 650, def: 45, dmg: 22, speed: 90, affinityBase: 48, xp: 140, gold: 120,
-    ranged: true, projElement: 'fire', projColor: '#FF4D36', specialCd: 4.5,
+    hp: 780, def: 46, dmg: 38, speed: 96, affinityBase: 48, xp: 150, gold: 130,
+    ranged: true, projElement: 'fire', projColor: '#FF4D36', specialCd: 4.1,
     dropRarity: 'legendary'
   },
   boss_pegasus: {
     id: 'boss_pegasus', name: '【先鋒首領】聖翼天馬・珀伽索斯', sprite: 'boss_pegasus',
     isBoss: true, radius: 38, bossStyle: 'holy_charge',
-    hp: 620, def: 36, dmg: 24, speed: 148, affinityBase: 46, xp: 145, gold: 125,
-    ranged: true, projElement: 'light', projColor: '#FFF570', specialCd: 3.9,
+    hp: 740, def: 38, dmg: 42, speed: 154, affinityBase: 46, xp: 155, gold: 135,
+    ranged: true, projElement: 'light', projColor: '#FFF570', specialCd: 3.6,
     dropRarity: 'legendary'
   },
   boss_hive_queen: {
     id: 'boss_hive_queen', name: '【先鋒首領】劇毒蜂后・維斯帕', sprite: 'boss_hive_queen',
     isBoss: true, radius: 38, bossStyle: 'swarm_queen',
-    hp: 640, def: 38, dmg: 21, speed: 112, affinityBase: 48, xp: 150, gold: 130,
-    ranged: true, projElement: 'earth', projColor: '#ECC94B', specialCd: 4.2,
+    hp: 760, def: 40, dmg: 37, speed: 118, affinityBase: 48, xp: 160, gold: 140,
+    ranged: true, projElement: 'earth', projColor: '#ECC94B', specialCd: 3.8,
     dropRarity: 'legendary'
   },
   boss_selene: {
     id: 'boss_selene', name: '【區域首領】滿月祭司・塞勒涅之影', sprite: 'boss_selene',
     isBoss: true, radius: 38, bossStyle: 'lunar_frost',
-    hp: 1080, def: 52, dmg: 27, speed: 112, affinityBase: 58, xp: 240, gold: 200,
-    ranged: true, projElement: 'water', projColor: '#36D6FF', specialCd: 4.0,
+    hp: 1260, def: 54, dmg: 48, speed: 118, affinityBase: 58, xp: 260, gold: 220,
+    ranged: true, projElement: 'water', projColor: '#36D6FF', specialCd: 3.6,
     dropRarity: 'legendary'
   },
   boss_waltz: {
     id: 'boss_waltz', name: '【區域首領】喪狂舞者・華爾茲魅影', sprite: 'boss_waltz',
     isBoss: true, radius: 38, bossStyle: 'waltz_spiral',
-    hp: 1020, def: 48, dmg: 26, speed: 126, affinityBase: 56, xp: 245, gold: 205,
-    ranged: true, projElement: 'dark', projColor: '#9B4DFF', specialCd: 3.8,
+    hp: 1180, def: 50, dmg: 46, speed: 134, affinityBase: 56, xp: 265, gold: 225,
+    ranged: true, projElement: 'dark', projColor: '#9B4DFF', specialCd: 3.5,
     dropRarity: 'legendary'
   },
   boss_jormungandr: {
     id: 'boss_jormungandr', name: '【區域首領】塵世巨蟒・耶夢加得', sprite: 'boss_jormungandr',
     isBoss: true, radius: 40, bossStyle: 'venom_nova',
-    hp: 1280, def: 58, dmg: 29, speed: 104, affinityBase: 62, xp: 260, gold: 220,
-    ranged: true, projElement: 'earth', projColor: '#68D391', specialCd: 4.1,
+    hp: 1480, def: 60, dmg: 52, speed: 110, affinityBase: 62, xp: 280, gold: 240,
+    ranged: true, projElement: 'earth', projColor: '#68D391', specialCd: 3.7,
     dropRarity: 'legendary'
   },
   boss_muramasa: {
     id: 'boss_muramasa', name: '【災厄領主】鬼神劍豪・妖刀村正', sprite: 'boss_muramasa',
     isBoss: true, radius: 38, bossStyle: 'iaido_slash',
-    hp: 1380, def: 55, dmg: 32, speed: 142, affinityBase: 64, xp: 310, gold: 260,
-    ranged: false, projElement: 'dark', projColor: '#E53E3E', specialCd: 3.5,
+    hp: 1620, def: 58, dmg: 58, speed: 150, affinityBase: 64, xp: 340, gold: 280,
+    ranged: false, projElement: 'dark', projColor: '#E53E3E', specialCd: 3.2,
     dropRarity: 'legendary'
   },
   boss_shamash: {
     id: 'boss_shamash', name: '【災厄領主】烈日審判・沙瑪什化身', sprite: 'boss_shamash',
     isBoss: true, radius: 40, bossStyle: 'solar_judgment',
-    hp: 1460, def: 62, dmg: 31, speed: 108, affinityBase: 66, xp: 320, gold: 270,
-    ranged: true, projElement: 'fire', projColor: '#FFAA00', specialCd: 3.9,
+    hp: 1700, def: 64, dmg: 56, speed: 114, affinityBase: 66, xp: 350, gold: 290,
+    ranged: true, projElement: 'fire', projColor: '#FFAA00', specialCd: 3.5,
     dropRarity: 'legendary'
   },
   boss_destroyer_dragon: {
     id: 'boss_destroyer_dragon', name: '【終局神話首領】災厄魔龍・毀滅者之主', sprite: 'boss_destroyer_dragon',
     isBoss: true, isFinalBoss: true, radius: 44, bossStyle: 'dragon_cataclysm',
-    hp: 2050, def: 66, dmg: 35, speed: 122, affinityBase: 72, xp: 520, gold: 480,
-    ranged: true, projElement: 'dark', projColor: '#CC1111', specialCd: 3.5,
+    hp: 2450, def: 68, dmg: 66, speed: 130, affinityBase: 72, xp: 560, gold: 520,
+    ranged: true, projElement: 'dark', projColor: '#CC1111', specialCd: 3.1,
     dropRarity: 'mythic'
   },
   boss_proto_destroyer: {
     id: 'boss_proto_destroyer', name: '【終局神話首領】原初機神・破滅之弓', sprite: 'boss_proto_destroyer',
     isBoss: true, isFinalBoss: true, radius: 44, bossStyle: 'proto_snipe',
-    hp: 1980, def: 68, dmg: 36, speed: 118, affinityBase: 72, xp: 520, gold: 480,
-    ranged: true, projElement: 'light', projColor: '#FF4D36', specialCd: 3.4,
+    hp: 2380, def: 70, dmg: 68, speed: 124, affinityBase: 72, xp: 560, gold: 520,
+    ranged: true, projElement: 'light', projColor: '#FF4D36', specialCd: 3.0,
     dropRarity: 'mythic'
   }
 };
 
 export const ALL_BOSS_IDS = Object.values(MONSTER_DEFS).filter(d => d.isBoss).map(d => d.id);
+
+export const BOSS_ATTACK_GUIDE = {
+  magma_ring:       ['🌋 熔岩震地環', '🔥 十字熔炎光束', '☄️ 晶脈隕石雙浪'],
+  holy_charge:      ['⚡ 聖槍貫穿衝鋒', '✨ 聖光十字審判', '🌟 天馬羽刃風暴'],
+  swarm_queen:      ['🐝 蜂王衛隊召喚', '☠️ 劇毒針幕螺旋', '🕸️ 酸液聚焦連射'],
+  lunar_frost:      ['🌙 弦月冰環爆發', '❄️ 鏡花水月三連光束', '🌊 潮汐雙螺旋刃'],
+  waltz_spiral:     ['🎻 喪狂咒紋旋舞', '👻 魅影瞬步背刺', '🎼 鎮魂巨浪衝擊'],
+  venom_nova:       ['🐍 塵世巨蟒毒爆', '🌿 蛇牙貫穿突襲', '☠️ 諸神黃昏三元吐息'],
+  iaido_slash:      ['⚔️ 居合瞬閃拔刀', '🩸 血月三連斬波', '👹 鬼神瞬步劍雨'],
+  solar_judgment:   ['☀️ 烈日六芒光束', '🔥 日冕雙環爆裂', '⚖️ 太陽神錘重擊'],
+  dragon_cataclysm: ['🐉 災厄毀滅龍息', '💀 終焉流星彈幕', '🔥 魔龍俯衝踐踏'],
+  proto_snipe:      ['🎯 破滅磁軌神箭', '💠 軌道八向光束矩陣', '🚀 過載全彈齊射']
+};
 
 export function createMonsterEntity(idNum, defId, x, y, timeSec = 0, playerCount = 1) {
   const def = MONSTER_DEFS[defId] || MONSTER_DEFS.slime_water;
@@ -140,6 +153,7 @@ export function createMonsterEntity(idNum, defId, x, y, timeSec = 0, playerCount
     isMonster: true,
     isBoss: Boolean(def.isBoss),
     isFinalBoss: Boolean(def.isFinalBoss),
+    isFinalWaveBoss: false,
     dropRarity: def.dropRarity || null,
     x, y,
     vx: 0, vy: 0,
@@ -148,7 +162,7 @@ export function createMonsterEntity(idNum, defId, x, y, timeSec = 0, playerCount
     maxHp: hpScaled,
     hp: hpScaled,
     def: def.def + Math.floor(timeSec / 180) * 3,
-    dmg: def.dmg * (1 + (timeSec / 900) * 0.35),
+    dmg: def.dmg * (1 + (timeSec / 900) * 0.40),
     speed: def.speed,
     ranged: def.ranged,
     projElement: def.projElement || null,
@@ -157,20 +171,116 @@ export function createMonsterEntity(idNum, defId, x, y, timeSec = 0, playerCount
     gold: def.gold,
     ...affState,
     effects: {},
-    atkCd: 0.8 + Math.random() * 0.6,
-    specialTimer: def.specialCd * (0.6 + Math.random() * 0.4),
+    atkCd: 0.75 + Math.random() * 0.5,
+    specialTimer: def.specialCd * (0.55 + Math.random() * 0.35),
     specialCdBase: def.specialCd,
-    specialWindup: 0, // > 0 means Special Attack Flash is active! (0.58s window for F-key Perfect Parry!)
+    specialWindup: 0,
     specialTargetAngle: 0,
+    specialTelegraph: null, // Visual warning zone for beams / slams / cones!
+    bossPatternIdx: 0,
+    bossEnraged: false,
     flashTimer: 0,
     dead: false
   };
+}
+
+function pointToSegDist(px, py, x1, y1, x2, y2) {
+  const vx = x2 - x1;
+  const vy = y2 - y1;
+  const lenSq = vx * vx + vy * vy || 1;
+  const t = Math.max(0, Math.min(1, ((px - x1) * vx + (py - y1) * vy) / lenSq));
+  return Math.hypot(px - (x1 + t * vx), py - (y1 + t * vy));
+}
+
+function prepareBossSpecialTelegraph(m, ang) {
+  const idx = m.bossPatternIdx % 3;
+  const enr = m.bossEnraged;
+  const style = m.bossStyle;
+  const skillName = (BOSS_ATTACK_GUIDE[style] && BOSS_ATTACK_GUIDE[style][idx]) || '⚡ 閃光強擊!';
+
+  let telegraph = { type: 'ring', radius: m.radius + 130, color: m.projColor || '#FFD700', label: skillName };
+
+  if (style === 'magma_ring') {
+    if (idx === 0) telegraph = { type: 'slam', radius: enr ? 260 : 225, color: '#FF4D36', label: skillName };
+    else if (idx === 1) {
+      const base = enr ? Math.PI / 4 : 0;
+      const count = enr ? 6 : 4;
+      const angles = Array.from({ length: count }, (_, i) => base + (Math.PI * 2 * i) / count);
+      telegraph = { type: 'beams', angles, range: 580, color: '#FF4D36', label: skillName };
+    } else telegraph = { type: 'cone', angle: ang, spread: 0.7, range: 460, color: '#FF7733', label: skillName };
+  } else if (style === 'holy_charge') {
+    if (idx === 0) telegraph = { type: 'beams', angles: [ang], range: 440, color: '#FFF570', label: skillName };
+    else if (idx === 1) telegraph = { type: 'beams', angles: [ang, ang + Math.PI / 2, ang + Math.PI, ang + Math.PI * 1.5], range: 560, color: '#FFF570', label: skillName };
+    else telegraph = { type: 'cone', angle: ang, spread: 0.75, range: 500, color: '#FFF570', label: skillName };
+  } else if (style === 'swarm_queen') {
+    if (idx === 0) telegraph = { type: 'ring', radius: 190, color: '#ECC94B', label: skillName };
+    else if (idx === 1) telegraph = { type: 'ring', radius: 220, color: '#68D391', label: skillName };
+    else telegraph = { type: 'cone', angle: ang, spread: 0.45, range: 520, color: '#ECC94B', label: skillName };
+  } else if (style === 'lunar_frost') {
+    if (idx === 0) telegraph = { type: 'slam', radius: enr ? 255 : 220, color: '#36D6FF', label: skillName };
+    else if (idx === 1) telegraph = { type: 'beams', angles: enr ? [ang - 0.34, ang - 0.17, ang, ang + 0.17, ang + 0.34] : [ang - 0.24, ang, ang + 0.24], range: 600, color: '#36D6FF', label: skillName };
+    else telegraph = { type: 'ring', radius: 210, color: '#63B3ED', label: skillName };
+  } else if (style === 'waltz_spiral') {
+    if (idx === 0) telegraph = { type: 'ring', radius: 230, color: '#9B4DFF', label: skillName };
+    else if (idx === 1) telegraph = { type: 'blink', angle: ang, range: 200, color: '#B794F4', label: skillName };
+    else telegraph = { type: 'cone', angle: ang, spread: 0.55, range: 560, color: '#9B4DFF', label: skillName };
+  } else if (style === 'venom_nova') {
+    if (idx === 0) telegraph = { type: 'slam', radius: enr ? 280 : 245, color: '#68D391', label: skillName };
+    else if (idx === 1) telegraph = { type: 'beams', angles: [ang], range: 420, color: '#68D391', label: skillName };
+    else telegraph = { type: 'cone', angle: ang, spread: 0.9, range: 520, color: '#9AE6B4', label: skillName };
+  } else if (style === 'iaido_slash') {
+    if (idx === 0) telegraph = { type: 'beams', angles: [ang], range: 520, color: '#E53E3E', label: skillName };
+    else if (idx === 1) telegraph = { type: 'cone', angle: ang, spread: 0.65, range: 520, color: '#E53E3E', label: skillName };
+    else telegraph = { type: 'slam', radius: enr ? 245 : 210, color: '#FC8181', label: skillName };
+  } else if (style === 'solar_judgment') {
+    if (idx === 0) {
+      const n = enr ? 8 : 6;
+      const angles = Array.from({ length: n }, (_, i) => ang + (Math.PI * 2 * i) / n);
+      telegraph = { type: 'beams', angles, range: 640, color: '#FFAA00', label: skillName };
+    } else if (idx === 1) telegraph = { type: 'ring', radius: 240, color: '#FFAA00', label: skillName };
+    else telegraph = { type: 'slam', radius: enr ? 275 : 235, color: '#FF7733', label: skillName };
+  } else if (style === 'dragon_cataclysm') {
+    if (idx === 0) telegraph = { type: 'beams', angles: [ang - 0.16, ang, ang + 0.16], range: 700, color: '#CC1111', label: skillName };
+    else if (idx === 1) telegraph = { type: 'ring', radius: 270, color: '#9B4DFF', label: skillName };
+    else telegraph = { type: 'slam', radius: enr ? 300 : 260, color: '#CC1111', label: skillName };
+  } else if (style === 'proto_snipe') {
+    if (idx === 0) telegraph = { type: 'beams', angles: enr ? [ang - 0.12, ang, ang + 0.12] : [ang], range: 840, color: '#FF4D36', label: skillName };
+    else if (idx === 1) {
+      const n = enr ? 10 : 8;
+      const angles = Array.from({ length: n }, (_, i) => ang + (Math.PI * 2 * i) / n);
+      telegraph = { type: 'beams', angles, range: 660, color: '#FFF570', label: skillName };
+    } else telegraph = { type: 'cone', angle: ang, spread: 0.85, range: 640, color: '#FF4D36', label: skillName };
+  }
+
+  return telegraph;
+}
+
+function fireBossBeam(m, angle, range, dmgMult, color, emObj, game) {
+  const ex = m.x + Math.cos(angle) * range;
+  const ey = m.y + Math.sin(angle) * range;
+  game.spawnLightningArc(m.x, m.y, ex, ey, color);
+  const enrMult = m.bossEnraged ? 1.22 : 1.0;
+  for (const p of game.players) {
+    if (p.downed) continue;
+    if (pointToSegDist(p.x, p.y, m.x, m.y, ex, ey) <= 28) {
+      game.damagePlayerFromMonster(p, m, m.dmg * dmgMult * enrMult, true, emObj);
+    }
+  }
 }
 
 export function updateMonsters(dt, game) {
   for (const m of game.monsters) {
     if (m.dead) continue;
     if (m.flashTimer > 0) m.flashTimer = Math.max(0, m.flashTimer - dt);
+
+    // Boss Phase 2 Enrage below 50% HP!
+    if (m.isBoss && !m.bossEnraged && m.hp < m.maxHp * 0.50) {
+      m.bossEnraged = true;
+      m.speed *= 1.18;
+      game.createExplosionRing(m.x, m.y, 240, '#FF4D36');
+      game.spawnFloatingText(m.x, m.y - m.radius - 28, '🔥 狂暴二階段覺醒!', '#FF4D36', true);
+      game.ui?.showToast?.(`🔥 ${m.name} 進入狂暴二階段（攻擊強化・招式升級）！`);
+    }
 
     tickEntityElementEffects(m, dt, game);
     if (m.hp <= 0) {
@@ -205,12 +315,13 @@ export function updateMonsters(dt, game) {
     if (m.effects.stun > 0 || m.effects.paralysis > 0 || m.effects.requiem_root > 0) {
       if (m.effects.stun > 0 || m.effects.paralysis > 0) {
         m.specialWindup = 0;
+        m.specialTelegraph = null;
         continue;
       }
     }
 
     const blinded = Boolean(m.effects.darkness > 0 || m.effects.blindness > 0);
-    const maxDetectRange = m.isBoss ? 2200 : (blinded ? 340 : 820);
+    const maxDetectRange = m.isBoss ? 2400 : (blinded ? 340 : 820);
 
     let target = null;
     let bestScore = Infinity;
@@ -265,22 +376,29 @@ export function updateMonsters(dt, game) {
       (m.effects.requiem_root > 0 ? 0.0 : 1.0);
 
     const atkSlowMult = (m.effects.acedia > 0 ? 0.5 : 1.0);
-    const specialRegenMult = atkSlowMult * (m.effects.clipped_mana_slow > 0 ? 0.5 : 1.0);
+    const specialRegenMult = atkSlowMult * (m.effects.clipped_mana_slow > 0 ? 0.5 : 1.0) * (m.bossEnraged ? 1.32 : 1.0);
 
     if (m.specialWindup > 0) {
       m.specialWindup -= dt * atkSlowMult;
       if (m.specialWindup <= 0) {
         executeMonsterSpecialAttack(m, target, game, blinded);
+        m.specialTelegraph = null;
       }
       continue;
     }
 
     m.specialTimer -= dt * specialRegenMult;
-    if (m.specialTimer <= 0 && dist <= (m.isBoss ? 440 : 210)) {
-      m.specialTimer = m.specialCdBase;
-      m.specialWindup = 0.58; // 0.58s Flash Window for Player Perfect Parry [F]!
+    if (m.specialTimer <= 0 && dist <= (m.isBoss ? 560 : 210)) {
+      m.specialTimer = m.specialCdBase * (m.bossEnraged ? 0.78 : 1.0);
+      m.specialWindup = m.isBoss ? 0.68 : 0.58; // Clear telegraph + Perfect Parry [F] Window!
       m.specialTargetAngle = ang;
-      game.spawnFloatingText(m.x, m.y - m.radius - 18, '⚡ 閃光強擊!', '#FFD700', true);
+      if (m.isBoss) {
+        m.specialTelegraph = prepareBossSpecialTelegraph(m, ang);
+        game.spawnFloatingText(m.x, m.y - m.radius - 20, m.specialTelegraph.label, m.specialTelegraph.color || '#FFD700', true);
+      } else {
+        m.specialTelegraph = null;
+        game.spawnFloatingText(m.x, m.y - m.radius - 18, '⚡ 閃光強擊!', '#FFD700', true);
+      }
       continue;
     }
 
@@ -302,10 +420,10 @@ export function updateMonsters(dt, game) {
       if (blockedBuilding) {
         m.atkCd -= dt * atkSlowMult;
         if (m.atkCd <= 0) {
-          m.atkCd = 1.1;
-          blockedBuilding.hp -= m.dmg * 0.8;
+          m.atkCd = 1.0;
+          blockedBuilding.hp -= m.dmg * 0.85;
           blockedBuilding.flashTimer = 0.12;
-          game.spawnFloatingText(blockedBuilding.x, blockedBuilding.y - 16, `-${Math.round(m.dmg * 0.8)}`, '#FC8181');
+          game.spawnFloatingText(blockedBuilding.x, blockedBuilding.y - 16, `-${Math.round(m.dmg * 0.85)}`, '#FC8181');
         }
       } else {
         m.x = Math.max(48, Math.min(WORLD_PX - 48, nx));
@@ -313,29 +431,30 @@ export function updateMonsters(dt, game) {
       }
     }
 
-    m.atkCd -= dt * atkSlowMult;
+    const enrDmgMult = m.bossEnraged ? 1.22 : 1.0;
+    m.atkCd -= dt * atkSlowMult * (m.bossEnraged ? 1.15 : 1.0);
     if (m.atkCd <= 0) {
-      if (!m.ranged && dist <= m.radius + 36) {
-        m.atkCd = m.isBoss ? 0.95 : 1.15;
+      if (!m.ranged && dist <= m.radius + 42) {
+        m.atkCd = m.isBoss ? 0.85 : 1.15;
         if (!target.isDecoy) {
-          game.damagePlayerFromMonster(target, m, m.dmg, false);
+          game.damagePlayerFromMonster(target, m, m.dmg * enrDmgMult, false, m.projElement ? { [m.projElement]: 4.0 } : null);
         }
-      } else if (m.ranged && dist <= 450) {
-        m.atkCd = m.isBoss ? 1.30 : 1.9;
-        const scatter = blinded ? (Math.random() - 0.5) * 0.85 : (Math.random() - 0.5) * 0.08;
+      } else if (m.ranged && dist <= 520) {
+        m.atkCd = m.isBoss ? 1.15 : 1.9;
+        const scatter = blinded ? (Math.random() - 0.5) * 0.85 : (Math.random() - 0.5) * 0.06;
         const shotAng = ang + scatter;
-        const shots = m.isBoss ? 3 : 1;
+        const shots = m.isBoss ? (m.bossEnraged ? 5 : 3) : 1;
         for (let i = 0; i < shots; i++) {
-          const spread = shots === 1 ? 0 : (i - 1) * 0.22;
+          const spread = shots === 1 ? 0 : (i - Math.floor(shots / 2)) * 0.19;
           game.spawnProjectile({
             x: m.x, y: m.y,
-            vx: Math.cos(shotAng + spread) * (m.isBoss ? 390 : 300),
-            vy: Math.sin(shotAng + spread) * (m.isBoss ? 390 : 300),
-            dmg: m.dmg * 0.85,
-            em: m.projElement ? { [m.projElement]: 4.0 } : null,
+            vx: Math.cos(shotAng + spread) * (m.isBoss ? 430 : 300),
+            vy: Math.sin(shotAng + spread) * (m.isBoss ? 430 : 300),
+            dmg: m.dmg * 0.92 * enrDmgMult,
+            em: m.projElement ? { [m.projElement]: 5.0 } : null,
             color: m.projColor,
-            radius: m.isBoss ? 9 : 6,
-            maxDist: 500,
+            radius: m.isBoss ? 10 : 6,
+            maxDist: 560,
             fromTeam: false,
             sourceMonster: m,
             isSpecialFlash: false
@@ -347,84 +466,284 @@ export function updateMonsters(dt, game) {
 }
 
 function executeMonsterSpecialAttack(m, target, game, blinded) {
-  const ang = m.specialTargetAngle + (blinded ? (Math.random() - 0.5) * 0.6 : 0);
+  const ang = m.specialTargetAngle + (blinded ? (Math.random() - 0.5) * 0.55 : 0);
+  const enr = m.bossEnraged;
+  const enrMult = enr ? 1.22 : 1.0;
 
-  // Distinct Special Patterns per Boss Type!
-  const lungeForce =
-    (m.bossStyle === 'iaido_slash' || m.bossStyle === 'holy_charge') ? 760 :
-    (m.isBoss ? 500 : 420);
-
-  m.vx += Math.cos(ang) * lungeForce;
-  m.vy += Math.sin(ang) * lungeForce;
-  game.createExplosionRing(m.x, m.y, m.isBoss ? 160 : 95, m.projColor || '#FFD700');
-
-  for (const p of game.players) {
-    if (p.downed) continue;
-    const d = Math.hypot(p.x - (m.x + Math.cos(ang) * 48), p.y - (m.y + Math.sin(ang) * 48));
-    if (d <= (m.isBoss ? 160 : 96)) {
-      game.damagePlayerFromMonster(p, m, m.dmg * 1.75, true, m.projElement ? { [m.projElement]: 6.0 } : null);
+  if (!m.isBoss) {
+    m.vx += Math.cos(ang) * 420;
+    m.vy += Math.sin(ang) * 420;
+    game.createExplosionRing(m.x, m.y, 95, m.projColor || '#FFD700');
+    for (const p of game.players) {
+      if (p.downed) continue;
+      const d = Math.hypot(p.x - (m.x + Math.cos(ang) * 44), p.y - (m.y + Math.sin(ang) * 44));
+      if (d <= 96) {
+        game.damagePlayerFromMonster(p, m, m.dmg * 1.75, true, m.projElement ? { [m.projElement]: 6.0 } : null);
+      }
     }
+    return;
   }
 
-  if (!m.isBoss) return;
+  const patternIdx = m.bossPatternIdx % 3;
+  m.bossPatternIdx = (m.bossPatternIdx || 0) + 1;
+  const tele = m.specialTelegraph || {};
+  const style = m.bossStyle;
+  const baseEm = m.projElement ? { [m.projElement]: enr ? 8.5 : 6.5 } : null;
 
-  if (m.bossStyle === 'swarm_queen') {
-    // Hive Queen summons 2 fast毒刺衛蜂 minions + fires 6 poison stingers!
-    for (let s = 0; s < 2 && game.monsters.length < 95; s++) {
-      const sa = ang + (s === 0 ? -0.9 : 0.9);
-      game.monsters.push(createMonsterEntity(
-        game.nextMonsterId++, 'mob_wind_sprite',
-        m.x + Math.cos(sa) * 64, m.y + Math.sin(sa) * 64,
-        game.elapsedSec, game.players.length
-      ));
+  const dealAoeSlam = (cx, cy, radius, mult = 1.85, col = m.projColor || '#FFD700', emObj = baseEm) => {
+    game.createExplosionRing(cx, cy, radius, col);
+    for (const p of game.players) {
+      if (p.downed) continue;
+      if (Math.hypot(p.x - cx, p.y - cy) <= radius) {
+        game.damagePlayerFromMonster(p, m, m.dmg * mult * enrMult, true, emObj);
+      }
     }
-    for (let i = 0; i < 6; i++) {
-      const a = (Math.PI * 2 * i) / 6;
-      game.spawnProjectile({
-        x: m.x, y: m.y, vx: Math.cos(a) * 380, vy: Math.sin(a) * 380,
-        dmg: m.dmg * 1.2, em: { earth: 6.0 }, color: '#ECC94B', radius: 9, maxDist: 520,
-        fromTeam: false, sourceMonster: m, isSpecialFlash: true
-      });
+  };
+
+  const spawnShot = (a, speed, dmgMult, radius = 10, maxDist = 600, col = m.projColor || '#FFD700', emObj = baseEm) => {
+    game.spawnProjectile({
+      x: m.x, y: m.y,
+      vx: Math.cos(a) * speed,
+      vy: Math.sin(a) * speed,
+      dmg: m.dmg * dmgMult * enrMult,
+      em: emObj,
+      color: col,
+      radius,
+      maxDist,
+      fromTeam: false,
+      sourceMonster: m,
+      isSpecialFlash: true
+    });
+  };
+
+  // ===================== 10 BOSS DISTINCT MULTI-PATTERN ARSENAL =====================
+  if (style === 'magma_ring') {
+    if (patternIdx === 0) {
+      // 🌋 Magma Quake Slam + 12/16-way molten ring
+      m.vx += Math.cos(ang) * 380; m.vy += Math.sin(ang) * 380;
+      dealAoeSlam(m.x, m.y, tele.radius || 235, 1.9, '#FF4D36', { fire: 8.0 });
+      const n = enr ? 16 : 12;
+      for (let i = 0; i < n; i++) spawnShot((Math.PI * 2 * i) / n, 360, 1.25, 11, 560, '#FF4D36', { fire: 6.5 });
+    } else if (patternIdx === 1) {
+      // 🔥 Cross Flame Beams
+      const angles = tele.angles || [0, Math.PI / 2, Math.PI, Math.PI * 1.5];
+      for (const a of angles) fireBossBeam(m, a, 580, 1.75, '#FF4D36', { fire: 9.0 }, game);
+    } else {
+      // ☄️ Double-wave Crystal Meteor Fan
+      for (let i = -3; i <= 3; i++) {
+        spawnShot(ang + i * 0.17, 470, 1.3, 11, 600, '#FF7733', { fire: 6.0 });
+        spawnShot(ang + i * 0.17 + 0.08, 310, 1.15, 9, 540, '#FFAA00', { earth: 5.0 });
+      }
     }
-  } else if (m.bossStyle === 'waltz_spiral' || m.bossStyle === 'venom_nova' || m.bossStyle === 'solar_judgment') {
-    // 10-way radial elemental ring!
-    const count = 10;
-    for (let i = 0; i < count; i++) {
-      const a = ang + (Math.PI * 2 * i) / count;
-      game.spawnProjectile({
-        x: m.x, y: m.y, vx: Math.cos(a) * 360, vy: Math.sin(a) * 360,
-        dmg: m.dmg * 1.25, em: m.projElement ? { [m.projElement]: 6.0 } : null,
-        color: m.projColor || '#FFD700', radius: 10, maxDist: 560,
-        fromTeam: false, sourceMonster: m, isSpecialFlash: true
-      });
+    return;
+  }
+
+  if (style === 'holy_charge') {
+    if (patternIdx === 0) {
+      // ⚡ High-speed Holy Lance Dash + piercing beam trail
+      m.vx += Math.cos(ang) * 920; m.vy += Math.sin(ang) * 920;
+      fireBossBeam(m, ang, 440, 1.85, '#FFF570', { light: 8.5 }, game);
+      dealAoeSlam(m.x + Math.cos(ang) * 90, m.y + Math.sin(ang) * 90, 150, 1.65, '#FFF570', { light: 7.0 });
+    } else if (patternIdx === 1) {
+      // ✨ Radiant Cross Judgment
+      const angles = tele.angles || [ang, ang + Math.PI / 2, ang + Math.PI, ang + Math.PI * 1.5];
+      for (const a of angles) fireBossBeam(m, a, 560, 1.7, '#FFF570', { light: 8.0 }, game);
+      for (let i = 0; i < 8; i++) spawnShot(ang + Math.PI / 8 + (Math.PI * 2 * i) / 8, 390, 1.2, 9, 520, '#FFF570', { light: 5.5 });
+    } else {
+      // 🌟 Feather Barrage + nimble backstep
+      m.vx -= Math.cos(ang) * 420; m.vy -= Math.sin(ang) * 420;
+      const half = enr ? 4 : 3;
+      for (let i = -half; i <= half; i++) spawnShot(ang + i * 0.16, 540, 1.3, 10, 620, '#FFF570', { light: 6.5, wind: 4.0 });
     }
-  } else if (m.bossStyle === 'proto_snipe') {
-    // High-velocity 5-arrow Destroyer sniper fan!
-    for (let i = -2; i <= 2; i++) {
-      const a = ang + i * 0.14;
-      game.spawnProjectile({
-        x: m.x, y: m.y, vx: Math.cos(a) * 660, vy: Math.sin(a) * 660,
-        dmg: m.dmg * 1.5, em: { light: 7.0 }, color: '#FF4D36', radius: 11, maxDist: 760,
-        fromTeam: false, sourceMonster: m, isSpecialFlash: true
-      });
+    return;
+  }
+
+  if (style === 'swarm_queen') {
+    if (patternIdx === 0) {
+      // 🐝 Royal Swarm Call + 8-way venom ring
+      const summonCount = enr ? 3 : 2;
+      for (let s = 0; s < summonCount && game.monsters.length < 95; s++) {
+        const sa = ang + (s - 1) * 0.9;
+        game.monsters.push(createMonsterEntity(
+          game.nextMonsterId++, 'mob_wind_sprite',
+          m.x + Math.cos(sa) * 70, m.y + Math.sin(sa) * 70,
+          game.elapsedSec, game.players.length
+        ));
+      }
+      dealAoeSlam(m.x, m.y, 170, 1.5, '#ECC94B', { earth: 7.0 });
+      for (let i = 0; i < 8; i++) spawnShot((Math.PI * 2 * i) / 8, 390, 1.25, 10, 540, '#ECC94B', { earth: 6.5 });
+    } else if (patternIdx === 1) {
+      // ☠️ Dual Offset Venom Spiral
+      const n = enr ? 12 : 10;
+      for (let i = 0; i < n; i++) {
+        const a = ang + (Math.PI * 2 * i) / n;
+        spawnShot(a, 460, 1.25, 9, 580, '#68D391', { earth: 7.0 });
+        spawnShot(a + Math.PI / n, 310, 1.15, 9, 520, '#ECC94B', { earth: 6.0 });
+      }
+    } else {
+      // 🕸️ Focused Acid Sniper Burst
+      for (let i = -2; i <= 2; i++) spawnShot(ang + i * 0.11, 590, 1.45, 10, 640, '#68D391', { earth: 8.0 });
     }
-  } else {
-    const count = m.isFinalBoss ? 8 : 5;
-    for (let i = 0; i < count; i++) {
-      const a = ang + (i - Math.floor(count / 2)) * 0.28;
-      game.spawnProjectile({
-        x: m.x, y: m.y,
-        vx: Math.cos(a) * 430,
-        vy: Math.sin(a) * 430,
-        dmg: m.dmg * 1.35,
-        em: m.projElement ? { [m.projElement]: 6.0 } : null,
-        color: '#FFD700',
-        radius: 10,
-        maxDist: 560,
-        fromTeam: false,
-        sourceMonster: m,
-        isSpecialFlash: true
-      });
+    return;
+  }
+
+  if (style === 'lunar_frost') {
+    if (patternIdx === 0) {
+      // 🌙 Crescent Frost Nova
+      dealAoeSlam(m.x, m.y, tele.radius || 225, 1.8, '#36D6FF', { water: 9.0 });
+      const n = enr ? 14 : 12;
+      for (let i = 0; i < n; i++) spawnShot((Math.PI * 2 * i) / n, 380, 1.25, 10, 560, '#36D6FF', { water: 7.0 });
+    } else if (patternIdx === 1) {
+      // ❄️ Lunar Mirror Triple/Penta Beams
+      const angles = tele.angles || [ang - 0.24, ang, ang + 0.24];
+      for (const a of angles) fireBossBeam(m, a, 600, 1.75, '#36D6FF', { water: 9.0 }, game);
+    } else {
+      // 🌊 Tidal Double Helix
+      for (let i = 0; i < 10; i++) {
+        const a = ang + (Math.PI * 2 * i) / 10;
+        spawnShot(a, 430, 1.25, 10, 580, '#63B3ED', { water: 6.5 });
+        spawnShot(a + 0.2, 300, 1.15, 9, 540, '#FFF570', { light: 5.5 });
+      }
     }
+    return;
+  }
+
+  if (style === 'waltz_spiral') {
+    if (patternIdx === 0) {
+      // 🎻 Rotating Frenzied Dark Spiral
+      const offset = (m.bossPatternIdx * 0.55);
+      const n = enr ? 14 : 12;
+      for (let i = 0; i < n; i++) {
+        const a = offset + (Math.PI * 2 * i) / n;
+        spawnShot(a, 400, 1.3, 11, 600, '#9B4DFF', { dark: 7.5 });
+      }
+    } else if (patternIdx === 1) {
+      // 👻 Phantom Blink Behind Target + Dark Ring!
+      if (target) {
+        const bx = Math.max(80, Math.min(WORLD_PX - 80, target.x + Math.cos(ang) * 120));
+        const by = Math.max(80, Math.min(WORLD_PX - 80, target.y + Math.sin(ang) * 120));
+        game.spawnLightningArc(m.x, m.y, bx, by, '#9B4DFF');
+        m.x = bx; m.y = by;
+      }
+      dealAoeSlam(m.x, m.y, 190, 1.85, '#9B4DFF', { dark: 8.5 });
+      for (let i = 0; i < 8; i++) spawnShot((Math.PI * 2 * i) / 8, 420, 1.25, 10, 520, '#B794F4', { dark: 6.5 });
+    } else {
+      // 🎼 Requiem Heavy Piercing Echo Waves
+      for (let i = -2; i <= 2; i++) spawnShot(ang + i * 0.18, 490, 1.5, 15, 680, '#9B4DFF', { dark: 9.0 });
+    }
+    return;
+  }
+
+  if (style === 'venom_nova') {
+    if (patternIdx === 0) {
+      // 🐍 World-Serpent Venom Nova
+      dealAoeSlam(m.x, m.y, tele.radius || 250, 1.9, '#68D391', { earth: 9.0, dark: 5.0 });
+      const n = enr ? 16 : 14;
+      for (let i = 0; i < n; i++) spawnShot((Math.PI * 2 * i) / n, 370, 1.25, 11, 580, '#68D391', { earth: 7.5 });
+    } else if (patternIdx === 1) {
+      // 🌿 Serpent Fang Lunge
+      m.vx += Math.cos(ang) * 760; m.vy += Math.sin(ang) * 760;
+      dealAoeSlam(m.x + Math.cos(ang) * 80, m.y + Math.sin(ang) * 80, 175, 1.8, '#68D391', { earth: 8.0 });
+      for (let i = -2; i <= 2; i++) spawnShot(ang + i * 0.14, 560, 1.4, 11, 620, '#9AE6B4', { earth: 7.0 });
+    } else {
+      // ☠️ Ragnarok Tri-Element Breath
+      const elems = ['earth', 'dark', 'water'];
+      const cols = ['#68D391', '#9B4DFF', '#36D6FF'];
+      for (let i = -4; i <= 4; i++) {
+        const ei = Math.abs(i) % 3;
+        spawnShot(ang + i * 0.16, 440 + (4 - Math.abs(i)) * 22, 1.35, 11, 600, cols[ei], { [elems[ei]]: 7.5 });
+      }
+    }
+    return;
+  }
+
+  if (style === 'iaido_slash') {
+    if (patternIdx === 0) {
+      // ⚔️ Iaido Flash Dash + Crimson Blade Beam!
+      m.vx += Math.cos(ang) * 960; m.vy += Math.sin(ang) * 960;
+      fireBossBeam(m, ang, 520, 1.95, '#E53E3E', { dark: 9.0 }, game);
+      dealAoeSlam(m.x + Math.cos(ang) * 95, m.y + Math.sin(ang) * 95, 165, 1.75, '#E53E3E', { dark: 7.5 });
+    } else if (patternIdx === 1) {
+      // 🩸 Blood Moon Triple Crescent Waves + Blood Ring
+      for (let i = -1; i <= 1; i++) spawnShot(ang + i * 0.22, 580, 1.55, 15, 650, '#E53E3E', { dark: 8.5 });
+      for (let i = 0; i < 8; i++) spawnShot((Math.PI * 2 * i) / 8, 390, 1.2, 10, 520, '#FC8181', { fire: 6.0 });
+    } else {
+      // 👹 Demon Blink Flurry (360° Blade Storm)
+      if (target) {
+        const bx = Math.max(80, Math.min(WORLD_PX - 80, target.x - Math.cos(ang) * 90));
+        const by = Math.max(80, Math.min(WORLD_PX - 80, target.y - Math.sin(ang) * 90));
+        game.spawnLightningArc(m.x, m.y, bx, by, '#E53E3E');
+        m.x = bx; m.y = by;
+      }
+      dealAoeSlam(m.x, m.y, tele.radius || 215, 1.9, '#E53E3E', { dark: 9.0 });
+      const n = enr ? 14 : 12;
+      for (let i = 0; i < n; i++) spawnShot((Math.PI * 2 * i) / n, 480, 1.3, 10, 540, '#E53E3E', { dark: 6.5 });
+    }
+    return;
+  }
+
+  if (style === 'solar_judgment') {
+    if (patternIdx === 0) {
+      // ☀️ Solar Judgment 6/8-Way Laser Beams
+      const angles = tele.angles || Array.from({ length: 6 }, (_, i) => ang + (Math.PI * 2 * i) / 6);
+      for (const a of angles) fireBossBeam(m, a, 640, 1.85, '#FFAA00', { fire: 8.5, light: 6.0 }, game);
+    } else if (patternIdx === 1) {
+      // 🔥 Corona Dual Concentric Rings
+      const n = enr ? 12 : 10;
+      for (let i = 0; i < n; i++) {
+        const a = (Math.PI * 2 * i) / n;
+        spawnShot(a, 490, 1.3, 11, 620, '#FFAA00', { fire: 7.5 });
+        spawnShot(a + Math.PI / n, 320, 1.2, 10, 560, '#FF4D36', { light: 6.5 });
+      }
+    } else {
+      // ⚖️ Solar Hammer Leaping Slam + 6 Flame Lances
+      m.vx += Math.cos(ang) * 620; m.vy += Math.sin(ang) * 620;
+      dealAoeSlam(m.x, m.y, tele.radius || 240, 1.95, '#FFAA00', { fire: 9.5 });
+      for (let i = -2; i <= 2; i++) spawnShot(ang + i * 0.16, 540, 1.4, 11, 640, '#FFF570', { fire: 7.0, light: 7.0 });
+    }
+    return;
+  }
+
+  if (style === 'dragon_cataclysm') {
+    if (patternIdx === 0) {
+      // 🐉 Cataclysmic 3-Beam Dragon Breath + Flanking Dark Fireballs
+      const angles = tele.angles || [ang - 0.16, ang, ang + 0.16];
+      for (const a of angles) fireBossBeam(m, a, 700, 1.9, '#CC1111', { dark: 9.5, fire: 7.0 }, game);
+      for (let i = -3; i <= 3; i += 2) spawnShot(ang + i * 0.24, 480, 1.35, 12, 660, '#9B4DFF', { dark: 7.5 });
+    } else if (patternIdx === 1) {
+      // 💀 Apocalypse 16-Way Alternating Bullet Curtain
+      const n = enr ? 20 : 16;
+      for (let i = 0; i < n; i++) {
+        const a = ang + (Math.PI * 2 * i) / n;
+        const fast = i % 2 === 0;
+        spawnShot(a, fast ? 510 : 340, 1.35, fast ? 12 : 10, 660, fast ? '#CC1111' : '#9B4DFF', fast ? { fire: 8.0 } : { dark: 8.0 });
+      }
+    } else {
+      // 🔥 Dragon Dive Slam
+      m.vx += Math.cos(ang) * 760; m.vy += Math.sin(ang) * 760;
+      dealAoeSlam(m.x, m.y, tele.radius || 270, 2.0, '#CC1111', { dark: 9.0, fire: 9.0 });
+      for (let i = 0; i < 10; i++) spawnShot((Math.PI * 2 * i) / 10, 440, 1.3, 11, 600, '#FF4D36', { fire: 7.0 });
+    }
+    return;
+  }
+
+  if (style === 'proto_snipe') {
+    if (patternIdx === 0) {
+      // 🎯 Proto-Destroyer Railgun Beam + 5-Arrow 700px/s Sniper Fan!
+      const angles = tele.angles || [ang];
+      for (const a of angles) fireBossBeam(m, a, 840, 2.0, '#FF4D36', { light: 9.5 }, game);
+      for (let i = -2; i <= 2; i++) spawnShot(ang + i * 0.13, 700, 1.55, 11, 800, '#CC1111', { light: 8.0 });
+    } else if (patternIdx === 1) {
+      // 💠 Orbital 8/10-Way Beam Matrix + Ring Orbs
+      const angles = tele.angles || Array.from({ length: 8 }, (_, i) => ang + (Math.PI * 2 * i) / 8);
+      for (const a of angles) fireBossBeam(m, a, 660, 1.8, '#FFF570', { light: 8.5 }, game);
+      for (let i = 0; i < 8; i++) spawnShot(ang + Math.PI / 8 + (Math.PI * 2 * i) / 8, 430, 1.25, 10, 620, '#FF4D36', { fire: 7.0 });
+    } else {
+      // 🚀 Full Salvo Overdrive (11-arrow dense volley + shockwave)
+      dealAoeSlam(m.x, m.y, 190, 1.65, '#FF4D36', { light: 7.0 });
+      const half = enr ? 6 : 5;
+      for (let i = -half; i <= half; i++) spawnShot(ang + i * 0.11, 610, 1.4, 11, 740, i % 2 === 0 ? '#FF4D36' : '#FFF570', { light: 7.5 });
+    }
+    return;
   }
 }

@@ -8170,7 +8170,7 @@ const ULTIMATES = [
   { id: 'ult_instant_protect', name: '瞬移堡壘 Instant Protect', chargeCost: 50, icon: 'eff_shield', color: '#4FD1C5', desc: '瞬間支援交戰隊友(單人則原地展開)，自身與隊友獲得 +40 DEF 持續 20 秒！' },
   { id: 'ult_inspire', name: '靈光乍現 Inspiration', chargeCost: 90, icon: 'hud_ult', color: '#F687B3', desc: '全隊所有成員立即獲得 +30 點終極技能充能能量 (自身返還 +30)！' },
   { id: 'ult_all_seeing_eye', name: '全視之眼 All Seeing Eye', chargeCost: 50, icon: 'eff_seal', color: '#FFF570', desc: '對視野內所有怪物與 Boss 施加 15 秒封印 (-30% 最大HP) 與發光易傷標記！' },
-  { id: 'ult_destroyer_befall', name: '「毀滅者」再臨', chargeCost: 70, icon: 'wpn_destroyer', color: '#CC1111', desc: '15 秒內使弓箭/遠程攻擊附體未削弱神話「毀滅者」(60 POW 貫穿神箭，且無自封副作用)！' },
+  { id: 'ult_destroyer_befall', name: '「毀滅者」再臨', chargeCost: 70, icon: 'wpn_destroyer', color: '#CC1111', desc: '15 秒內使弓箭/遠程攻擊附體未削弱神話「毀滅者」(120 POW 貫穿神箭，且無自封副作用)！' },
   { id: 'ult_skybreaker', name: '破霄 Skybreaker', chargeCost: 50, icon: 'wpn_hurricane_bow', color: '#68D391', desc: '15 秒內大幅增加 +350 遠程射程與箭矢穿透能力！' },
   { id: 'ult_ethereal_ignition', name: '瞬華 Ethereal Ignition', chargeCost: 70, icon: 'ico_mana_buff', color: '#B794F4', desc: '15 秒內獲得 +30 法杖 STR 與 +50% Mana 極速回復！' },
   { id: 'ult_chaos_lockdown', name: '混沌禁錮 Chaos Lockdown', chargeCost: 80, icon: 'eff_chaos', color: '#805AD5', desc: '短暫詠唱後對大範圍內所有怪物與 Boss 施加 5 秒強制暈眩與麻痹！' },
@@ -8959,11 +8959,11 @@ const WEAPONS = [
   {
     id: 'destroyer', code: 7070, name: '毀滅者', en: 'Destroyer',
     category: 'bow', subtype: 'longbow', cost: 20, rarity: 'mythic', sprite: 'wpn_destroyer',
-    stats: { pow: 60.0, loadTime: 2.0, projSpd: 10.0 * MS_TO_PX, range: 900, weight: 320, allEm: -100 },
+    stats: { pow: 120.0, loadTime: 2.0, projSpd: 10.0 * MS_TO_PX, range: 900, weight: 320, allEm: -100 },
     lore: '自魔物殘骸所鑄造的毀滅之弓，因其威能而被施加禁錮。',
     abilities: [
-      S('被動', '被封印的神話 Sealed Mythic Bow', '毀滅者將會固定擁有 60 POW、2.0 秒基準拉弓、0 🏹STR，並且你的箭矢會以 10 m/s 的固定速度行進。只有拉滿毀滅者時，玩家才可造成傷害。'),
-      S('被動', '咒縛蝕啃 Seal Devour', '在戰鬥狀態時，「被封印的神話」將不再生效。毀滅者的⌚拉弓時間將減半，POW 將被減少 80%，而箭矢飛行速度會被減少 3 m/s。'),
+      S('被動', '被封印的神話 Sealed Mythic Bow', '毀滅者將會固定擁有 120 POW、2.0 秒基準拉弓、0 🏹STR，並且你的箭矢會以 10 m/s 的固定速度行進。只有拉滿毀滅者時，玩家才可造成傷害。'),
+      S('被動', '咒縛蝕啃 Seal Devour', '在戰鬥狀態時，「被封印的神話」將不再生效。毀滅者的⌚拉弓時間將減半，POW 將被減少 80%（24 POW），而箭矢飛行速度會被減少 3 m/s。'),
       S('被動', '咒縛移轉 Seal Inheritance', '在戰鬥狀態時，你會被附加封印效果（-40% 最大 HP）。')
     ]
   },
@@ -9006,7 +9006,7 @@ const WEAPONS = [
     doubleE: { name: '喪狂舞步', cd: 25.0, minMana: 10000, manaCost: 10000, radiusBlocks: 15, debuffDur: 5.0, curseDur: 120, curseMax: 5, curseInterval: 18, selfDmgDownDur: 5.0 },
     lore: '以歡快舞步印證昔日風光。',
     abilities: [
-      S('左鍵/自動', '華爾茲的迴聲 Echo of Waltz', '射出一發射程為 15 格，以 5 m/s 速度行走的衝擊波（暗屬性傷害，穿透）。消耗 1100 Mana。'),
+      S('左鍵/自動', '華爾茲的迴聲 Echo of Waltz', '射出一發寬度 2 格、射程 15 格，以 5 m/s 速度推進的暗屬性月牙衝擊波（全貫穿）。消耗 1100 Mana。'),
       S('[雙擊 E]', '喪狂舞步 Frenzied Steps', '根據玩家的元素，在 5 秒內給予 15 格半徑範圍內的敵人所對應的元素減益效果。受影響的敵人會被附加持續 120 秒的詛咒，詛咒最多可疊加 5 次（每次附加詛咒之間有 18 秒的間隔）。一旦使用，使用者的 ALL DMG 將被減少 50%（5 秒）。消耗至少 10000 Mana（冷卻 25 秒）。'),
       S('被動', '華爾茲舞疫 Waltzing Plague', '對於每個級別的詛咒，華爾茲的迴聲將會造成額外的 4 點暗屬性 DMG。')
     ]
@@ -9949,7 +9949,7 @@ __exports.computePlayerStats = computePlayerStats;
 
   // ==================== MODULE: ./entities/monster.js ====================
   __factories["./entities/monster.js"] = function(__exports, __require) {
-// Monster & 10 Distinct Boss Definitions, PvE Vision Aggro AI, Building Collision & Special Attack Flash (for F-key Perfect Parry)
+// Monster & 10 Distinct Boss Definitions, Multi-Pattern Boss AI, Phase 2 Enrage, Telegraphs & Perfect Parry Flash
 const { createAffinityState, tickEntityElementEffects } = __require("./engine/elementSystem.js");
 const { WORLD_PX } = __require("./constants.js");
 
@@ -10000,80 +10000,93 @@ const MONSTER_DEFS = {
     ranged: false, specialCd: 4.8
   },
 
-  // ===================== ALL 10 DEVAS BOSS TYPES =====================
+  // ===================== ALL 10 DEVAS BOSS TYPES (UPGRADED DMG + 3 DISTINCT PATTERNS + PHASE 2 ENRAGE) =====================
   boss_colossus: {
     id: 'boss_colossus', name: '【先鋒首領】晶脈巨像・伊格尼斯', sprite: 'boss_colossus',
     isBoss: true, radius: 38, bossStyle: 'magma_ring',
-    hp: 650, def: 45, dmg: 22, speed: 90, affinityBase: 48, xp: 140, gold: 120,
-    ranged: true, projElement: 'fire', projColor: '#FF4D36', specialCd: 4.5,
+    hp: 780, def: 46, dmg: 38, speed: 96, affinityBase: 48, xp: 150, gold: 130,
+    ranged: true, projElement: 'fire', projColor: '#FF4D36', specialCd: 4.1,
     dropRarity: 'legendary'
   },
   boss_pegasus: {
     id: 'boss_pegasus', name: '【先鋒首領】聖翼天馬・珀伽索斯', sprite: 'boss_pegasus',
     isBoss: true, radius: 38, bossStyle: 'holy_charge',
-    hp: 620, def: 36, dmg: 24, speed: 148, affinityBase: 46, xp: 145, gold: 125,
-    ranged: true, projElement: 'light', projColor: '#FFF570', specialCd: 3.9,
+    hp: 740, def: 38, dmg: 42, speed: 154, affinityBase: 46, xp: 155, gold: 135,
+    ranged: true, projElement: 'light', projColor: '#FFF570', specialCd: 3.6,
     dropRarity: 'legendary'
   },
   boss_hive_queen: {
     id: 'boss_hive_queen', name: '【先鋒首領】劇毒蜂后・維斯帕', sprite: 'boss_hive_queen',
     isBoss: true, radius: 38, bossStyle: 'swarm_queen',
-    hp: 640, def: 38, dmg: 21, speed: 112, affinityBase: 48, xp: 150, gold: 130,
-    ranged: true, projElement: 'earth', projColor: '#ECC94B', specialCd: 4.2,
+    hp: 760, def: 40, dmg: 37, speed: 118, affinityBase: 48, xp: 160, gold: 140,
+    ranged: true, projElement: 'earth', projColor: '#ECC94B', specialCd: 3.8,
     dropRarity: 'legendary'
   },
   boss_selene: {
     id: 'boss_selene', name: '【區域首領】滿月祭司・塞勒涅之影', sprite: 'boss_selene',
     isBoss: true, radius: 38, bossStyle: 'lunar_frost',
-    hp: 1080, def: 52, dmg: 27, speed: 112, affinityBase: 58, xp: 240, gold: 200,
-    ranged: true, projElement: 'water', projColor: '#36D6FF', specialCd: 4.0,
+    hp: 1260, def: 54, dmg: 48, speed: 118, affinityBase: 58, xp: 260, gold: 220,
+    ranged: true, projElement: 'water', projColor: '#36D6FF', specialCd: 3.6,
     dropRarity: 'legendary'
   },
   boss_waltz: {
     id: 'boss_waltz', name: '【區域首領】喪狂舞者・華爾茲魅影', sprite: 'boss_waltz',
     isBoss: true, radius: 38, bossStyle: 'waltz_spiral',
-    hp: 1020, def: 48, dmg: 26, speed: 126, affinityBase: 56, xp: 245, gold: 205,
-    ranged: true, projElement: 'dark', projColor: '#9B4DFF', specialCd: 3.8,
+    hp: 1180, def: 50, dmg: 46, speed: 134, affinityBase: 56, xp: 265, gold: 225,
+    ranged: true, projElement: 'dark', projColor: '#9B4DFF', specialCd: 3.5,
     dropRarity: 'legendary'
   },
   boss_jormungandr: {
     id: 'boss_jormungandr', name: '【區域首領】塵世巨蟒・耶夢加得', sprite: 'boss_jormungandr',
     isBoss: true, radius: 40, bossStyle: 'venom_nova',
-    hp: 1280, def: 58, dmg: 29, speed: 104, affinityBase: 62, xp: 260, gold: 220,
-    ranged: true, projElement: 'earth', projColor: '#68D391', specialCd: 4.1,
+    hp: 1480, def: 60, dmg: 52, speed: 110, affinityBase: 62, xp: 280, gold: 240,
+    ranged: true, projElement: 'earth', projColor: '#68D391', specialCd: 3.7,
     dropRarity: 'legendary'
   },
   boss_muramasa: {
     id: 'boss_muramasa', name: '【災厄領主】鬼神劍豪・妖刀村正', sprite: 'boss_muramasa',
     isBoss: true, radius: 38, bossStyle: 'iaido_slash',
-    hp: 1380, def: 55, dmg: 32, speed: 142, affinityBase: 64, xp: 310, gold: 260,
-    ranged: false, projElement: 'dark', projColor: '#E53E3E', specialCd: 3.5,
+    hp: 1620, def: 58, dmg: 58, speed: 150, affinityBase: 64, xp: 340, gold: 280,
+    ranged: false, projElement: 'dark', projColor: '#E53E3E', specialCd: 3.2,
     dropRarity: 'legendary'
   },
   boss_shamash: {
     id: 'boss_shamash', name: '【災厄領主】烈日審判・沙瑪什化身', sprite: 'boss_shamash',
     isBoss: true, radius: 40, bossStyle: 'solar_judgment',
-    hp: 1460, def: 62, dmg: 31, speed: 108, affinityBase: 66, xp: 320, gold: 270,
-    ranged: true, projElement: 'fire', projColor: '#FFAA00', specialCd: 3.9,
+    hp: 1700, def: 64, dmg: 56, speed: 114, affinityBase: 66, xp: 350, gold: 290,
+    ranged: true, projElement: 'fire', projColor: '#FFAA00', specialCd: 3.5,
     dropRarity: 'legendary'
   },
   boss_destroyer_dragon: {
     id: 'boss_destroyer_dragon', name: '【終局神話首領】災厄魔龍・毀滅者之主', sprite: 'boss_destroyer_dragon',
     isBoss: true, isFinalBoss: true, radius: 44, bossStyle: 'dragon_cataclysm',
-    hp: 2050, def: 66, dmg: 35, speed: 122, affinityBase: 72, xp: 520, gold: 480,
-    ranged: true, projElement: 'dark', projColor: '#CC1111', specialCd: 3.5,
+    hp: 2450, def: 68, dmg: 66, speed: 130, affinityBase: 72, xp: 560, gold: 520,
+    ranged: true, projElement: 'dark', projColor: '#CC1111', specialCd: 3.1,
     dropRarity: 'mythic'
   },
   boss_proto_destroyer: {
     id: 'boss_proto_destroyer', name: '【終局神話首領】原初機神・破滅之弓', sprite: 'boss_proto_destroyer',
     isBoss: true, isFinalBoss: true, radius: 44, bossStyle: 'proto_snipe',
-    hp: 1980, def: 68, dmg: 36, speed: 118, affinityBase: 72, xp: 520, gold: 480,
-    ranged: true, projElement: 'light', projColor: '#FF4D36', specialCd: 3.4,
+    hp: 2380, def: 70, dmg: 68, speed: 124, affinityBase: 72, xp: 560, gold: 520,
+    ranged: true, projElement: 'light', projColor: '#FF4D36', specialCd: 3.0,
     dropRarity: 'mythic'
   }
 };
 
 const ALL_BOSS_IDS = Object.values(MONSTER_DEFS).filter(d => d.isBoss).map(d => d.id);
+
+const BOSS_ATTACK_GUIDE = {
+  magma_ring:       ['🌋 熔岩震地環', '🔥 十字熔炎光束', '☄️ 晶脈隕石雙浪'],
+  holy_charge:      ['⚡ 聖槍貫穿衝鋒', '✨ 聖光十字審判', '🌟 天馬羽刃風暴'],
+  swarm_queen:      ['🐝 蜂王衛隊召喚', '☠️ 劇毒針幕螺旋', '🕸️ 酸液聚焦連射'],
+  lunar_frost:      ['🌙 弦月冰環爆發', '❄️ 鏡花水月三連光束', '🌊 潮汐雙螺旋刃'],
+  waltz_spiral:     ['🎻 喪狂咒紋旋舞', '👻 魅影瞬步背刺', '🎼 鎮魂巨浪衝擊'],
+  venom_nova:       ['🐍 塵世巨蟒毒爆', '🌿 蛇牙貫穿突襲', '☠️ 諸神黃昏三元吐息'],
+  iaido_slash:      ['⚔️ 居合瞬閃拔刀', '🩸 血月三連斬波', '👹 鬼神瞬步劍雨'],
+  solar_judgment:   ['☀️ 烈日六芒光束', '🔥 日冕雙環爆裂', '⚖️ 太陽神錘重擊'],
+  dragon_cataclysm: ['🐉 災厄毀滅龍息', '💀 終焉流星彈幕', '🔥 魔龍俯衝踐踏'],
+  proto_snipe:      ['🎯 破滅磁軌神箭', '💠 軌道八向光束矩陣', '🚀 過載全彈齊射']
+};
 
 function createMonsterEntity(idNum, defId, x, y, timeSec = 0, playerCount = 1) {
   const def = MONSTER_DEFS[defId] || MONSTER_DEFS.slime_water;
@@ -10091,6 +10104,7 @@ function createMonsterEntity(idNum, defId, x, y, timeSec = 0, playerCount = 1) {
     isMonster: true,
     isBoss: Boolean(def.isBoss),
     isFinalBoss: Boolean(def.isFinalBoss),
+    isFinalWaveBoss: false,
     dropRarity: def.dropRarity || null,
     x, y,
     vx: 0, vy: 0,
@@ -10099,7 +10113,7 @@ function createMonsterEntity(idNum, defId, x, y, timeSec = 0, playerCount = 1) {
     maxHp: hpScaled,
     hp: hpScaled,
     def: def.def + Math.floor(timeSec / 180) * 3,
-    dmg: def.dmg * (1 + (timeSec / 900) * 0.35),
+    dmg: def.dmg * (1 + (timeSec / 900) * 0.40),
     speed: def.speed,
     ranged: def.ranged,
     projElement: def.projElement || null,
@@ -10108,20 +10122,116 @@ function createMonsterEntity(idNum, defId, x, y, timeSec = 0, playerCount = 1) {
     gold: def.gold,
     ...affState,
     effects: {},
-    atkCd: 0.8 + Math.random() * 0.6,
-    specialTimer: def.specialCd * (0.6 + Math.random() * 0.4),
+    atkCd: 0.75 + Math.random() * 0.5,
+    specialTimer: def.specialCd * (0.55 + Math.random() * 0.35),
     specialCdBase: def.specialCd,
-    specialWindup: 0, // > 0 means Special Attack Flash is active! (0.58s window for F-key Perfect Parry!)
+    specialWindup: 0,
     specialTargetAngle: 0,
+    specialTelegraph: null, // Visual warning zone for beams / slams / cones!
+    bossPatternIdx: 0,
+    bossEnraged: false,
     flashTimer: 0,
     dead: false
   };
+}
+
+function pointToSegDist(px, py, x1, y1, x2, y2) {
+  const vx = x2 - x1;
+  const vy = y2 - y1;
+  const lenSq = vx * vx + vy * vy || 1;
+  const t = Math.max(0, Math.min(1, ((px - x1) * vx + (py - y1) * vy) / lenSq));
+  return Math.hypot(px - (x1 + t * vx), py - (y1 + t * vy));
+}
+
+function prepareBossSpecialTelegraph(m, ang) {
+  const idx = m.bossPatternIdx % 3;
+  const enr = m.bossEnraged;
+  const style = m.bossStyle;
+  const skillName = (BOSS_ATTACK_GUIDE[style] && BOSS_ATTACK_GUIDE[style][idx]) || '⚡ 閃光強擊!';
+
+  let telegraph = { type: 'ring', radius: m.radius + 130, color: m.projColor || '#FFD700', label: skillName };
+
+  if (style === 'magma_ring') {
+    if (idx === 0) telegraph = { type: 'slam', radius: enr ? 260 : 225, color: '#FF4D36', label: skillName };
+    else if (idx === 1) {
+      const base = enr ? Math.PI / 4 : 0;
+      const count = enr ? 6 : 4;
+      const angles = Array.from({ length: count }, (_, i) => base + (Math.PI * 2 * i) / count);
+      telegraph = { type: 'beams', angles, range: 580, color: '#FF4D36', label: skillName };
+    } else telegraph = { type: 'cone', angle: ang, spread: 0.7, range: 460, color: '#FF7733', label: skillName };
+  } else if (style === 'holy_charge') {
+    if (idx === 0) telegraph = { type: 'beams', angles: [ang], range: 440, color: '#FFF570', label: skillName };
+    else if (idx === 1) telegraph = { type: 'beams', angles: [ang, ang + Math.PI / 2, ang + Math.PI, ang + Math.PI * 1.5], range: 560, color: '#FFF570', label: skillName };
+    else telegraph = { type: 'cone', angle: ang, spread: 0.75, range: 500, color: '#FFF570', label: skillName };
+  } else if (style === 'swarm_queen') {
+    if (idx === 0) telegraph = { type: 'ring', radius: 190, color: '#ECC94B', label: skillName };
+    else if (idx === 1) telegraph = { type: 'ring', radius: 220, color: '#68D391', label: skillName };
+    else telegraph = { type: 'cone', angle: ang, spread: 0.45, range: 520, color: '#ECC94B', label: skillName };
+  } else if (style === 'lunar_frost') {
+    if (idx === 0) telegraph = { type: 'slam', radius: enr ? 255 : 220, color: '#36D6FF', label: skillName };
+    else if (idx === 1) telegraph = { type: 'beams', angles: enr ? [ang - 0.34, ang - 0.17, ang, ang + 0.17, ang + 0.34] : [ang - 0.24, ang, ang + 0.24], range: 600, color: '#36D6FF', label: skillName };
+    else telegraph = { type: 'ring', radius: 210, color: '#63B3ED', label: skillName };
+  } else if (style === 'waltz_spiral') {
+    if (idx === 0) telegraph = { type: 'ring', radius: 230, color: '#9B4DFF', label: skillName };
+    else if (idx === 1) telegraph = { type: 'blink', angle: ang, range: 200, color: '#B794F4', label: skillName };
+    else telegraph = { type: 'cone', angle: ang, spread: 0.55, range: 560, color: '#9B4DFF', label: skillName };
+  } else if (style === 'venom_nova') {
+    if (idx === 0) telegraph = { type: 'slam', radius: enr ? 280 : 245, color: '#68D391', label: skillName };
+    else if (idx === 1) telegraph = { type: 'beams', angles: [ang], range: 420, color: '#68D391', label: skillName };
+    else telegraph = { type: 'cone', angle: ang, spread: 0.9, range: 520, color: '#9AE6B4', label: skillName };
+  } else if (style === 'iaido_slash') {
+    if (idx === 0) telegraph = { type: 'beams', angles: [ang], range: 520, color: '#E53E3E', label: skillName };
+    else if (idx === 1) telegraph = { type: 'cone', angle: ang, spread: 0.65, range: 520, color: '#E53E3E', label: skillName };
+    else telegraph = { type: 'slam', radius: enr ? 245 : 210, color: '#FC8181', label: skillName };
+  } else if (style === 'solar_judgment') {
+    if (idx === 0) {
+      const n = enr ? 8 : 6;
+      const angles = Array.from({ length: n }, (_, i) => ang + (Math.PI * 2 * i) / n);
+      telegraph = { type: 'beams', angles, range: 640, color: '#FFAA00', label: skillName };
+    } else if (idx === 1) telegraph = { type: 'ring', radius: 240, color: '#FFAA00', label: skillName };
+    else telegraph = { type: 'slam', radius: enr ? 275 : 235, color: '#FF7733', label: skillName };
+  } else if (style === 'dragon_cataclysm') {
+    if (idx === 0) telegraph = { type: 'beams', angles: [ang - 0.16, ang, ang + 0.16], range: 700, color: '#CC1111', label: skillName };
+    else if (idx === 1) telegraph = { type: 'ring', radius: 270, color: '#9B4DFF', label: skillName };
+    else telegraph = { type: 'slam', radius: enr ? 300 : 260, color: '#CC1111', label: skillName };
+  } else if (style === 'proto_snipe') {
+    if (idx === 0) telegraph = { type: 'beams', angles: enr ? [ang - 0.12, ang, ang + 0.12] : [ang], range: 840, color: '#FF4D36', label: skillName };
+    else if (idx === 1) {
+      const n = enr ? 10 : 8;
+      const angles = Array.from({ length: n }, (_, i) => ang + (Math.PI * 2 * i) / n);
+      telegraph = { type: 'beams', angles, range: 660, color: '#FFF570', label: skillName };
+    } else telegraph = { type: 'cone', angle: ang, spread: 0.85, range: 640, color: '#FF4D36', label: skillName };
+  }
+
+  return telegraph;
+}
+
+function fireBossBeam(m, angle, range, dmgMult, color, emObj, game) {
+  const ex = m.x + Math.cos(angle) * range;
+  const ey = m.y + Math.sin(angle) * range;
+  game.spawnLightningArc(m.x, m.y, ex, ey, color);
+  const enrMult = m.bossEnraged ? 1.22 : 1.0;
+  for (const p of game.players) {
+    if (p.downed) continue;
+    if (pointToSegDist(p.x, p.y, m.x, m.y, ex, ey) <= 28) {
+      game.damagePlayerFromMonster(p, m, m.dmg * dmgMult * enrMult, true, emObj);
+    }
+  }
 }
 
 function updateMonsters(dt, game) {
   for (const m of game.monsters) {
     if (m.dead) continue;
     if (m.flashTimer > 0) m.flashTimer = Math.max(0, m.flashTimer - dt);
+
+    // Boss Phase 2 Enrage below 50% HP!
+    if (m.isBoss && !m.bossEnraged && m.hp < m.maxHp * 0.50) {
+      m.bossEnraged = true;
+      m.speed *= 1.18;
+      game.createExplosionRing(m.x, m.y, 240, '#FF4D36');
+      game.spawnFloatingText(m.x, m.y - m.radius - 28, '🔥 狂暴二階段覺醒!', '#FF4D36', true);
+      game.ui?.showToast?.(`🔥 ${m.name} 進入狂暴二階段（攻擊強化・招式升級）！`);
+    }
 
     tickEntityElementEffects(m, dt, game);
     if (m.hp <= 0) {
@@ -10156,12 +10266,13 @@ function updateMonsters(dt, game) {
     if (m.effects.stun > 0 || m.effects.paralysis > 0 || m.effects.requiem_root > 0) {
       if (m.effects.stun > 0 || m.effects.paralysis > 0) {
         m.specialWindup = 0;
+        m.specialTelegraph = null;
         continue;
       }
     }
 
     const blinded = Boolean(m.effects.darkness > 0 || m.effects.blindness > 0);
-    const maxDetectRange = m.isBoss ? 2200 : (blinded ? 340 : 820);
+    const maxDetectRange = m.isBoss ? 2400 : (blinded ? 340 : 820);
 
     let target = null;
     let bestScore = Infinity;
@@ -10216,22 +10327,29 @@ function updateMonsters(dt, game) {
       (m.effects.requiem_root > 0 ? 0.0 : 1.0);
 
     const atkSlowMult = (m.effects.acedia > 0 ? 0.5 : 1.0);
-    const specialRegenMult = atkSlowMult * (m.effects.clipped_mana_slow > 0 ? 0.5 : 1.0);
+    const specialRegenMult = atkSlowMult * (m.effects.clipped_mana_slow > 0 ? 0.5 : 1.0) * (m.bossEnraged ? 1.32 : 1.0);
 
     if (m.specialWindup > 0) {
       m.specialWindup -= dt * atkSlowMult;
       if (m.specialWindup <= 0) {
         executeMonsterSpecialAttack(m, target, game, blinded);
+        m.specialTelegraph = null;
       }
       continue;
     }
 
     m.specialTimer -= dt * specialRegenMult;
-    if (m.specialTimer <= 0 && dist <= (m.isBoss ? 440 : 210)) {
-      m.specialTimer = m.specialCdBase;
-      m.specialWindup = 0.58; // 0.58s Flash Window for Player Perfect Parry [F]!
+    if (m.specialTimer <= 0 && dist <= (m.isBoss ? 560 : 210)) {
+      m.specialTimer = m.specialCdBase * (m.bossEnraged ? 0.78 : 1.0);
+      m.specialWindup = m.isBoss ? 0.68 : 0.58; // Clear telegraph + Perfect Parry [F] Window!
       m.specialTargetAngle = ang;
-      game.spawnFloatingText(m.x, m.y - m.radius - 18, '⚡ 閃光強擊!', '#FFD700', true);
+      if (m.isBoss) {
+        m.specialTelegraph = prepareBossSpecialTelegraph(m, ang);
+        game.spawnFloatingText(m.x, m.y - m.radius - 20, m.specialTelegraph.label, m.specialTelegraph.color || '#FFD700', true);
+      } else {
+        m.specialTelegraph = null;
+        game.spawnFloatingText(m.x, m.y - m.radius - 18, '⚡ 閃光強擊!', '#FFD700', true);
+      }
       continue;
     }
 
@@ -10253,10 +10371,10 @@ function updateMonsters(dt, game) {
       if (blockedBuilding) {
         m.atkCd -= dt * atkSlowMult;
         if (m.atkCd <= 0) {
-          m.atkCd = 1.1;
-          blockedBuilding.hp -= m.dmg * 0.8;
+          m.atkCd = 1.0;
+          blockedBuilding.hp -= m.dmg * 0.85;
           blockedBuilding.flashTimer = 0.12;
-          game.spawnFloatingText(blockedBuilding.x, blockedBuilding.y - 16, `-${Math.round(m.dmg * 0.8)}`, '#FC8181');
+          game.spawnFloatingText(blockedBuilding.x, blockedBuilding.y - 16, `-${Math.round(m.dmg * 0.85)}`, '#FC8181');
         }
       } else {
         m.x = Math.max(48, Math.min(WORLD_PX - 48, nx));
@@ -10264,29 +10382,30 @@ function updateMonsters(dt, game) {
       }
     }
 
-    m.atkCd -= dt * atkSlowMult;
+    const enrDmgMult = m.bossEnraged ? 1.22 : 1.0;
+    m.atkCd -= dt * atkSlowMult * (m.bossEnraged ? 1.15 : 1.0);
     if (m.atkCd <= 0) {
-      if (!m.ranged && dist <= m.radius + 36) {
-        m.atkCd = m.isBoss ? 0.95 : 1.15;
+      if (!m.ranged && dist <= m.radius + 42) {
+        m.atkCd = m.isBoss ? 0.85 : 1.15;
         if (!target.isDecoy) {
-          game.damagePlayerFromMonster(target, m, m.dmg, false);
+          game.damagePlayerFromMonster(target, m, m.dmg * enrDmgMult, false, m.projElement ? { [m.projElement]: 4.0 } : null);
         }
-      } else if (m.ranged && dist <= 450) {
-        m.atkCd = m.isBoss ? 1.30 : 1.9;
-        const scatter = blinded ? (Math.random() - 0.5) * 0.85 : (Math.random() - 0.5) * 0.08;
+      } else if (m.ranged && dist <= 520) {
+        m.atkCd = m.isBoss ? 1.15 : 1.9;
+        const scatter = blinded ? (Math.random() - 0.5) * 0.85 : (Math.random() - 0.5) * 0.06;
         const shotAng = ang + scatter;
-        const shots = m.isBoss ? 3 : 1;
+        const shots = m.isBoss ? (m.bossEnraged ? 5 : 3) : 1;
         for (let i = 0; i < shots; i++) {
-          const spread = shots === 1 ? 0 : (i - 1) * 0.22;
+          const spread = shots === 1 ? 0 : (i - Math.floor(shots / 2)) * 0.19;
           game.spawnProjectile({
             x: m.x, y: m.y,
-            vx: Math.cos(shotAng + spread) * (m.isBoss ? 390 : 300),
-            vy: Math.sin(shotAng + spread) * (m.isBoss ? 390 : 300),
-            dmg: m.dmg * 0.85,
-            em: m.projElement ? { [m.projElement]: 4.0 } : null,
+            vx: Math.cos(shotAng + spread) * (m.isBoss ? 430 : 300),
+            vy: Math.sin(shotAng + spread) * (m.isBoss ? 430 : 300),
+            dmg: m.dmg * 0.92 * enrDmgMult,
+            em: m.projElement ? { [m.projElement]: 5.0 } : null,
             color: m.projColor,
-            radius: m.isBoss ? 9 : 6,
-            maxDist: 500,
+            radius: m.isBoss ? 10 : 6,
+            maxDist: 560,
             fromTeam: false,
             sourceMonster: m,
             isSpecialFlash: false
@@ -10298,90 +10417,291 @@ function updateMonsters(dt, game) {
 }
 
 function executeMonsterSpecialAttack(m, target, game, blinded) {
-  const ang = m.specialTargetAngle + (blinded ? (Math.random() - 0.5) * 0.6 : 0);
+  const ang = m.specialTargetAngle + (blinded ? (Math.random() - 0.5) * 0.55 : 0);
+  const enr = m.bossEnraged;
+  const enrMult = enr ? 1.22 : 1.0;
 
-  // Distinct Special Patterns per Boss Type!
-  const lungeForce =
-    (m.bossStyle === 'iaido_slash' || m.bossStyle === 'holy_charge') ? 760 :
-    (m.isBoss ? 500 : 420);
-
-  m.vx += Math.cos(ang) * lungeForce;
-  m.vy += Math.sin(ang) * lungeForce;
-  game.createExplosionRing(m.x, m.y, m.isBoss ? 160 : 95, m.projColor || '#FFD700');
-
-  for (const p of game.players) {
-    if (p.downed) continue;
-    const d = Math.hypot(p.x - (m.x + Math.cos(ang) * 48), p.y - (m.y + Math.sin(ang) * 48));
-    if (d <= (m.isBoss ? 160 : 96)) {
-      game.damagePlayerFromMonster(p, m, m.dmg * 1.75, true, m.projElement ? { [m.projElement]: 6.0 } : null);
+  if (!m.isBoss) {
+    m.vx += Math.cos(ang) * 420;
+    m.vy += Math.sin(ang) * 420;
+    game.createExplosionRing(m.x, m.y, 95, m.projColor || '#FFD700');
+    for (const p of game.players) {
+      if (p.downed) continue;
+      const d = Math.hypot(p.x - (m.x + Math.cos(ang) * 44), p.y - (m.y + Math.sin(ang) * 44));
+      if (d <= 96) {
+        game.damagePlayerFromMonster(p, m, m.dmg * 1.75, true, m.projElement ? { [m.projElement]: 6.0 } : null);
+      }
     }
+    return;
   }
 
-  if (!m.isBoss) return;
+  const patternIdx = m.bossPatternIdx % 3;
+  m.bossPatternIdx = (m.bossPatternIdx || 0) + 1;
+  const tele = m.specialTelegraph || {};
+  const style = m.bossStyle;
+  const baseEm = m.projElement ? { [m.projElement]: enr ? 8.5 : 6.5 } : null;
 
-  if (m.bossStyle === 'swarm_queen') {
-    // Hive Queen summons 2 fast毒刺衛蜂 minions + fires 6 poison stingers!
-    for (let s = 0; s < 2 && game.monsters.length < 95; s++) {
-      const sa = ang + (s === 0 ? -0.9 : 0.9);
-      game.monsters.push(createMonsterEntity(
-        game.nextMonsterId++, 'mob_wind_sprite',
-        m.x + Math.cos(sa) * 64, m.y + Math.sin(sa) * 64,
-        game.elapsedSec, game.players.length
-      ));
+  const dealAoeSlam = (cx, cy, radius, mult = 1.85, col = m.projColor || '#FFD700', emObj = baseEm) => {
+    game.createExplosionRing(cx, cy, radius, col);
+    for (const p of game.players) {
+      if (p.downed) continue;
+      if (Math.hypot(p.x - cx, p.y - cy) <= radius) {
+        game.damagePlayerFromMonster(p, m, m.dmg * mult * enrMult, true, emObj);
+      }
     }
-    for (let i = 0; i < 6; i++) {
-      const a = (Math.PI * 2 * i) / 6;
-      game.spawnProjectile({
-        x: m.x, y: m.y, vx: Math.cos(a) * 380, vy: Math.sin(a) * 380,
-        dmg: m.dmg * 1.2, em: { earth: 6.0 }, color: '#ECC94B', radius: 9, maxDist: 520,
-        fromTeam: false, sourceMonster: m, isSpecialFlash: true
-      });
+  };
+
+  const spawnShot = (a, speed, dmgMult, radius = 10, maxDist = 600, col = m.projColor || '#FFD700', emObj = baseEm) => {
+    game.spawnProjectile({
+      x: m.x, y: m.y,
+      vx: Math.cos(a) * speed,
+      vy: Math.sin(a) * speed,
+      dmg: m.dmg * dmgMult * enrMult,
+      em: emObj,
+      color: col,
+      radius,
+      maxDist,
+      fromTeam: false,
+      sourceMonster: m,
+      isSpecialFlash: true
+    });
+  };
+
+  // ===================== 10 BOSS DISTINCT MULTI-PATTERN ARSENAL =====================
+  if (style === 'magma_ring') {
+    if (patternIdx === 0) {
+      // 🌋 Magma Quake Slam + 12/16-way molten ring
+      m.vx += Math.cos(ang) * 380; m.vy += Math.sin(ang) * 380;
+      dealAoeSlam(m.x, m.y, tele.radius || 235, 1.9, '#FF4D36', { fire: 8.0 });
+      const n = enr ? 16 : 12;
+      for (let i = 0; i < n; i++) spawnShot((Math.PI * 2 * i) / n, 360, 1.25, 11, 560, '#FF4D36', { fire: 6.5 });
+    } else if (patternIdx === 1) {
+      // 🔥 Cross Flame Beams
+      const angles = tele.angles || [0, Math.PI / 2, Math.PI, Math.PI * 1.5];
+      for (const a of angles) fireBossBeam(m, a, 580, 1.75, '#FF4D36', { fire: 9.0 }, game);
+    } else {
+      // ☄️ Double-wave Crystal Meteor Fan
+      for (let i = -3; i <= 3; i++) {
+        spawnShot(ang + i * 0.17, 470, 1.3, 11, 600, '#FF7733', { fire: 6.0 });
+        spawnShot(ang + i * 0.17 + 0.08, 310, 1.15, 9, 540, '#FFAA00', { earth: 5.0 });
+      }
     }
-  } else if (m.bossStyle === 'waltz_spiral' || m.bossStyle === 'venom_nova' || m.bossStyle === 'solar_judgment') {
-    // 10-way radial elemental ring!
-    const count = 10;
-    for (let i = 0; i < count; i++) {
-      const a = ang + (Math.PI * 2 * i) / count;
-      game.spawnProjectile({
-        x: m.x, y: m.y, vx: Math.cos(a) * 360, vy: Math.sin(a) * 360,
-        dmg: m.dmg * 1.25, em: m.projElement ? { [m.projElement]: 6.0 } : null,
-        color: m.projColor || '#FFD700', radius: 10, maxDist: 560,
-        fromTeam: false, sourceMonster: m, isSpecialFlash: true
-      });
+    return;
+  }
+
+  if (style === 'holy_charge') {
+    if (patternIdx === 0) {
+      // ⚡ High-speed Holy Lance Dash + piercing beam trail
+      m.vx += Math.cos(ang) * 920; m.vy += Math.sin(ang) * 920;
+      fireBossBeam(m, ang, 440, 1.85, '#FFF570', { light: 8.5 }, game);
+      dealAoeSlam(m.x + Math.cos(ang) * 90, m.y + Math.sin(ang) * 90, 150, 1.65, '#FFF570', { light: 7.0 });
+    } else if (patternIdx === 1) {
+      // ✨ Radiant Cross Judgment
+      const angles = tele.angles || [ang, ang + Math.PI / 2, ang + Math.PI, ang + Math.PI * 1.5];
+      for (const a of angles) fireBossBeam(m, a, 560, 1.7, '#FFF570', { light: 8.0 }, game);
+      for (let i = 0; i < 8; i++) spawnShot(ang + Math.PI / 8 + (Math.PI * 2 * i) / 8, 390, 1.2, 9, 520, '#FFF570', { light: 5.5 });
+    } else {
+      // 🌟 Feather Barrage + nimble backstep
+      m.vx -= Math.cos(ang) * 420; m.vy -= Math.sin(ang) * 420;
+      const half = enr ? 4 : 3;
+      for (let i = -half; i <= half; i++) spawnShot(ang + i * 0.16, 540, 1.3, 10, 620, '#FFF570', { light: 6.5, wind: 4.0 });
     }
-  } else if (m.bossStyle === 'proto_snipe') {
-    // High-velocity 5-arrow Destroyer sniper fan!
-    for (let i = -2; i <= 2; i++) {
-      const a = ang + i * 0.14;
-      game.spawnProjectile({
-        x: m.x, y: m.y, vx: Math.cos(a) * 660, vy: Math.sin(a) * 660,
-        dmg: m.dmg * 1.5, em: { light: 7.0 }, color: '#FF4D36', radius: 11, maxDist: 760,
-        fromTeam: false, sourceMonster: m, isSpecialFlash: true
-      });
+    return;
+  }
+
+  if (style === 'swarm_queen') {
+    if (patternIdx === 0) {
+      // 🐝 Royal Swarm Call + 8-way venom ring
+      const summonCount = enr ? 3 : 2;
+      for (let s = 0; s < summonCount && game.monsters.length < 95; s++) {
+        const sa = ang + (s - 1) * 0.9;
+        game.monsters.push(createMonsterEntity(
+          game.nextMonsterId++, 'mob_wind_sprite',
+          m.x + Math.cos(sa) * 70, m.y + Math.sin(sa) * 70,
+          game.elapsedSec, game.players.length
+        ));
+      }
+      dealAoeSlam(m.x, m.y, 170, 1.5, '#ECC94B', { earth: 7.0 });
+      for (let i = 0; i < 8; i++) spawnShot((Math.PI * 2 * i) / 8, 390, 1.25, 10, 540, '#ECC94B', { earth: 6.5 });
+    } else if (patternIdx === 1) {
+      // ☠️ Dual Offset Venom Spiral
+      const n = enr ? 12 : 10;
+      for (let i = 0; i < n; i++) {
+        const a = ang + (Math.PI * 2 * i) / n;
+        spawnShot(a, 460, 1.25, 9, 580, '#68D391', { earth: 7.0 });
+        spawnShot(a + Math.PI / n, 310, 1.15, 9, 520, '#ECC94B', { earth: 6.0 });
+      }
+    } else {
+      // 🕸️ Focused Acid Sniper Burst
+      for (let i = -2; i <= 2; i++) spawnShot(ang + i * 0.11, 590, 1.45, 10, 640, '#68D391', { earth: 8.0 });
     }
-  } else {
-    const count = m.isFinalBoss ? 8 : 5;
-    for (let i = 0; i < count; i++) {
-      const a = ang + (i - Math.floor(count / 2)) * 0.28;
-      game.spawnProjectile({
-        x: m.x, y: m.y,
-        vx: Math.cos(a) * 430,
-        vy: Math.sin(a) * 430,
-        dmg: m.dmg * 1.35,
-        em: m.projElement ? { [m.projElement]: 6.0 } : null,
-        color: '#FFD700',
-        radius: 10,
-        maxDist: 560,
-        fromTeam: false,
-        sourceMonster: m,
-        isSpecialFlash: true
-      });
+    return;
+  }
+
+  if (style === 'lunar_frost') {
+    if (patternIdx === 0) {
+      // 🌙 Crescent Frost Nova
+      dealAoeSlam(m.x, m.y, tele.radius || 225, 1.8, '#36D6FF', { water: 9.0 });
+      const n = enr ? 14 : 12;
+      for (let i = 0; i < n; i++) spawnShot((Math.PI * 2 * i) / n, 380, 1.25, 10, 560, '#36D6FF', { water: 7.0 });
+    } else if (patternIdx === 1) {
+      // ❄️ Lunar Mirror Triple/Penta Beams
+      const angles = tele.angles || [ang - 0.24, ang, ang + 0.24];
+      for (const a of angles) fireBossBeam(m, a, 600, 1.75, '#36D6FF', { water: 9.0 }, game);
+    } else {
+      // 🌊 Tidal Double Helix
+      for (let i = 0; i < 10; i++) {
+        const a = ang + (Math.PI * 2 * i) / 10;
+        spawnShot(a, 430, 1.25, 10, 580, '#63B3ED', { water: 6.5 });
+        spawnShot(a + 0.2, 300, 1.15, 9, 540, '#FFF570', { light: 5.5 });
+      }
     }
+    return;
+  }
+
+  if (style === 'waltz_spiral') {
+    if (patternIdx === 0) {
+      // 🎻 Rotating Frenzied Dark Spiral
+      const offset = (m.bossPatternIdx * 0.55);
+      const n = enr ? 14 : 12;
+      for (let i = 0; i < n; i++) {
+        const a = offset + (Math.PI * 2 * i) / n;
+        spawnShot(a, 400, 1.3, 11, 600, '#9B4DFF', { dark: 7.5 });
+      }
+    } else if (patternIdx === 1) {
+      // 👻 Phantom Blink Behind Target + Dark Ring!
+      if (target) {
+        const bx = Math.max(80, Math.min(WORLD_PX - 80, target.x + Math.cos(ang) * 120));
+        const by = Math.max(80, Math.min(WORLD_PX - 80, target.y + Math.sin(ang) * 120));
+        game.spawnLightningArc(m.x, m.y, bx, by, '#9B4DFF');
+        m.x = bx; m.y = by;
+      }
+      dealAoeSlam(m.x, m.y, 190, 1.85, '#9B4DFF', { dark: 8.5 });
+      for (let i = 0; i < 8; i++) spawnShot((Math.PI * 2 * i) / 8, 420, 1.25, 10, 520, '#B794F4', { dark: 6.5 });
+    } else {
+      // 🎼 Requiem Heavy Piercing Echo Waves
+      for (let i = -2; i <= 2; i++) spawnShot(ang + i * 0.18, 490, 1.5, 15, 680, '#9B4DFF', { dark: 9.0 });
+    }
+    return;
+  }
+
+  if (style === 'venom_nova') {
+    if (patternIdx === 0) {
+      // 🐍 World-Serpent Venom Nova
+      dealAoeSlam(m.x, m.y, tele.radius || 250, 1.9, '#68D391', { earth: 9.0, dark: 5.0 });
+      const n = enr ? 16 : 14;
+      for (let i = 0; i < n; i++) spawnShot((Math.PI * 2 * i) / n, 370, 1.25, 11, 580, '#68D391', { earth: 7.5 });
+    } else if (patternIdx === 1) {
+      // 🌿 Serpent Fang Lunge
+      m.vx += Math.cos(ang) * 760; m.vy += Math.sin(ang) * 760;
+      dealAoeSlam(m.x + Math.cos(ang) * 80, m.y + Math.sin(ang) * 80, 175, 1.8, '#68D391', { earth: 8.0 });
+      for (let i = -2; i <= 2; i++) spawnShot(ang + i * 0.14, 560, 1.4, 11, 620, '#9AE6B4', { earth: 7.0 });
+    } else {
+      // ☠️ Ragnarok Tri-Element Breath
+      const elems = ['earth', 'dark', 'water'];
+      const cols = ['#68D391', '#9B4DFF', '#36D6FF'];
+      for (let i = -4; i <= 4; i++) {
+        const ei = Math.abs(i) % 3;
+        spawnShot(ang + i * 0.16, 440 + (4 - Math.abs(i)) * 22, 1.35, 11, 600, cols[ei], { [elems[ei]]: 7.5 });
+      }
+    }
+    return;
+  }
+
+  if (style === 'iaido_slash') {
+    if (patternIdx === 0) {
+      // ⚔️ Iaido Flash Dash + Crimson Blade Beam!
+      m.vx += Math.cos(ang) * 960; m.vy += Math.sin(ang) * 960;
+      fireBossBeam(m, ang, 520, 1.95, '#E53E3E', { dark: 9.0 }, game);
+      dealAoeSlam(m.x + Math.cos(ang) * 95, m.y + Math.sin(ang) * 95, 165, 1.75, '#E53E3E', { dark: 7.5 });
+    } else if (patternIdx === 1) {
+      // 🩸 Blood Moon Triple Crescent Waves + Blood Ring
+      for (let i = -1; i <= 1; i++) spawnShot(ang + i * 0.22, 580, 1.55, 15, 650, '#E53E3E', { dark: 8.5 });
+      for (let i = 0; i < 8; i++) spawnShot((Math.PI * 2 * i) / 8, 390, 1.2, 10, 520, '#FC8181', { fire: 6.0 });
+    } else {
+      // 👹 Demon Blink Flurry (360° Blade Storm)
+      if (target) {
+        const bx = Math.max(80, Math.min(WORLD_PX - 80, target.x - Math.cos(ang) * 90));
+        const by = Math.max(80, Math.min(WORLD_PX - 80, target.y - Math.sin(ang) * 90));
+        game.spawnLightningArc(m.x, m.y, bx, by, '#E53E3E');
+        m.x = bx; m.y = by;
+      }
+      dealAoeSlam(m.x, m.y, tele.radius || 215, 1.9, '#E53E3E', { dark: 9.0 });
+      const n = enr ? 14 : 12;
+      for (let i = 0; i < n; i++) spawnShot((Math.PI * 2 * i) / n, 480, 1.3, 10, 540, '#E53E3E', { dark: 6.5 });
+    }
+    return;
+  }
+
+  if (style === 'solar_judgment') {
+    if (patternIdx === 0) {
+      // ☀️ Solar Judgment 6/8-Way Laser Beams
+      const angles = tele.angles || Array.from({ length: 6 }, (_, i) => ang + (Math.PI * 2 * i) / 6);
+      for (const a of angles) fireBossBeam(m, a, 640, 1.85, '#FFAA00', { fire: 8.5, light: 6.0 }, game);
+    } else if (patternIdx === 1) {
+      // 🔥 Corona Dual Concentric Rings
+      const n = enr ? 12 : 10;
+      for (let i = 0; i < n; i++) {
+        const a = (Math.PI * 2 * i) / n;
+        spawnShot(a, 490, 1.3, 11, 620, '#FFAA00', { fire: 7.5 });
+        spawnShot(a + Math.PI / n, 320, 1.2, 10, 560, '#FF4D36', { light: 6.5 });
+      }
+    } else {
+      // ⚖️ Solar Hammer Leaping Slam + 6 Flame Lances
+      m.vx += Math.cos(ang) * 620; m.vy += Math.sin(ang) * 620;
+      dealAoeSlam(m.x, m.y, tele.radius || 240, 1.95, '#FFAA00', { fire: 9.5 });
+      for (let i = -2; i <= 2; i++) spawnShot(ang + i * 0.16, 540, 1.4, 11, 640, '#FFF570', { fire: 7.0, light: 7.0 });
+    }
+    return;
+  }
+
+  if (style === 'dragon_cataclysm') {
+    if (patternIdx === 0) {
+      // 🐉 Cataclysmic 3-Beam Dragon Breath + Flanking Dark Fireballs
+      const angles = tele.angles || [ang - 0.16, ang, ang + 0.16];
+      for (const a of angles) fireBossBeam(m, a, 700, 1.9, '#CC1111', { dark: 9.5, fire: 7.0 }, game);
+      for (let i = -3; i <= 3; i += 2) spawnShot(ang + i * 0.24, 480, 1.35, 12, 660, '#9B4DFF', { dark: 7.5 });
+    } else if (patternIdx === 1) {
+      // 💀 Apocalypse 16-Way Alternating Bullet Curtain
+      const n = enr ? 20 : 16;
+      for (let i = 0; i < n; i++) {
+        const a = ang + (Math.PI * 2 * i) / n;
+        const fast = i % 2 === 0;
+        spawnShot(a, fast ? 510 : 340, 1.35, fast ? 12 : 10, 660, fast ? '#CC1111' : '#9B4DFF', fast ? { fire: 8.0 } : { dark: 8.0 });
+      }
+    } else {
+      // 🔥 Dragon Dive Slam
+      m.vx += Math.cos(ang) * 760; m.vy += Math.sin(ang) * 760;
+      dealAoeSlam(m.x, m.y, tele.radius || 270, 2.0, '#CC1111', { dark: 9.0, fire: 9.0 });
+      for (let i = 0; i < 10; i++) spawnShot((Math.PI * 2 * i) / 10, 440, 1.3, 11, 600, '#FF4D36', { fire: 7.0 });
+    }
+    return;
+  }
+
+  if (style === 'proto_snipe') {
+    if (patternIdx === 0) {
+      // 🎯 Proto-Destroyer Railgun Beam + 5-Arrow 700px/s Sniper Fan!
+      const angles = tele.angles || [ang];
+      for (const a of angles) fireBossBeam(m, a, 840, 2.0, '#FF4D36', { light: 9.5 }, game);
+      for (let i = -2; i <= 2; i++) spawnShot(ang + i * 0.13, 700, 1.55, 11, 800, '#CC1111', { light: 8.0 });
+    } else if (patternIdx === 1) {
+      // 💠 Orbital 8/10-Way Beam Matrix + Ring Orbs
+      const angles = tele.angles || Array.from({ length: 8 }, (_, i) => ang + (Math.PI * 2 * i) / 8);
+      for (const a of angles) fireBossBeam(m, a, 660, 1.8, '#FFF570', { light: 8.5 }, game);
+      for (let i = 0; i < 8; i++) spawnShot(ang + Math.PI / 8 + (Math.PI * 2 * i) / 8, 430, 1.25, 10, 620, '#FF4D36', { fire: 7.0 });
+    } else {
+      // 🚀 Full Salvo Overdrive (11-arrow dense volley + shockwave)
+      dealAoeSlam(m.x, m.y, 190, 1.65, '#FF4D36', { light: 7.0 });
+      const half = enr ? 6 : 5;
+      for (let i = -half; i <= half; i++) spawnShot(ang + i * 0.11, 610, 1.4, 11, 740, i % 2 === 0 ? '#FF4D36' : '#FFF570', { light: 7.5 });
+    }
+    return;
   }
 }
 
 __exports.MONSTER_DEFS = MONSTER_DEFS;
 __exports.ALL_BOSS_IDS = ALL_BOSS_IDS;
+__exports.BOSS_ATTACK_GUIDE = BOSS_ATTACK_GUIDE;
 __exports.createMonsterEntity = createMonsterEntity;
 __exports.updateMonsters = updateMonsters;
   };
@@ -10966,7 +11286,7 @@ class DevasGameEngine {
           this.spawnedBossMilestones.add(bm.time);
           const pool = bm.bossPool || ['boss_colossus'];
           const chosenBossId = pool[Math.floor(Math.random() * pool.length)];
-          this.spawnBossNearTeam(chosenBossId, bm.label);
+          this.spawnBossNearTeam(chosenBossId, bm.label, Boolean(bm.isFinal));
         }
       }
 
@@ -11405,6 +11725,8 @@ class DevasGameEngine {
       em: opts.em || null,
       color: opts.color || '#FFF',
       radius: opts.radius || 6,
+      waveHalfWidth: opts.waveHalfWidth || 0,
+      angle: opts.angle ?? Math.atan2(opts.vy || 0, opts.vx || 1),
       pierce: opts.pierce || 1,
       maxDist: opts.maxDist || 480,
       fromTeam: opts.fromTeam !== false,
@@ -11442,13 +11764,28 @@ class DevasGameEngine {
       }
 
       if (pr.fromTeam) {
-        // Optional resource harvesting with arrows/beams
+        const hitWaveCheck = (tx, ty, targetRadius) => {
+          if (pr.waveHalfWidth > 0) {
+            const dx = tx - pr.x;
+            const dy = ty - pr.y;
+            const c = Math.cos(pr.angle);
+            const s = Math.sin(pr.angle);
+            const along = dx * c + dy * s;
+            const perp = -dx * s + dy * c;
+            return Math.abs(along) <= targetRadius + 24 && Math.abs(perp) <= targetRadius + pr.waveHalfWidth;
+          }
+          return Math.hypot(tx - pr.x, ty - pr.y) <= targetRadius + pr.radius;
+        };
+
+        // Optional resource harvesting with arrows/beams/waves
         if (pr.breaksResources) {
           for (const res of this.world.resources) {
-            if (res.hp > 0 && Math.hypot(res.x - pr.x, res.y - pr.y) <= 26) {
+            if (res.hp > 0 && hitWaveCheck(res.x, res.y, 20)) {
               this.damageResourceNode(res, pr.dmg, pr.ownerPlayer);
-              pr.pierce -= 1;
-              if (pr.pierce <= 0) { pr.dead = true; break; }
+              if (!pr.isWaltzEcho) {
+                pr.pierce -= 1;
+                if (pr.pierce <= 0) { pr.dead = true; break; }
+              }
             }
           }
           if (pr.dead) continue;
@@ -11456,7 +11793,7 @@ class DevasGameEngine {
 
         for (const m of this.monsters) {
           if (m.dead || pr.hitIds.has(m.id)) continue;
-          if (Math.hypot(m.x - pr.x, m.y - pr.y) <= m.radius + pr.radius) {
+          if (hitWaveCheck(m.x, m.y, m.radius)) {
             pr.hitIds.add(m.id);
             let finalRaw = pr.dmg;
             if (pr.bonusHpPctScale) {
@@ -11811,12 +12148,15 @@ class DevasGameEngine {
         this.ui.showToast?.(`⭐ 討伐首領獎勵：局外等級提升至 Lv.${this.meta.metaLevel}！`);
       }
       this._handleBossLootDrop(m);
-      if (m.isFinalBoss) {
+      // ONLY end the run with Victory when defeating the 25:00 Final Wave Boss (NOT early Altar-summoned Destroyer bosses)!
+      if (m.isFinalWaveBoss) {
         setTimeout(() => {
           if (this.running) {
-            this.finishRun(true, `成功討伐終局神話首領「${m.name}」—— 凱旋通關！`);
+            this.finishRun(true, `成功討伐 25:00 終局神話首領「${m.name}」—— 凱旋通關！`);
           }
         }, 1400);
+      } else if (m.isFinalBoss) {
+        this.ui.showToast?.(`🏆 成功討伐祭壇神話首領「${m.name}」！神話共鳴與掉落已入袋，征途繼續！`);
       }
     }
   }
@@ -12119,12 +12459,13 @@ class DevasGameEngine {
     }
   }
 
-  spawnBossNearTeam(bossId, bannerText) {
+  spawnBossNearTeam(bossId, bannerText, isFinalWave = false) {
     const p = this.localPlayer;
     const ang = Math.random() * Math.PI * 2;
     const bx = Math.max(160, Math.min(WORLD_PX - 160, p.x + Math.cos(ang) * 440));
     const by = Math.max(160, Math.min(WORLD_PX - 160, p.y + Math.sin(ang) * 440));
     const boss = createMonsterEntity(this.nextMonsterId++, bossId, bx, by, this.elapsedSec, this.players.length);
+    boss.isFinalWaveBoss = Boolean(isFinalWave);
     this.monsters.push(boss);
     this.ui.showToast?.(`⚠️ ${bannerText} 已降臨戰場！注意閃光紅圈按 [F] 完美格擋！`);
   }
@@ -12138,8 +12479,9 @@ class DevasGameEngine {
     const pool = this.runBossKills >= 2 ? mythicBosses : legBosses;
     const pick = pool[Math.floor(Math.random() * pool.length)];
     const boss = createMonsterEntity(this.nextMonsterId++, pick, ax + 90, ay - 90, this.elapsedSec, this.players.length);
+    boss.isFinalWaveBoss = false; // Altar-summoned Mythic Bosses drop full Mythic loot/resonance WITHOUT ending the run early!
     this.monsters.push(boss);
-    this.ui.showToast?.(`討伐祭壇啟動：召喚「${boss.name}」！`);
+    this.ui.showToast?.(`討伐祭壇啟動：召喚「${boss.name}」（擊敗後可繼續征戰）！`);
   }
 
   finishRun(victory, summaryReason) {
@@ -12607,10 +12949,60 @@ class DevasGameEngine {
       const sz = m.isBoss ? 96 : 64;
       const half = sz / 2;
 
-      // Special Attack Flash Warning Ring (Signals F-Key Perfect Parry Window!)
+      // Boss Phase 2 Enrage Aura
+      if (m.isBoss && m.bossEnraged) {
+        ctx.save();
+        const ep = 0.35 + 0.25 * Math.sin(performance.now() * 0.015);
+        ctx.strokeStyle = `rgba(255, 77, 54, ${ep + 0.35})`;
+        ctx.fillStyle = `rgba(255, 45, 25, ${ep * 0.45})`;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(m.x, m.y, m.radius + 14, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Special Attack Flash Warning Ring + Boss Attack Telegraphs (Beams / Slams / Cones!)
       if (m.specialWindup > 0) {
         ctx.save();
         const pulse = 0.55 + 0.45 * Math.sin(performance.now() * 0.035);
+        const tele = m.specialTelegraph;
+        if (tele && tele.type === 'beams' && Array.isArray(tele.angles)) {
+          ctx.strokeStyle = tele.color || '#FF4D36';
+          ctx.globalAlpha = 0.35 + 0.45 * pulse;
+          ctx.lineWidth = 10;
+          ctx.setLineDash([14, 8]);
+          for (const ba of tele.angles) {
+            ctx.beginPath();
+            ctx.moveTo(m.x, m.y);
+            ctx.lineTo(m.x + Math.cos(ba) * (tele.range || 580), m.y + Math.sin(ba) * (tele.range || 580));
+            ctx.stroke();
+          }
+          ctx.setLineDash([]);
+        } else if (tele && tele.type === 'slam') {
+          ctx.fillStyle = 'rgba(255, 56, 36, 0.18)';
+          ctx.strokeStyle = tele.color || '#FF4D36';
+          ctx.globalAlpha = 0.5 + 0.45 * pulse;
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.arc(m.x, m.y, tele.radius || 220, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        } else if (tele && tele.type === 'cone') {
+          ctx.fillStyle = 'rgba(255, 170, 0, 0.16)';
+          ctx.strokeStyle = tele.color || '#FFAA00';
+          ctx.globalAlpha = 0.45 + 0.45 * pulse;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(m.x, m.y);
+          ctx.arc(m.x, m.y, tele.range || 480, (tele.angle || 0) - (tele.spread || 0.6), (tele.angle || 0) + (tele.spread || 0.6));
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        ctx.globalAlpha = 1;
         ctx.strokeStyle = `rgba(255, 215, 0, ${pulse})`;
         ctx.fillStyle = 'rgba(255, 77, 54, 0.24)';
         ctx.lineWidth = 4;
@@ -12710,6 +13102,38 @@ class DevasGameEngine {
 
     // 11. Projectiles, Slash Arcs, Rings, Lightning Arcs, Particles & Floating Damage Numbers
     for (const pr of this.projectiles) {
+      if (pr.isWaltzEcho && pr.waveHalfWidth > 0) {
+        // Render 2-block-wide (128px) glowing violet crescent shockwave!
+        ctx.save();
+        ctx.translate(pr.x, pr.y);
+        ctx.rotate(pr.angle);
+        const hw = pr.waveHalfWidth;
+        // Outer dark-violet aura wave
+        ctx.strokeStyle = 'rgba(155, 77, 255, 0.42)';
+        ctx.lineWidth = 22;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-10, -hw);
+        ctx.quadraticCurveTo(28, 0, -10, hw);
+        ctx.stroke();
+        // Mid vibrant amethyst crescent
+        ctx.strokeStyle = '#B794F4';
+        ctx.lineWidth = 10;
+        ctx.beginPath();
+        ctx.moveTo(-6, -hw * 0.94);
+        ctx.quadraticCurveTo(24, 0, -6, hw * 0.94);
+        ctx.stroke();
+        // Inner bright white-violet core edge
+        ctx.strokeStyle = '#F3E8FF';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.moveTo(-2, -hw * 0.85);
+        ctx.quadraticCurveTo(22, 0, -2, hw * 0.85);
+        ctx.stroke();
+        ctx.restore();
+        continue;
+      }
+
       ctx.fillStyle = pr.color;
       ctx.beginPath();
       ctx.arc(pr.x, pr.y, pr.radius, 0, Math.PI * 2);
@@ -14547,17 +14971,19 @@ function performPrimaryAttack(player, aimAngle, game) {
       return;
     }
 
-    // 2D. Waltz -> Echo of Waltz (15-block range at 5 m/s = 320 px/s, +4 Dark DMG per Curse stack!)
+    // 2D. Waltz -> Echo of Waltz (2-block-wide 128px shockwave! 15-block range at 5 m/s, +4 Dark DMG per Curse stack!)
     if (wpn.subtype === 'waltz') {
       game.spawnProjectile({
         x: player.x, y: player.y,
         vx: Math.cos(aimAngle) * (ms.waveSpeed || 320),
         vy: Math.sin(aimAngle) * (ms.waveSpeed || 320),
+        angle: aimAngle,
         dmg: wandBaseDmg,
         em: { ...st.em, dark: Math.max(st.em.dark || 0, 2.5) },
         color: '#9B4DFF',
-        radius: 14,
-        pierce: 5,
+        radius: BLOCK,        // 1 block half-width = 2 blocks (128px) total wave width!
+        waveHalfWidth: BLOCK, // 2-block-wide oriented crescent shockwave!
+        pierce: 99,
         maxDist: ms.range || 15 * BLOCK,
         fromTeam: true,
         ownerPlayer: player,
@@ -14792,8 +15218,8 @@ function fireBowShot(player, aimAngle, chargeSec, game, isKazeyaibaBow = false) 
   }
 
   let basePow = ms.pow || 6.0;
-  if (ultDestroyer) basePow = 60.0;
-  else if (wpn.id === 'destroyer' && !st.destroyerSealed) basePow = 12.0; // Seal Devour: -80% POW (60 -> 12)
+  if (ultDestroyer) basePow = 120.0;
+  else if (wpn.id === 'destroyer' && !st.destroyerSealed) basePow = 24.0; // Seal Devour: -80% POW (120 -> 24)
 
   if (st.activeAbId === 'diamond_arrow' && !(wpn.id === 'destroyer' && st.destroyerSealed)) {
     const roll2d6 = (1 + Math.floor(Math.random() * 6)) + (1 + Math.floor(Math.random() * 6));
@@ -15876,7 +16302,10 @@ class DevasUIController {
     this.onStartRun = onStartRun;
     this.game = null;
 
-    this.activeMetaTab = 'armory';
+    this.activeMetaTab = 'lobby';
+    this.lobbyMode = 'host'; // 'host' | 'join' | 'solo'
+    this.roomCodeDraft = 'DEVAS1';
+    this.lobbyStatusText = '單人整備中';
     this.selectedTacSlot = 0;
 
     this.inspectedArmory = { kind: 'weapon', id: 'broken_odachi' };
@@ -15893,6 +16322,7 @@ class DevasUIController {
     this._lastEffectsHtml = '';
     this._lastResHtml = '';
     this._lastSquadHtml = '';
+    this._lastBossBarHtml = '';
 
     this._bindDom();
     this._updateLobbyRosterUi();
@@ -15936,59 +16366,15 @@ class DevasUIController {
       });
     });
 
-    document.getElementById('inp-player-name').addEventListener('change', (e) => {
-      const clean = e.target.value.trim().slice(0, 16) || '冒險者';
-      this.meta.playerName = clean;
-      saveMetaSave(this.meta);
-      this.net.localName = clean;
-      if (this.net.connected) {
-        this.net.send({ type: 'update_profile', name: clean });
-      }
-      this.renderMetaHub();
-    });
-
-    document.getElementById('btn-host-room').addEventListener('click', () => {
-      const code = document.getElementById('inp-room-code').value.trim() || 'DEVAS1';
-      this.meta.playerName = document.getElementById('inp-player-name').value.trim() || this.meta.playerName;
-      saveMetaSave(this.meta);
-      this.net.connectRoom(code, this.meta.playerName, true, (st) => this.setLobbyStatus(st));
-    });
-
-    document.getElementById('btn-join-room').addEventListener('click', () => {
-      const code = document.getElementById('inp-room-code').value.trim() || 'DEVAS1';
-      this.meta.playerName = document.getElementById('inp-player-name').value.trim() || this.meta.playerName;
-      saveMetaSave(this.meta);
-      this.net.connectRoom(code, this.meta.playerName, false, (st) => this.setLobbyStatus(st));
-    });
-
-    document.getElementById('btn-leave-room').addEventListener('click', () => {
-      this.net.disconnect();
-      this.setLobbyStatus('單人整備中');
-      this._updateLobbyRosterUi();
-      this.renderMetaHub();
-    });
-
-    document.getElementById('sel-ai-companions').addEventListener('change', (e) => {
-      this.aiCompanions = Number(e.target.value || 0);
-      this.renderMetaHub();
-    });
-
-    document.getElementById('btn-start-run').addEventListener('click', () => {
-      if (this.net.connected && !this.net.isHost) {
-        this.showToast('⚠️ 只有隊長 (👑 房主) 可以啟動征途！');
-        return;
-      }
-      const runSeed = Math.floor(100000 + Math.random() * 899999);
-      if (this.net.connected) {
-        this.net.requestHostStartRun(runSeed);
-      } else {
-        this._enterRunWithSeed(runSeed, []);
-      }
-    });
+    const topRoomBadge = document.getElementById('top-room-badge');
+    if (topRoomBadge) {
+      topRoomBadge.addEventListener('click', () => this._switchMetaTab('lobby'));
+    }
 
     this.net.onError = (errMsg) => {
       this.showToast(`⚠️ ${errMsg}`);
       this._updateLobbyRosterUi();
+      if (!this.game?.running) this.renderMetaHub();
     };
 
     this.net.onRosterChange = (peers, isHost, roster) => {
@@ -16065,60 +16451,43 @@ class DevasUIController {
   }
 
   _updateLobbyRosterUi() {
-    const strip = document.getElementById('coop-roster-strip');
-    const btnStart = document.getElementById('btn-start-run');
-    const btnLeave = document.getElementById('btn-leave-room');
-    const aiLbl = document.getElementById('lbl-ai-companions');
-    if (!strip || !btnStart) return;
-
+    const badge = document.getElementById('top-room-badge');
+    if (!badge) return;
     if (!this.net.connected) {
-      strip.innerHTML = '';
-      btnLeave?.classList.add('hidden');
-      aiLbl?.classList.remove('hidden');
-      btnStart.disabled = false;
-      btnStart.textContent = '⚔️ 踏上征途 · 開始出擊';
+      badge.classList.remove('connected');
+      badge.textContent = this.aiCompanions > 0
+        ? `🏰 單人 + ${this.aiCompanions} 傭兵`
+        : '🏰 出征大廳 · 單人';
       return;
     }
-
-    btnLeave?.classList.remove('hidden');
-    if (aiLbl) aiLbl.classList.toggle('hidden', !this.net.isHost);
-
     const roster = this.net.roster || [];
-    strip.innerHTML = roster.map((member, i) => {
-      const col = PLAYER_COLORS[(member.colorIdx ?? i) % PLAYER_COLORS.length];
-      const isMe = member.playerId === this.net.playerId;
-      return `
-        <span class="roster-slot ${member.isHost ? 'host' : ''}" style="border-color:${member.isHost ? '#f7d983' : col}">
-          ${ico(`player_${(member.colorIdx ?? i) % 5}_0`, 'xs')}
-          <span style="color:${col}">${member.isHost ? '👑 ' : ''}${member.name}${isMe ? ' (你)' : ''}</span>
-        </span>
-      `;
-    }).join('');
-
-    if (this.net.isHost) {
-      btnStart.disabled = false;
-      btnStart.textContent = `👑 隊長率隊出擊 (${roster.length}/5 人)`;
-    } else {
-      btnStart.disabled = true;
-      btnStart.textContent = '🔒 等待隊長發起征途...';
-    }
+    badge.classList.add('connected');
+    badge.textContent = `${this.net.isHost ? '👑' : '🛡️'} 房號 ${this.net.roomCode} (${roster.length}/5)`;
   }
 
   _enterRunWithSeed(seed, roster = []) {
-    this.meta.playerName = document.getElementById('inp-player-name').value.trim() || this.meta.playerName;
+    const nameEl = document.getElementById('lobby-player-name');
+    if (nameEl && nameEl.value.trim()) {
+      this.meta.playerName = nameEl.value.trim().slice(0, 16);
+    }
     validateStartingLoadout(this.meta);
     saveMetaSave(this.meta);
     this.elHub.classList.add('hidden');
     this.elHud.classList.remove('hidden');
     this._lastHotbarHtml = '';
     this._lastSquadHtml = '';
+    this._lastBossBarHtml = '';
+    const bossBar = document.getElementById('hud-boss-bar');
+    if (bossBar) bossBar.classList.add('hidden');
     const aiCount = (!this.net.connected || this.net.isHost) ? this.aiCompanions : 0;
     this.onStartRun({ aiCompanions: aiCount, seed, roster });
   }
 
   setLobbyStatus(txt) {
-    const el = document.getElementById('coop-status-text');
+    this.lobbyStatusText = txt;
+    const el = document.getElementById('lobby-conn-status');
     if (el) el.textContent = txt;
+    this._updateLobbyRosterUi();
   }
 
   showToast(msg) {
@@ -16145,10 +16514,7 @@ class DevasUIController {
   renderMetaHub() {
     this._withPreservedScroll(() => {
       validateStartingLoadout(this.meta);
-      const nameInput = document.getElementById('inp-player-name');
-      if (document.activeElement !== nameInput) {
-        nameInput.value = this.meta.playerName || '冒險者';
-      }
+      this._updateLobbyRosterUi();
       const reqXp = getMetaXpRequired(this.meta.metaLevel);
       const costUsed = computeLoadoutCost(this.meta.startingLoadout);
       document.getElementById('meta-header-stats').innerHTML = `
@@ -16158,7 +16524,9 @@ class DevasUIController {
       `;
 
       const body = document.getElementById('meta-tab-body');
-      if (this.activeMetaTab === 'armory') {
+      if (this.activeMetaTab === 'lobby') {
+        this._renderMetaLobbyTab(body);
+      } else if (this.activeMetaTab === 'armory') {
         this._renderMetaArmoryTab(body);
       } else if (this.activeMetaTab === 'shop') {
         this._renderMetaShopTab(body);
@@ -16168,6 +16536,374 @@ class DevasUIController {
         this._renderMetaSettingsTab(body);
       }
     });
+  }
+
+  // ===================== 0. DEDICATED HOST ROOM & START GAME LOBBY SCREEN =====================
+  _renderMetaLobbyTab(container) {
+    const lo = this.meta.startingLoadout;
+    const costUsed = computeLoadoutCost(lo);
+    const ult = ULTIMATE_MAP[this.meta.selectedUltimate] || ULTIMATES[0];
+    const reqXp = getMetaXpRequired(this.meta.metaLevel);
+    const myColorIdx = this.net.connected ? (this.net.localColorIdx ?? 0) : 0;
+    const roster = this.net.connected ? (this.net.roster || []) : [];
+    const owner = roster.find(r => r.isHost);
+
+    const myGearIcons = [
+      ...(lo.mainWeapons.length > 0 ? lo.mainWeapons.map(id => WEAPON_MAP[id]?.sprite).filter(Boolean) : ['wpn_fist']),
+      ...lo.offhands.map(id => WEAPON_MAP[id]?.sprite).filter(Boolean),
+      ult.icon
+    ].slice(0, 5);
+
+    // Build 5 Party Pedestals
+    const aiDefs = [
+      { name: '騎士・艾倫', role: 'AI 前排傭兵', wpn: 'wpn_iron_sword', off: 'shd_iron' },
+      { name: '遊俠・凜', role: 'AI 弓箭傭兵', wpn: 'wpn_great_bow', off: 'wpn_torrent_dagger' },
+      { name: '導師・梅露', role: 'AI 治療法師', wpn: 'wpn_healing_staff', off: 'cat_healing' },
+      { name: '刺客・夜影', role: 'AI 暗影傭兵', wpn: 'wpn_dark_knife', off: 'wpn_vampire_tooth' }
+    ];
+
+    const pedestals = [];
+    if (this.net.connected) {
+      for (let i = 0; i < 5; i++) {
+        const mem = roster[i];
+        if (mem) {
+          const isMe = mem.playerId === this.net.playerId;
+          const col = PLAYER_COLORS[(mem.colorIdx ?? i) % PLAYER_COLORS.length];
+          pedestals.push(`
+            <div class="party-pedestal ${isMe ? 'is-me' : ''} ${mem.isHost ? 'is-host' : ''}" style="border-top:3px solid ${col}">
+              <div class="pedestal-avatar">${ico(`player_${(mem.colorIdx ?? i) % 5}_0`, 'lg')}</div>
+              <div class="pedestal-name" style="color:${col}">${mem.name}${isMe ? ' (你)' : ''}</div>
+              <div class="pedestal-role">${mem.isHost ? '隊伍房主 · 領隊' : '協力冒險者'}</div>
+              <div class="pedestal-gear-row">
+                ${isMe ? myGearIcons.map(g => ico(g, 'xs')).join('') : `${ico('cat_weapon', 'xs')}<span class="muted">已連線就緒</span>`}
+              </div>
+              <span class="pedestal-ready">✓ 已就緒</span>
+            </div>
+          `);
+        } else {
+          const aiIdx = i - roster.length;
+          if (this.net.isHost && aiIdx < this.aiCompanions && aiDefs[aiIdx]) {
+            const ai = aiDefs[aiIdx];
+            pedestals.push(`
+              <div class="party-pedestal" style="border-top:3px solid var(--rpg-gold)">
+                <div class="pedestal-avatar">${ico(`player_${(i) % 5}_0`, 'lg')}</div>
+                <div class="pedestal-name">${ai.name}</div>
+                <div class="pedestal-role">${ai.role}</div>
+                <div class="pedestal-gear-row">${ico(ai.wpn, 'xs')}${ico(ai.off, 'xs')}</div>
+                <span class="pedestal-ready">✓ 傭兵同行</span>
+              </div>
+            `);
+          } else {
+            pedestals.push(`
+              <div class="party-pedestal empty">
+                <div class="pedestal-avatar">${ico('cat_shield', 'md')}</div>
+                <div class="pedestal-name muted">空位 ${i + 1}</div>
+                <div class="pedestal-role">分享房號 [${this.net.roomCode}] 邀請好友</div>
+                <div class="pedestal-gear-row"><span class="muted">等待加入...</span></div>
+              </div>
+            `);
+          }
+        }
+      }
+    } else {
+      // Solo / Local + AI Pedestals
+      pedestals.push(`
+        <div class="party-pedestal is-me is-host" style="border-top:3px solid ${PLAYER_COLORS[0]}">
+          <div class="pedestal-avatar">${ico('player_0_0', 'lg')}</div>
+          <div class="pedestal-name" style="color:${PLAYER_COLORS[0]}">${this.meta.playerName} (你)</div>
+          <div class="pedestal-role">單人領隊 · Lv.${this.meta.metaLevel}</div>
+          <div class="pedestal-gear-row">${myGearIcons.map(g => ico(g, 'xs')).join('')}</div>
+          <span class="pedestal-ready">✓ 出征就緒</span>
+        </div>
+      `);
+      for (let i = 0; i < 4; i++) {
+        if (i < this.aiCompanions) {
+          const ai = aiDefs[i];
+          pedestals.push(`
+            <div class="party-pedestal" style="border-top:3px solid ${PLAYER_COLORS[(i + 1) % 5]}">
+              <div class="pedestal-avatar">${ico(`player_${(i + 1) % 5}_0`, 'lg')}</div>
+              <div class="pedestal-name" style="color:${PLAYER_COLORS[(i + 1) % 5]}">${ai.name}</div>
+              <div class="pedestal-role">${ai.role}</div>
+              <div class="pedestal-gear-row">${ico(ai.wpn, 'xs')}${ico(ai.off, 'xs')}</div>
+              <span class="pedestal-ready">✓ 傭兵同行</span>
+            </div>
+          `);
+        } else {
+          pedestals.push(`
+            <div class="party-pedestal empty">
+              <div class="pedestal-avatar">${ico('cat_shield', 'md')}</div>
+              <div class="pedestal-name muted">隊伍席位 ${i + 2}</div>
+              <div class="pedestal-role">可於左側建立房間或招募 AI 傭兵</div>
+              <div class="pedestal-gear-row"><span class="muted">未配置</span></div>
+            </div>
+          `);
+        }
+      }
+    }
+
+    const canStart = !this.net.connected || this.net.isHost;
+    const totalPartyCount = this.net.connected
+      ? Math.min(5, roster.length + (this.net.isHost ? this.aiCompanions : 0))
+      : 1 + this.aiCompanions;
+    const startBtnText = this.net.connected
+      ? (this.net.isHost ? `👑 房主開始遊戲 (${totalPartyCount}/5 人)` : `🔒 等待房主 (${owner?.name || '隊長'}) 開始...`)
+      : `⚔️ 開始遊戲 · 踏上征途 (${totalPartyCount}/5 人)`;
+
+    const roomControlHtml = this.net.connected
+      ? `
+        <div class="lobby-card gilded">
+          <div class="lobby-card-title">
+            <span>${this.net.isHost ? '👑 隊伍房間控制 (房主)' : '🛡️ 已加入連線隊伍'}</span>
+            <span style="font-size:11px;color:#9ae6b4;">● 連線中</span>
+          </div>
+          <div class="lobby-code-hero">
+            <div>
+              <div class="muted" style="font-size:10.5px;">集結房號 ROOM CODE</div>
+              <strong>${this.net.roomCode}</strong>
+            </div>
+            <button class="rpg-btn gold" id="btn-copy-room">📋 複製房號</button>
+          </div>
+          <div id="lobby-conn-status" class="muted" style="margin-bottom:10px;line-height:1.45;">${this.lobbyStatusText}</div>
+          ${this.net.isHost ? `
+            <div style="font-size:11.5px;color:var(--rpg-gold);font-weight:700;margin-bottom:4px;">補位 AI 傭兵數量 (僅房主可調)</div>
+            <div class="ai-pill-grid">
+              ${[0, 1, 2, 4].map(n => `
+                <button class="ai-pill-btn ${this.aiCompanions === n ? 'active' : ''}" data-pick-ai="${n}">
+                  ${n === 0 ? '0 名 (純真人)' : `+${n} 名 AI 傭兵`}
+                </button>
+              `).join('')}
+            </div>
+          ` : `
+            <div class="muted" style="padding:8px;background:rgba(14,11,9,0.65);border-radius:4px;border:1px solid var(--rpg-border);">
+              🔒 只有 👑 房主可按下開始遊戲。等待期間可先前往「軍械庫配裝」或「王國商會」調整你的出戰流派！
+            </div>
+          `}
+          <button class="rpg-btn crimson" id="btn-lobby-leave" style="width:100%;margin-top:10px;">🚪 離開目前房間</button>
+        </div>
+      `
+      : `
+        <div class="lobby-card gilded">
+          <div class="lobby-card-title">
+            <span>🏰 選擇出征模式 · 連線房間</span>
+          </div>
+          <div class="lobby-mode-tabs">
+            <button class="lobby-mode-btn ${this.lobbyMode === 'host' ? 'active' : ''}" data-lobby-mode="host">👑 建立房間</button>
+            <button class="lobby-mode-btn ${this.lobbyMode === 'join' ? 'active' : ''}" data-lobby-mode="join">🔗 加入房間</button>
+            <button class="lobby-mode-btn ${this.lobbyMode === 'solo' ? 'active' : ''}" data-lobby-mode="solo">⚔️ 單人/傭兵</button>
+          </div>
+
+          ${this.lobbyMode === 'host' ? `
+            <div class="muted" style="margin-bottom:8px;line-height:1.45;">建立專屬 1–5 人合作房間並成為 <b>👑 房主</b>，將房號分享給好友即可組隊開戰！</div>
+            <div class="lobby-code-row">
+              <input id="lobby-room-code" class="lobby-input" type="text" maxlength="8" value="${this.roomCodeDraft}" placeholder="輸入自訂房號" style="text-transform:uppercase;letter-spacing:1.5px;" />
+              <button class="rpg-btn" id="btn-rand-room" title="隨機生成房號">🎲 隨機</button>
+            </div>
+            <button class="rpg-btn gold" id="btn-lobby-host" style="width:100%;padding:10px;font-size:13.5px;">👑 建立房間並成為房主</button>
+          ` : this.lobbyMode === 'join' ? `
+            <div class="muted" style="margin-bottom:8px;line-height:1.45;">輸入房主提供的集結房號，立即加入隊伍大廳並同步開局。</div>
+            <div class="lobby-code-row">
+              <input id="lobby-room-code" class="lobby-input" type="text" maxlength="8" value="${this.roomCodeDraft}" placeholder="輸入好友房號" style="text-transform:uppercase;letter-spacing:1.5px;" />
+            </div>
+            <button class="rpg-btn gold" id="btn-lobby-join" style="width:100%;padding:10px;font-size:13.5px;">🔗 加入好友隊伍房間</button>
+          ` : `
+            <div class="muted" style="margin-bottom:6px;line-height:1.45;">單人獨闖或招募 AI 傭兵同行，隨時可切換至連線模式。</div>
+            <div class="ai-pill-grid">
+              ${[0, 1, 2, 4].map(n => `
+                <button class="ai-pill-btn ${this.aiCompanions === n ? 'active' : ''}" data-pick-ai="${n}">
+                  ${n === 0 ? '獨行俠 (0 傭兵)' : n === 4 ? '滿編五人 (+4 傭兵)' : `+${n} 名 AI 傭兵`}
+                </button>
+              `).join('')}
+            </div>
+          `}
+          <div id="lobby-conn-status" class="muted" style="margin-top:9px;font-size:11px;">狀態：${this.lobbyStatusText}</div>
+        </div>
+      `;
+
+    const buildSummaryChips = [
+      ...(lo.mainWeapons.length > 0
+        ? lo.mainWeapons.map(id => WEAPON_MAP[id]).filter(Boolean).map(w => `<span class="lobby-mini-slot">${ico(w.sprite, 'xs')}${w.name}</span>`)
+        : [`<span class="lobby-mini-slot">${ico('wpn_fist', 'xs')}徒手拳擊 (0C)</span>`]),
+      ...lo.offhands.map(id => WEAPON_MAP[id]).filter(Boolean).map(w => `<span class="lobby-mini-slot">${ico(w.sprite, 'xs')}[副] ${w.name}</span>`),
+      ...lo.spells.map(id => SPELL_MAP[id]).filter(Boolean).map(sp => `<span class="lobby-mini-slot" style="border-color:${sp.color}88">${ico(sp.icon, 'xs')}${sp.name}</span>`),
+      ...(lo.abilityItems[0] && ABILITY_ITEM_MAP[lo.abilityItems[0]]
+        ? [`<span class="lobby-mini-slot" style="border-color:${ABILITY_ITEM_MAP[lo.abilityItems[0]].color}88">${ico(ABILITY_ITEM_MAP[lo.abilityItems[0]].icon, 'xs')}${ABILITY_ITEM_MAP[lo.abilityItems[0]].name}</span>`]
+        : []),
+      `<span class="lobby-mini-slot" style="border-color:${ult.color}">${ico(ult.icon, 'xs')}[Q] ${ult.name.split(' ')[0]}</span>`,
+      `<span class="lobby-mini-slot">${ico('cat_perk', 'xs')}天賦 ×${lo.perks.length}</span>`
+    ].join('');
+
+    container.innerHTML = `
+      <div class="lobby-shell">
+        <aside class="lobby-left-col">
+          <div class="lobby-card">
+            <div class="lobby-card-title">
+              <span>🛡️ 冒險者檔案</span>
+              <span style="font-size:11px;color:#9ae6b4;">Lv.${this.meta.metaLevel} (${Math.floor(this.meta.metaXp)}/${reqXp})</span>
+            </div>
+            <div class="lobby-profile-row">
+              <div class="val-avatar-box">${ico(`player_${myColorIdx % 5}_0`, 'md')}</div>
+              <div style="flex:1;min-width:0;">
+                <div class="muted" style="font-size:10.5px;margin-bottom:3px;">冒險者名號</div>
+                <input id="lobby-player-name" class="lobby-input" type="text" maxlength="16" value="${this.meta.playerName}" />
+              </div>
+            </div>
+            <div style="display:flex;gap:6px;margin-top:10px;">
+              <button class="rpg-btn" style="flex:1;" id="btn-lobby-go-armory">⚔️ 流派配裝</button>
+              <button class="rpg-btn" style="flex:1;" id="btn-lobby-go-shop">💰 王國商會</button>
+            </div>
+          </div>
+
+          ${roomControlHtml}
+
+          <div class="lobby-card">
+            <div class="lobby-card-title"><span>📜 本局討伐須知</span></div>
+            <div class="muted" style="font-size:11.5px;line-height:1.55;">
+              • <b>25:00 終局神話首領</b> 討伐成功即凱旋通關；使用祭壇提前召喚的神話首領僅提供滿滿共鳴與神兵，不會提前結束戰局。<br/>
+              • <b>共鳴解鎖門檻</b>：傳說神兵 <b>5</b> 次、神話神兵 <b>10</b> 次即永久解鎖！<br/>
+              • <b>團隊方向標記</b>：局內按 <b>[P]</b> 或滑鼠中鍵可向全隊發送箭頭標記。
+            </div>
+          </div>
+        </aside>
+
+        <section class="lobby-main-stage">
+          <div class="party-stage-card">
+            <div class="lobby-card-title" style="margin-bottom:12px;">
+              <span>⚔️ 出征小隊整備席位 (${totalPartyCount} / 5 人)</span>
+              <span class="muted">${this.net.connected ? `多人連線房間 [${this.net.roomCode}]` : '單人 / 本地 AI 傭兵編組'}</span>
+            </div>
+            <div class="party-stage-grid">${pedestals.join('')}</div>
+          </div>
+
+          <div class="lobby-launch-deck">
+            <div>
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:7px;">
+                <span style="font-size:12.5px;font-weight:800;color:var(--rpg-gold-bright);">當前出戰流派速覽 · 負重 ${costUsed}/${MAX_COST} Cost</span>
+                <button class="rpg-btn" id="btn-lobby-edit-build" style="padding:3px 9px;font-size:11px;">編輯完整流派 ▸</button>
+              </div>
+              <div class="lobby-build-strip">${buildSummaryChips}</div>
+            </div>
+
+            <div>
+              <button class="lobby-big-start-btn" id="btn-lobby-start-run" ${canStart ? '' : 'disabled'}>
+                ${startBtnText}
+              </button>
+            </div>
+          </div>
+        </section>
+      </div>
+    `;
+
+    // Bind Dedicated Lobby Controls
+    const nameInput = container.querySelector('#lobby-player-name');
+    if (nameInput) {
+      nameInput.onchange = (e) => {
+        const clean = e.target.value.trim().slice(0, 16) || '冒險者';
+        this.meta.playerName = clean;
+        saveMetaSave(this.meta);
+        this.net.localName = clean;
+        if (this.net.connected) this.net.send({ type: 'update_profile', name: clean });
+        this.renderMetaHub();
+      };
+    }
+
+    container.querySelectorAll('[data-lobby-mode]').forEach(btn => {
+      btn.onclick = () => {
+        this.lobbyMode = btn.dataset.lobbyMode;
+        this.renderMetaHub();
+      };
+    });
+
+    const codeInp = container.querySelector('#lobby-room-code');
+    if (codeInp) {
+      codeInp.oninput = (e) => {
+        this.roomCodeDraft = e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 8);
+        e.target.value = this.roomCodeDraft;
+      };
+    }
+
+    const randBtn = container.querySelector('#btn-rand-room');
+    if (randBtn) {
+      randBtn.onclick = () => {
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        let code = '';
+        for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+        this.roomCodeDraft = code;
+        this.renderMetaHub();
+      };
+    }
+
+    const hostBtn = container.querySelector('#btn-lobby-host');
+    if (hostBtn) {
+      hostBtn.onclick = () => {
+        const code = (codeInp?.value.trim() || this.roomCodeDraft || 'DEVAS1').toUpperCase();
+        this.roomCodeDraft = code;
+        if (nameInput?.value.trim()) {
+          this.meta.playerName = nameInput.value.trim().slice(0, 16);
+          saveMetaSave(this.meta);
+        }
+        this.net.connectRoom(code, this.meta.playerName, true, (st) => this.setLobbyStatus(st));
+      };
+    }
+
+    const joinBtn = container.querySelector('#btn-lobby-join');
+    if (joinBtn) {
+      joinBtn.onclick = () => {
+        const code = (codeInp?.value.trim() || this.roomCodeDraft || 'DEVAS1').toUpperCase();
+        this.roomCodeDraft = code;
+        if (nameInput?.value.trim()) {
+          this.meta.playerName = nameInput.value.trim().slice(0, 16);
+          saveMetaSave(this.meta);
+        }
+        this.net.connectRoom(code, this.meta.playerName, false, (st) => this.setLobbyStatus(st));
+      };
+    }
+
+    const leaveBtn = container.querySelector('#btn-lobby-leave');
+    if (leaveBtn) {
+      leaveBtn.onclick = () => {
+        this.net.disconnect();
+        this.setLobbyStatus('單人整備中');
+        this.renderMetaHub();
+      };
+    }
+
+    const copyBtn = container.querySelector('#btn-copy-room');
+    if (copyBtn) {
+      copyBtn.onclick = () => {
+        navigator.clipboard?.writeText(this.net.roomCode || '').catch(() => {});
+        this.showToast(`📋 已複製房號「${this.net.roomCode}」，快貼給好友加入！`);
+      };
+    }
+
+    container.querySelectorAll('[data-pick-ai]').forEach(btn => {
+      btn.onclick = () => {
+        this.aiCompanions = Number(btn.dataset.pickAi || 0);
+        this.renderMetaHub();
+      };
+    });
+
+    const goArmory = container.querySelector('#btn-lobby-go-armory');
+    if (goArmory) goArmory.onclick = () => this._switchMetaTab('armory');
+    const goShop = container.querySelector('#btn-lobby-go-shop');
+    if (goShop) goShop.onclick = () => this._switchMetaTab('shop');
+    const editBuild = container.querySelector('#btn-lobby-edit-build');
+    if (editBuild) editBuild.onclick = () => this._switchMetaTab('armory');
+
+    const startBtn = container.querySelector('#btn-lobby-start-run');
+    if (startBtn) {
+      startBtn.onclick = () => {
+        if (this.net.connected && !this.net.isHost) {
+          this.showToast('⚠️ 只有隊長 (👑 房主) 可以開始遊戲！');
+          return;
+        }
+        const runSeed = Math.floor(100000 + Math.random() * 899999);
+        if (this.net.connected) {
+          this.net.requestHostStartRun(runSeed);
+        } else {
+          this._enterRunWithSeed(runSeed, []);
+        }
+      };
+    }
   }
 
   // Computes live full-build stats in the Lobby so the player sees every synergy immediately!
@@ -18040,6 +18776,39 @@ class DevasUIController {
     document.getElementById('hud-timer').textContent = `${m}:${s} / 25:00`;
     document.getElementById('hud-biome').innerHTML =
       `<span>${game.world.getBiomeNameAtPx(p.x, p.y)}</span><span>${ico('eff_sword', 'xs')} ${game.runKills}</span><span>${ico('ico_gold', 'xs')} ${game.runGoldEarned}</span>`;
+
+    // Dramatic Top-Center Boss Health Bar (shows Boss HP, Phase 2 Enrage & Incoming Attack Telegraph!)
+    const activeBoss = game.monsters.find(mon => !mon.dead && mon.isBoss);
+    const bossBarEl = document.getElementById('hud-boss-bar');
+    if (bossBarEl) {
+      if (activeBoss) {
+        const bPct = Math.max(0, Math.min(100, (activeBoss.hp / Math.max(1, activeBoss.maxHp)) * 100));
+        const teleTxt = activeBoss.specialWindup > 0 && activeBoss.specialTelegraph?.label
+          ? `<div class="boss-tele-alert">⚠️ 蓄力施放：${activeBoss.specialTelegraph.label}（抓準時機按 [F] 完美格擋或閃避！）</div>`
+          : '';
+        const bossHtml = `
+          <div class="boss-bar-head">
+            <span style="display:inline-flex;align-items:center;gap:6px;">
+              ${ico(activeBoss.sprite, 'xs')}
+              <span>${activeBoss.name}</span>
+              ${activeBoss.bossEnraged ? '<span class="boss-enrage-tag">🔥 狂暴二階段</span>' : ''}
+            </span>
+            <span style="font-family:monospace;">${Math.ceil(activeBoss.hp)} / ${activeBoss.maxHp}</span>
+          </div>
+          <div class="boss-hp-track"><div class="boss-hp-fill" style="width:${bPct.toFixed(1)}%"></div></div>
+          ${teleTxt}
+        `;
+        bossBarEl.classList.remove('hidden');
+        bossBarEl.classList.toggle('enraged', Boolean(activeBoss.bossEnraged));
+        if (bossHtml !== this._lastBossBarHtml) {
+          bossBarEl.innerHTML = bossHtml;
+          this._lastBossBarHtml = bossHtml;
+        }
+      } else if (!bossBarEl.classList.contains('hidden')) {
+        bossBarEl.classList.add('hidden');
+        this._lastBossBarHtml = '';
+      }
+    }
 
     const resHtml = Object.entries(MATERIALS).map(([k, mat]) =>
       `<div class="hud-res-pill" title="${mat.name}" style="color:${mat.color}">${ico(mat.icon, 'xs')}<b>${game.sharedResources[k] || 0}</b></div>`

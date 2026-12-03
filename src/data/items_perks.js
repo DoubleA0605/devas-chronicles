@@ -157,7 +157,7 @@ export const ULTIMATES = [
   { id: 'ult_instant_protect', name: '瞬移堡壘 Instant Protect', chargeCost: 50, icon: 'eff_shield', color: '#4FD1C5', desc: '瞬間支援交戰隊友(單人則原地展開)，自身與隊友獲得 +40 DEF 持續 20 秒！' },
   { id: 'ult_inspire', name: '靈光乍現 Inspiration', chargeCost: 90, icon: 'hud_ult', color: '#F687B3', desc: '全隊所有成員立即獲得 +30 點終極技能充能能量 (自身返還 +30)！' },
   { id: 'ult_all_seeing_eye', name: '全視之眼 All Seeing Eye', chargeCost: 50, icon: 'eff_seal', color: '#FFF570', desc: '對視野內所有怪物與 Boss 施加 15 秒封印 (-30% 最大HP) 與發光易傷標記！' },
-  { id: 'ult_destroyer_befall', name: '「毀滅者」再臨', chargeCost: 70, icon: 'wpn_destroyer', color: '#CC1111', desc: '15 秒內使弓箭/遠程攻擊附體未削弱神話「毀滅者」(60 POW 貫穿神箭，且無自封副作用)！' },
+  { id: 'ult_destroyer_befall', name: '「毀滅者」再臨', chargeCost: 70, icon: 'wpn_destroyer', color: '#CC1111', desc: '15 秒內使弓箭/遠程攻擊附體未削弱神話「毀滅者」(120 POW 貫穿神箭，且無自封副作用)！' },
   { id: 'ult_skybreaker', name: '破霄 Skybreaker', chargeCost: 50, icon: 'wpn_hurricane_bow', color: '#68D391', desc: '15 秒內大幅增加 +350 遠程射程與箭矢穿透能力！' },
   { id: 'ult_ethereal_ignition', name: '瞬華 Ethereal Ignition', chargeCost: 70, icon: 'ico_mana_buff', color: '#B794F4', desc: '15 秒內獲得 +30 法杖 STR 與 +50% Mana 極速回復！' },
   { id: 'ult_chaos_lockdown', name: '混沌禁錮 Chaos Lockdown', chargeCost: 80, icon: 'eff_chaos', color: '#805AD5', desc: '短暫詠唱後對大範圍內所有怪物與 Boss 施加 5 秒強制暈眩與麻痹！' },

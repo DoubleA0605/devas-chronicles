@@ -41,7 +41,10 @@ export class DevasUIController {
     this.onStartRun = onStartRun;
     this.game = null;
 
-    this.activeMetaTab = 'armory';
+    this.activeMetaTab = 'lobby';
+    this.lobbyMode = 'host'; // 'host' | 'join' | 'solo'
+    this.roomCodeDraft = 'DEVAS1';
+    this.lobbyStatusText = '單人整備中';
     this.selectedTacSlot = 0;
 
     this.inspectedArmory = { kind: 'weapon', id: 'broken_odachi' };
@@ -58,6 +61,7 @@ export class DevasUIController {
     this._lastEffectsHtml = '';
     this._lastResHtml = '';
     this._lastSquadHtml = '';
+    this._lastBossBarHtml = '';
 
     this._bindDom();
     this._updateLobbyRosterUi();
@@ -101,59 +105,15 @@ export class DevasUIController {
       });
     });
 
-    document.getElementById('inp-player-name').addEventListener('change', (e) => {
-      const clean = e.target.value.trim().slice(0, 16) || '冒險者';
-      this.meta.playerName = clean;
-      saveMetaSave(this.meta);
-      this.net.localName = clean;
-      if (this.net.connected) {
-        this.net.send({ type: 'update_profile', name: clean });
-      }
-      this.renderMetaHub();
-    });
-
-    document.getElementById('btn-host-room').addEventListener('click', () => {
-      const code = document.getElementById('inp-room-code').value.trim() || 'DEVAS1';
-      this.meta.playerName = document.getElementById('inp-player-name').value.trim() || this.meta.playerName;
-      saveMetaSave(this.meta);
-      this.net.connectRoom(code, this.meta.playerName, true, (st) => this.setLobbyStatus(st));
-    });
-
-    document.getElementById('btn-join-room').addEventListener('click', () => {
-      const code = document.getElementById('inp-room-code').value.trim() || 'DEVAS1';
-      this.meta.playerName = document.getElementById('inp-player-name').value.trim() || this.meta.playerName;
-      saveMetaSave(this.meta);
-      this.net.connectRoom(code, this.meta.playerName, false, (st) => this.setLobbyStatus(st));
-    });
-
-    document.getElementById('btn-leave-room').addEventListener('click', () => {
-      this.net.disconnect();
-      this.setLobbyStatus('單人整備中');
-      this._updateLobbyRosterUi();
-      this.renderMetaHub();
-    });
-
-    document.getElementById('sel-ai-companions').addEventListener('change', (e) => {
-      this.aiCompanions = Number(e.target.value || 0);
-      this.renderMetaHub();
-    });
-
-    document.getElementById('btn-start-run').addEventListener('click', () => {
-      if (this.net.connected && !this.net.isHost) {
-        this.showToast('⚠️ 只有隊長 (👑 房主) 可以啟動征途！');
-        return;
-      }
-      const runSeed = Math.floor(100000 + Math.random() * 899999);
-      if (this.net.connected) {
-        this.net.requestHostStartRun(runSeed);
-      } else {
-        this._enterRunWithSeed(runSeed, []);
-      }
-    });
+    const topRoomBadge = document.getElementById('top-room-badge');
+    if (topRoomBadge) {
+      topRoomBadge.addEventListener('click', () => this._switchMetaTab('lobby'));
+    }
 
     this.net.onError = (errMsg) => {
       this.showToast(`⚠️ ${errMsg}`);
       this._updateLobbyRosterUi();
+      if (!this.game?.running) this.renderMetaHub();
     };
 
     this.net.onRosterChange = (peers, isHost, roster) => {
@@ -230,60 +190,43 @@ export class DevasUIController {
   }
 
   _updateLobbyRosterUi() {
-    const strip = document.getElementById('coop-roster-strip');
-    const btnStart = document.getElementById('btn-start-run');
-    const btnLeave = document.getElementById('btn-leave-room');
-    const aiLbl = document.getElementById('lbl-ai-companions');
-    if (!strip || !btnStart) return;
-
+    const badge = document.getElementById('top-room-badge');
+    if (!badge) return;
     if (!this.net.connected) {
-      strip.innerHTML = '';
-      btnLeave?.classList.add('hidden');
-      aiLbl?.classList.remove('hidden');
-      btnStart.disabled = false;
-      btnStart.textContent = '⚔️ 踏上征途 · 開始出擊';
+      badge.classList.remove('connected');
+      badge.textContent = this.aiCompanions > 0
+        ? `🏰 單人 + ${this.aiCompanions} 傭兵`
+        : '🏰 出征大廳 · 單人';
       return;
     }
-
-    btnLeave?.classList.remove('hidden');
-    if (aiLbl) aiLbl.classList.toggle('hidden', !this.net.isHost);
-
     const roster = this.net.roster || [];
-    strip.innerHTML = roster.map((member, i) => {
-      const col = PLAYER_COLORS[(member.colorIdx ?? i) % PLAYER_COLORS.length];
-      const isMe = member.playerId === this.net.playerId;
-      return `
-        <span class="roster-slot ${member.isHost ? 'host' : ''}" style="border-color:${member.isHost ? '#f7d983' : col}">
-          ${ico(`player_${(member.colorIdx ?? i) % 5}_0`, 'xs')}
-          <span style="color:${col}">${member.isHost ? '👑 ' : ''}${member.name}${isMe ? ' (你)' : ''}</span>
-        </span>
-      `;
-    }).join('');
-
-    if (this.net.isHost) {
-      btnStart.disabled = false;
-      btnStart.textContent = `👑 隊長率隊出擊 (${roster.length}/5 人)`;
-    } else {
-      btnStart.disabled = true;
-      btnStart.textContent = '🔒 等待隊長發起征途...';
-    }
+    badge.classList.add('connected');
+    badge.textContent = `${this.net.isHost ? '👑' : '🛡️'} 房號 ${this.net.roomCode} (${roster.length}/5)`;
   }
 
   _enterRunWithSeed(seed, roster = []) {
-    this.meta.playerName = document.getElementById('inp-player-name').value.trim() || this.meta.playerName;
+    const nameEl = document.getElementById('lobby-player-name');
+    if (nameEl && nameEl.value.trim()) {
+      this.meta.playerName = nameEl.value.trim().slice(0, 16);
+    }
     validateStartingLoadout(this.meta);
     saveMetaSave(this.meta);
     this.elHub.classList.add('hidden');
     this.elHud.classList.remove('hidden');
     this._lastHotbarHtml = '';
     this._lastSquadHtml = '';
+    this._lastBossBarHtml = '';
+    const bossBar = document.getElementById('hud-boss-bar');
+    if (bossBar) bossBar.classList.add('hidden');
     const aiCount = (!this.net.connected || this.net.isHost) ? this.aiCompanions : 0;
     this.onStartRun({ aiCompanions: aiCount, seed, roster });
   }
 
   setLobbyStatus(txt) {
-    const el = document.getElementById('coop-status-text');
+    this.lobbyStatusText = txt;
+    const el = document.getElementById('lobby-conn-status');
     if (el) el.textContent = txt;
+    this._updateLobbyRosterUi();
   }
 
   showToast(msg) {
@@ -310,10 +253,7 @@ export class DevasUIController {
   renderMetaHub() {
     this._withPreservedScroll(() => {
       validateStartingLoadout(this.meta);
-      const nameInput = document.getElementById('inp-player-name');
-      if (document.activeElement !== nameInput) {
-        nameInput.value = this.meta.playerName || '冒險者';
-      }
+      this._updateLobbyRosterUi();
       const reqXp = getMetaXpRequired(this.meta.metaLevel);
       const costUsed = computeLoadoutCost(this.meta.startingLoadout);
       document.getElementById('meta-header-stats').innerHTML = `
@@ -323,7 +263,9 @@ export class DevasUIController {
       `;
 
       const body = document.getElementById('meta-tab-body');
-      if (this.activeMetaTab === 'armory') {
+      if (this.activeMetaTab === 'lobby') {
+        this._renderMetaLobbyTab(body);
+      } else if (this.activeMetaTab === 'armory') {
         this._renderMetaArmoryTab(body);
       } else if (this.activeMetaTab === 'shop') {
         this._renderMetaShopTab(body);
@@ -333,6 +275,374 @@ export class DevasUIController {
         this._renderMetaSettingsTab(body);
       }
     });
+  }
+
+  // ===================== 0. DEDICATED HOST ROOM & START GAME LOBBY SCREEN =====================
+  _renderMetaLobbyTab(container) {
+    const lo = this.meta.startingLoadout;
+    const costUsed = computeLoadoutCost(lo);
+    const ult = ULTIMATE_MAP[this.meta.selectedUltimate] || ULTIMATES[0];
+    const reqXp = getMetaXpRequired(this.meta.metaLevel);
+    const myColorIdx = this.net.connected ? (this.net.localColorIdx ?? 0) : 0;
+    const roster = this.net.connected ? (this.net.roster || []) : [];
+    const owner = roster.find(r => r.isHost);
+
+    const myGearIcons = [
+      ...(lo.mainWeapons.length > 0 ? lo.mainWeapons.map(id => WEAPON_MAP[id]?.sprite).filter(Boolean) : ['wpn_fist']),
+      ...lo.offhands.map(id => WEAPON_MAP[id]?.sprite).filter(Boolean),
+      ult.icon
+    ].slice(0, 5);
+
+    // Build 5 Party Pedestals
+    const aiDefs = [
+      { name: '騎士・艾倫', role: 'AI 前排傭兵', wpn: 'wpn_iron_sword', off: 'shd_iron' },
+      { name: '遊俠・凜', role: 'AI 弓箭傭兵', wpn: 'wpn_great_bow', off: 'wpn_torrent_dagger' },
+      { name: '導師・梅露', role: 'AI 治療法師', wpn: 'wpn_healing_staff', off: 'cat_healing' },
+      { name: '刺客・夜影', role: 'AI 暗影傭兵', wpn: 'wpn_dark_knife', off: 'wpn_vampire_tooth' }
+    ];
+
+    const pedestals = [];
+    if (this.net.connected) {
+      for (let i = 0; i < 5; i++) {
+        const mem = roster[i];
+        if (mem) {
+          const isMe = mem.playerId === this.net.playerId;
+          const col = PLAYER_COLORS[(mem.colorIdx ?? i) % PLAYER_COLORS.length];
+          pedestals.push(`
+            <div class="party-pedestal ${isMe ? 'is-me' : ''} ${mem.isHost ? 'is-host' : ''}" style="border-top:3px solid ${col}">
+              <div class="pedestal-avatar">${ico(`player_${(mem.colorIdx ?? i) % 5}_0`, 'lg')}</div>
+              <div class="pedestal-name" style="color:${col}">${mem.name}${isMe ? ' (你)' : ''}</div>
+              <div class="pedestal-role">${mem.isHost ? '隊伍房主 · 領隊' : '協力冒險者'}</div>
+              <div class="pedestal-gear-row">
+                ${isMe ? myGearIcons.map(g => ico(g, 'xs')).join('') : `${ico('cat_weapon', 'xs')}<span class="muted">已連線就緒</span>`}
+              </div>
+              <span class="pedestal-ready">✓ 已就緒</span>
+            </div>
+          `);
+        } else {
+          const aiIdx = i - roster.length;
+          if (this.net.isHost && aiIdx < this.aiCompanions && aiDefs[aiIdx]) {
+            const ai = aiDefs[aiIdx];
+            pedestals.push(`
+              <div class="party-pedestal" style="border-top:3px solid var(--rpg-gold)">
+                <div class="pedestal-avatar">${ico(`player_${(i) % 5}_0`, 'lg')}</div>
+                <div class="pedestal-name">${ai.name}</div>
+                <div class="pedestal-role">${ai.role}</div>
+                <div class="pedestal-gear-row">${ico(ai.wpn, 'xs')}${ico(ai.off, 'xs')}</div>
+                <span class="pedestal-ready">✓ 傭兵同行</span>
+              </div>
+            `);
+          } else {
+            pedestals.push(`
+              <div class="party-pedestal empty">
+                <div class="pedestal-avatar">${ico('cat_shield', 'md')}</div>
+                <div class="pedestal-name muted">空位 ${i + 1}</div>
+                <div class="pedestal-role">分享房號 [${this.net.roomCode}] 邀請好友</div>
+                <div class="pedestal-gear-row"><span class="muted">等待加入...</span></div>
+              </div>
+            `);
+          }
+        }
+      }
+    } else {
+      // Solo / Local + AI Pedestals
+      pedestals.push(`
+        <div class="party-pedestal is-me is-host" style="border-top:3px solid ${PLAYER_COLORS[0]}">
+          <div class="pedestal-avatar">${ico('player_0_0', 'lg')}</div>
+          <div class="pedestal-name" style="color:${PLAYER_COLORS[0]}">${this.meta.playerName} (你)</div>
+          <div class="pedestal-role">單人領隊 · Lv.${this.meta.metaLevel}</div>
+          <div class="pedestal-gear-row">${myGearIcons.map(g => ico(g, 'xs')).join('')}</div>
+          <span class="pedestal-ready">✓ 出征就緒</span>
+        </div>
+      `);
+      for (let i = 0; i < 4; i++) {
+        if (i < this.aiCompanions) {
+          const ai = aiDefs[i];
+          pedestals.push(`
+            <div class="party-pedestal" style="border-top:3px solid ${PLAYER_COLORS[(i + 1) % 5]}">
+              <div class="pedestal-avatar">${ico(`player_${(i + 1) % 5}_0`, 'lg')}</div>
+              <div class="pedestal-name" style="color:${PLAYER_COLORS[(i + 1) % 5]}">${ai.name}</div>
+              <div class="pedestal-role">${ai.role}</div>
+              <div class="pedestal-gear-row">${ico(ai.wpn, 'xs')}${ico(ai.off, 'xs')}</div>
+              <span class="pedestal-ready">✓ 傭兵同行</span>
+            </div>
+          `);
+        } else {
+          pedestals.push(`
+            <div class="party-pedestal empty">
+              <div class="pedestal-avatar">${ico('cat_shield', 'md')}</div>
+              <div class="pedestal-name muted">隊伍席位 ${i + 2}</div>
+              <div class="pedestal-role">可於左側建立房間或招募 AI 傭兵</div>
+              <div class="pedestal-gear-row"><span class="muted">未配置</span></div>
+            </div>
+          `);
+        }
+      }
+    }
+
+    const canStart = !this.net.connected || this.net.isHost;
+    const totalPartyCount = this.net.connected
+      ? Math.min(5, roster.length + (this.net.isHost ? this.aiCompanions : 0))
+      : 1 + this.aiCompanions;
+    const startBtnText = this.net.connected
+      ? (this.net.isHost ? `👑 房主開始遊戲 (${totalPartyCount}/5 人)` : `🔒 等待房主 (${owner?.name || '隊長'}) 開始...`)
+      : `⚔️ 開始遊戲 · 踏上征途 (${totalPartyCount}/5 人)`;
+
+    const roomControlHtml = this.net.connected
+      ? `
+        <div class="lobby-card gilded">
+          <div class="lobby-card-title">
+            <span>${this.net.isHost ? '👑 隊伍房間控制 (房主)' : '🛡️ 已加入連線隊伍'}</span>
+            <span style="font-size:11px;color:#9ae6b4;">● 連線中</span>
+          </div>
+          <div class="lobby-code-hero">
+            <div>
+              <div class="muted" style="font-size:10.5px;">集結房號 ROOM CODE</div>
+              <strong>${this.net.roomCode}</strong>
+            </div>
+            <button class="rpg-btn gold" id="btn-copy-room">📋 複製房號</button>
+          </div>
+          <div id="lobby-conn-status" class="muted" style="margin-bottom:10px;line-height:1.45;">${this.lobbyStatusText}</div>
+          ${this.net.isHost ? `
+            <div style="font-size:11.5px;color:var(--rpg-gold);font-weight:700;margin-bottom:4px;">補位 AI 傭兵數量 (僅房主可調)</div>
+            <div class="ai-pill-grid">
+              ${[0, 1, 2, 4].map(n => `
+                <button class="ai-pill-btn ${this.aiCompanions === n ? 'active' : ''}" data-pick-ai="${n}">
+                  ${n === 0 ? '0 名 (純真人)' : `+${n} 名 AI 傭兵`}
+                </button>
+              `).join('')}
+            </div>
+          ` : `
+            <div class="muted" style="padding:8px;background:rgba(14,11,9,0.65);border-radius:4px;border:1px solid var(--rpg-border);">
+              🔒 只有 👑 房主可按下開始遊戲。等待期間可先前往「軍械庫配裝」或「王國商會」調整你的出戰流派！
+            </div>
+          `}
+          <button class="rpg-btn crimson" id="btn-lobby-leave" style="width:100%;margin-top:10px;">🚪 離開目前房間</button>
+        </div>
+      `
+      : `
+        <div class="lobby-card gilded">
+          <div class="lobby-card-title">
+            <span>🏰 選擇出征模式 · 連線房間</span>
+          </div>
+          <div class="lobby-mode-tabs">
+            <button class="lobby-mode-btn ${this.lobbyMode === 'host' ? 'active' : ''}" data-lobby-mode="host">👑 建立房間</button>
+            <button class="lobby-mode-btn ${this.lobbyMode === 'join' ? 'active' : ''}" data-lobby-mode="join">🔗 加入房間</button>
+            <button class="lobby-mode-btn ${this.lobbyMode === 'solo' ? 'active' : ''}" data-lobby-mode="solo">⚔️ 單人/傭兵</button>
+          </div>
+
+          ${this.lobbyMode === 'host' ? `
+            <div class="muted" style="margin-bottom:8px;line-height:1.45;">建立專屬 1–5 人合作房間並成為 <b>👑 房主</b>，將房號分享給好友即可組隊開戰！</div>
+            <div class="lobby-code-row">
+              <input id="lobby-room-code" class="lobby-input" type="text" maxlength="8" value="${this.roomCodeDraft}" placeholder="輸入自訂房號" style="text-transform:uppercase;letter-spacing:1.5px;" />
+              <button class="rpg-btn" id="btn-rand-room" title="隨機生成房號">🎲 隨機</button>
+            </div>
+            <button class="rpg-btn gold" id="btn-lobby-host" style="width:100%;padding:10px;font-size:13.5px;">👑 建立房間並成為房主</button>
+          ` : this.lobbyMode === 'join' ? `
+            <div class="muted" style="margin-bottom:8px;line-height:1.45;">輸入房主提供的集結房號，立即加入隊伍大廳並同步開局。</div>
+            <div class="lobby-code-row">
+              <input id="lobby-room-code" class="lobby-input" type="text" maxlength="8" value="${this.roomCodeDraft}" placeholder="輸入好友房號" style="text-transform:uppercase;letter-spacing:1.5px;" />
+            </div>
+            <button class="rpg-btn gold" id="btn-lobby-join" style="width:100%;padding:10px;font-size:13.5px;">🔗 加入好友隊伍房間</button>
+          ` : `
+            <div class="muted" style="margin-bottom:6px;line-height:1.45;">單人獨闖或招募 AI 傭兵同行，隨時可切換至連線模式。</div>
+            <div class="ai-pill-grid">
+              ${[0, 1, 2, 4].map(n => `
+                <button class="ai-pill-btn ${this.aiCompanions === n ? 'active' : ''}" data-pick-ai="${n}">
+                  ${n === 0 ? '獨行俠 (0 傭兵)' : n === 4 ? '滿編五人 (+4 傭兵)' : `+${n} 名 AI 傭兵`}
+                </button>
+              `).join('')}
+            </div>
+          `}
+          <div id="lobby-conn-status" class="muted" style="margin-top:9px;font-size:11px;">狀態：${this.lobbyStatusText}</div>
+        </div>
+      `;
+
+    const buildSummaryChips = [
+      ...(lo.mainWeapons.length > 0
+        ? lo.mainWeapons.map(id => WEAPON_MAP[id]).filter(Boolean).map(w => `<span class="lobby-mini-slot">${ico(w.sprite, 'xs')}${w.name}</span>`)
+        : [`<span class="lobby-mini-slot">${ico('wpn_fist', 'xs')}徒手拳擊 (0C)</span>`]),
+      ...lo.offhands.map(id => WEAPON_MAP[id]).filter(Boolean).map(w => `<span class="lobby-mini-slot">${ico(w.sprite, 'xs')}[副] ${w.name}</span>`),
+      ...lo.spells.map(id => SPELL_MAP[id]).filter(Boolean).map(sp => `<span class="lobby-mini-slot" style="border-color:${sp.color}88">${ico(sp.icon, 'xs')}${sp.name}</span>`),
+      ...(lo.abilityItems[0] && ABILITY_ITEM_MAP[lo.abilityItems[0]]
+        ? [`<span class="lobby-mini-slot" style="border-color:${ABILITY_ITEM_MAP[lo.abilityItems[0]].color}88">${ico(ABILITY_ITEM_MAP[lo.abilityItems[0]].icon, 'xs')}${ABILITY_ITEM_MAP[lo.abilityItems[0]].name}</span>`]
+        : []),
+      `<span class="lobby-mini-slot" style="border-color:${ult.color}">${ico(ult.icon, 'xs')}[Q] ${ult.name.split(' ')[0]}</span>`,
+      `<span class="lobby-mini-slot">${ico('cat_perk', 'xs')}天賦 ×${lo.perks.length}</span>`
+    ].join('');
+
+    container.innerHTML = `
+      <div class="lobby-shell">
+        <aside class="lobby-left-col">
+          <div class="lobby-card">
+            <div class="lobby-card-title">
+              <span>🛡️ 冒險者檔案</span>
+              <span style="font-size:11px;color:#9ae6b4;">Lv.${this.meta.metaLevel} (${Math.floor(this.meta.metaXp)}/${reqXp})</span>
+            </div>
+            <div class="lobby-profile-row">
+              <div class="val-avatar-box">${ico(`player_${myColorIdx % 5}_0`, 'md')}</div>
+              <div style="flex:1;min-width:0;">
+                <div class="muted" style="font-size:10.5px;margin-bottom:3px;">冒險者名號</div>
+                <input id="lobby-player-name" class="lobby-input" type="text" maxlength="16" value="${this.meta.playerName}" />
+              </div>
+            </div>
+            <div style="display:flex;gap:6px;margin-top:10px;">
+              <button class="rpg-btn" style="flex:1;" id="btn-lobby-go-armory">⚔️ 流派配裝</button>
+              <button class="rpg-btn" style="flex:1;" id="btn-lobby-go-shop">💰 王國商會</button>
+            </div>
+          </div>
+
+          ${roomControlHtml}
+
+          <div class="lobby-card">
+            <div class="lobby-card-title"><span>📜 本局討伐須知</span></div>
+            <div class="muted" style="font-size:11.5px;line-height:1.55;">
+              • <b>25:00 終局神話首領</b> 討伐成功即凱旋通關；使用祭壇提前召喚的神話首領僅提供滿滿共鳴與神兵，不會提前結束戰局。<br/>
+              • <b>共鳴解鎖門檻</b>：傳說神兵 <b>5</b> 次、神話神兵 <b>10</b> 次即永久解鎖！<br/>
+              • <b>團隊方向標記</b>：局內按 <b>[P]</b> 或滑鼠中鍵可向全隊發送箭頭標記。
+            </div>
+          </div>
+        </aside>
+
+        <section class="lobby-main-stage">
+          <div class="party-stage-card">
+            <div class="lobby-card-title" style="margin-bottom:12px;">
+              <span>⚔️ 出征小隊整備席位 (${totalPartyCount} / 5 人)</span>
+              <span class="muted">${this.net.connected ? `多人連線房間 [${this.net.roomCode}]` : '單人 / 本地 AI 傭兵編組'}</span>
+            </div>
+            <div class="party-stage-grid">${pedestals.join('')}</div>
+          </div>
+
+          <div class="lobby-launch-deck">
+            <div>
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:7px;">
+                <span style="font-size:12.5px;font-weight:800;color:var(--rpg-gold-bright);">當前出戰流派速覽 · 負重 ${costUsed}/${MAX_COST} Cost</span>
+                <button class="rpg-btn" id="btn-lobby-edit-build" style="padding:3px 9px;font-size:11px;">編輯完整流派 ▸</button>
+              </div>
+              <div class="lobby-build-strip">${buildSummaryChips}</div>
+            </div>
+
+            <div>
+              <button class="lobby-big-start-btn" id="btn-lobby-start-run" ${canStart ? '' : 'disabled'}>
+                ${startBtnText}
+              </button>
+            </div>
+          </div>
+        </section>
+      </div>
+    `;
+
+    // Bind Dedicated Lobby Controls
+    const nameInput = container.querySelector('#lobby-player-name');
+    if (nameInput) {
+      nameInput.onchange = (e) => {
+        const clean = e.target.value.trim().slice(0, 16) || '冒險者';
+        this.meta.playerName = clean;
+        saveMetaSave(this.meta);
+        this.net.localName = clean;
+        if (this.net.connected) this.net.send({ type: 'update_profile', name: clean });
+        this.renderMetaHub();
+      };
+    }
+
+    container.querySelectorAll('[data-lobby-mode]').forEach(btn => {
+      btn.onclick = () => {
+        this.lobbyMode = btn.dataset.lobbyMode;
+        this.renderMetaHub();
+      };
+    });
+
+    const codeInp = container.querySelector('#lobby-room-code');
+    if (codeInp) {
+      codeInp.oninput = (e) => {
+        this.roomCodeDraft = e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 8);
+        e.target.value = this.roomCodeDraft;
+      };
+    }
+
+    const randBtn = container.querySelector('#btn-rand-room');
+    if (randBtn) {
+      randBtn.onclick = () => {
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        let code = '';
+        for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+        this.roomCodeDraft = code;
+        this.renderMetaHub();
+      };
+    }
+
+    const hostBtn = container.querySelector('#btn-lobby-host');
+    if (hostBtn) {
+      hostBtn.onclick = () => {
+        const code = (codeInp?.value.trim() || this.roomCodeDraft || 'DEVAS1').toUpperCase();
+        this.roomCodeDraft = code;
+        if (nameInput?.value.trim()) {
+          this.meta.playerName = nameInput.value.trim().slice(0, 16);
+          saveMetaSave(this.meta);
+        }
+        this.net.connectRoom(code, this.meta.playerName, true, (st) => this.setLobbyStatus(st));
+      };
+    }
+
+    const joinBtn = container.querySelector('#btn-lobby-join');
+    if (joinBtn) {
+      joinBtn.onclick = () => {
+        const code = (codeInp?.value.trim() || this.roomCodeDraft || 'DEVAS1').toUpperCase();
+        this.roomCodeDraft = code;
+        if (nameInput?.value.trim()) {
+          this.meta.playerName = nameInput.value.trim().slice(0, 16);
+          saveMetaSave(this.meta);
+        }
+        this.net.connectRoom(code, this.meta.playerName, false, (st) => this.setLobbyStatus(st));
+      };
+    }
+
+    const leaveBtn = container.querySelector('#btn-lobby-leave');
+    if (leaveBtn) {
+      leaveBtn.onclick = () => {
+        this.net.disconnect();
+        this.setLobbyStatus('單人整備中');
+        this.renderMetaHub();
+      };
+    }
+
+    const copyBtn = container.querySelector('#btn-copy-room');
+    if (copyBtn) {
+      copyBtn.onclick = () => {
+        navigator.clipboard?.writeText(this.net.roomCode || '').catch(() => {});
+        this.showToast(`📋 已複製房號「${this.net.roomCode}」，快貼給好友加入！`);
+      };
+    }
+
+    container.querySelectorAll('[data-pick-ai]').forEach(btn => {
+      btn.onclick = () => {
+        this.aiCompanions = Number(btn.dataset.pickAi || 0);
+        this.renderMetaHub();
+      };
+    });
+
+    const goArmory = container.querySelector('#btn-lobby-go-armory');
+    if (goArmory) goArmory.onclick = () => this._switchMetaTab('armory');
+    const goShop = container.querySelector('#btn-lobby-go-shop');
+    if (goShop) goShop.onclick = () => this._switchMetaTab('shop');
+    const editBuild = container.querySelector('#btn-lobby-edit-build');
+    if (editBuild) editBuild.onclick = () => this._switchMetaTab('armory');
+
+    const startBtn = container.querySelector('#btn-lobby-start-run');
+    if (startBtn) {
+      startBtn.onclick = () => {
+        if (this.net.connected && !this.net.isHost) {
+          this.showToast('⚠️ 只有隊長 (👑 房主) 可以開始遊戲！');
+          return;
+        }
+        const runSeed = Math.floor(100000 + Math.random() * 899999);
+        if (this.net.connected) {
+          this.net.requestHostStartRun(runSeed);
+        } else {
+          this._enterRunWithSeed(runSeed, []);
+        }
+      };
+    }
   }
 
   // Computes live full-build stats in the Lobby so the player sees every synergy immediately!
@@ -2205,6 +2515,39 @@ export class DevasUIController {
     document.getElementById('hud-timer').textContent = `${m}:${s} / 25:00`;
     document.getElementById('hud-biome').innerHTML =
       `<span>${game.world.getBiomeNameAtPx(p.x, p.y)}</span><span>${ico('eff_sword', 'xs')} ${game.runKills}</span><span>${ico('ico_gold', 'xs')} ${game.runGoldEarned}</span>`;
+
+    // Dramatic Top-Center Boss Health Bar (shows Boss HP, Phase 2 Enrage & Incoming Attack Telegraph!)
+    const activeBoss = game.monsters.find(mon => !mon.dead && mon.isBoss);
+    const bossBarEl = document.getElementById('hud-boss-bar');
+    if (bossBarEl) {
+      if (activeBoss) {
+        const bPct = Math.max(0, Math.min(100, (activeBoss.hp / Math.max(1, activeBoss.maxHp)) * 100));
+        const teleTxt = activeBoss.specialWindup > 0 && activeBoss.specialTelegraph?.label
+          ? `<div class="boss-tele-alert">⚠️ 蓄力施放：${activeBoss.specialTelegraph.label}（抓準時機按 [F] 完美格擋或閃避！）</div>`
+          : '';
+        const bossHtml = `
+          <div class="boss-bar-head">
+            <span style="display:inline-flex;align-items:center;gap:6px;">
+              ${ico(activeBoss.sprite, 'xs')}
+              <span>${activeBoss.name}</span>
+              ${activeBoss.bossEnraged ? '<span class="boss-enrage-tag">🔥 狂暴二階段</span>' : ''}
+            </span>
+            <span style="font-family:monospace;">${Math.ceil(activeBoss.hp)} / ${activeBoss.maxHp}</span>
+          </div>
+          <div class="boss-hp-track"><div class="boss-hp-fill" style="width:${bPct.toFixed(1)}%"></div></div>
+          ${teleTxt}
+        `;
+        bossBarEl.classList.remove('hidden');
+        bossBarEl.classList.toggle('enraged', Boolean(activeBoss.bossEnraged));
+        if (bossHtml !== this._lastBossBarHtml) {
+          bossBarEl.innerHTML = bossHtml;
+          this._lastBossBarHtml = bossHtml;
+        }
+      } else if (!bossBarEl.classList.contains('hidden')) {
+        bossBarEl.classList.add('hidden');
+        this._lastBossBarHtml = '';
+      }
+    }
 
     const resHtml = Object.entries(MATERIALS).map(([k, mat]) =>
       `<div class="hud-res-pill" title="${mat.name}" style="color:${mat.color}">${ico(mat.icon, 'xs')}<b>${game.sharedResources[k] || 0}</b></div>`

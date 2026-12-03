@@ -16,41 +16,23 @@
         <span class="rpg-crest" data-ico="wpn_excalibur"></span>
         <div>
           <h1>DEVAS CHRONICLES · 諸神編年史</h1>
-          <small>原版神兵傳承 · 六元素共鳴 · 陣地鍛造生存 (1–5 人連線合作)</small>
+          <small>原版神兵傳承 · 六元素共鳴 · 陣地鍛造生存 (1–5 人合作)</small>
         </div>
       </div>
 
-      <div class="rpg-center-cta">
-        <div id="meta-header-stats" class="rpg-top-telemetry"></div>
-        <button class="rpg-start-btn" id="btn-start-run">⚔️ 踏上征途 · 開始出擊</button>
-      </div>
-
       <nav class="rpg-nav" id="meta-nav-tabs">
-        <button class="rpg-tab active" data-meta-tab="armory"><span data-ico="cat_weapon"></span> 軍械庫與流派配裝</button>
-        <button class="rpg-tab" data-meta-tab="shop"><span data-ico="ico_gold"></span> 王國金幣商會</button>
-        <button class="rpg-tab" data-meta-tab="stats_ult"><span data-ico="hud_ult"></span> 六維天賦 &amp; 大絕</button>
+        <button class="rpg-tab active" data-meta-tab="lobby"><span data-ico="flag_blue"></span> 出征大廳</button>
+        <button class="rpg-tab" data-meta-tab="armory"><span data-ico="cat_weapon"></span> 軍械庫配裝</button>
+        <button class="rpg-tab" data-meta-tab="shop"><span data-ico="ico_gold"></span> 王國商會</button>
+        <button class="rpg-tab" data-meta-tab="stats_ult"><span data-ico="hud_ult"></span> 六維與大絕</button>
         <button class="rpg-tab" data-meta-tab="settings"><span data-ico="cat_support"></span> 鍵位設定</button>
       </nav>
-    </header>
 
-    <!-- 冒險小隊連線列 -->
-    <div class="rpg-coop-strip">
-      <label class="coop-field">冒險者名號 <input id="inp-player-name" type="text" maxlength="16" value="冒險者" /></label>
-      <label class="coop-field">集結房號 <input id="inp-room-code" type="text" maxlength="8" value="DEVAS1" style="width:80px;" /></label>
-      <button class="rpg-btn gold" id="btn-host-room">👑 建立隊伍</button>
-      <button class="rpg-btn" id="btn-join-room">加入隊伍</button>
-      <button class="rpg-btn crimson hidden" id="btn-leave-room">離開房間</button>
-      <label class="coop-field" id="lbl-ai-companions">同行傭兵
-        <select id="sel-ai-companions">
-          <option value="0">0 人 (單騎/真人)</option>
-          <option value="1">1 名 AI 傭兵</option>
-          <option value="2">2 名 AI 傭兵</option>
-          <option value="4">4 名 AI 傭兵 (滿編五人)</option>
-        </select>
-      </label>
-      <div id="coop-roster-strip" class="roster-strip"></div>
-      <span id="coop-status-text" class="muted" style="margin-left:auto;">單人整備中</span>
-    </div>
+      <div class="rpg-right-telemetry">
+        <div id="meta-header-stats" class="rpg-top-telemetry"></div>
+        <button class="top-room-pill" id="top-room-badge" title="點擊返回出征大廳建立/加入房間或開始遊戲">🏰 單人整備中</button>
+      </div>
+    </header>
 
     <main id="meta-tab-body" data-scroll-id="meta-body"></main>
   </section>
@@ -89,6 +71,7 @@
     <div class="hud-topcenter">
       <div id="hud-timer">00:00 / 25:00</div>
       <div id="hud-biome"></div>
+      <div id="hud-boss-bar" class="hud-boss-bar hidden"></div>
     </div>
 
     <div class="hud-topright">

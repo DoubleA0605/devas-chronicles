@@ -595,7 +595,7 @@ export class DevasGameEngine {
           this.spawnedBossMilestones.add(bm.time);
           const pool = bm.bossPool || ['boss_colossus'];
           const chosenBossId = pool[Math.floor(Math.random() * pool.length)];
-          this.spawnBossNearTeam(chosenBossId, bm.label);
+          this.spawnBossNearTeam(chosenBossId, bm.label, Boolean(bm.isFinal));
         }
       }
 
@@ -1034,6 +1034,8 @@ export class DevasGameEngine {
       em: opts.em || null,
       color: opts.color || '#FFF',
       radius: opts.radius || 6,
+      waveHalfWidth: opts.waveHalfWidth || 0,
+      angle: opts.angle ?? Math.atan2(opts.vy || 0, opts.vx || 1),
       pierce: opts.pierce || 1,
       maxDist: opts.maxDist || 480,
       fromTeam: opts.fromTeam !== false,
@@ -1071,13 +1073,28 @@ export class DevasGameEngine {
       }
 
       if (pr.fromTeam) {
-        // Optional resource harvesting with arrows/beams
+        const hitWaveCheck = (tx, ty, targetRadius) => {
+          if (pr.waveHalfWidth > 0) {
+            const dx = tx - pr.x;
+            const dy = ty - pr.y;
+            const c = Math.cos(pr.angle);
+            const s = Math.sin(pr.angle);
+            const along = dx * c + dy * s;
+            const perp = -dx * s + dy * c;
+            return Math.abs(along) <= targetRadius + 24 && Math.abs(perp) <= targetRadius + pr.waveHalfWidth;
+          }
+          return Math.hypot(tx - pr.x, ty - pr.y) <= targetRadius + pr.radius;
+        };
+
+        // Optional resource harvesting with arrows/beams/waves
         if (pr.breaksResources) {
           for (const res of this.world.resources) {
-            if (res.hp > 0 && Math.hypot(res.x - pr.x, res.y - pr.y) <= 26) {
+            if (res.hp > 0 && hitWaveCheck(res.x, res.y, 20)) {
               this.damageResourceNode(res, pr.dmg, pr.ownerPlayer);
-              pr.pierce -= 1;
-              if (pr.pierce <= 0) { pr.dead = true; break; }
+              if (!pr.isWaltzEcho) {
+                pr.pierce -= 1;
+                if (pr.pierce <= 0) { pr.dead = true; break; }
+              }
             }
           }
           if (pr.dead) continue;
@@ -1085,7 +1102,7 @@ export class DevasGameEngine {
 
         for (const m of this.monsters) {
           if (m.dead || pr.hitIds.has(m.id)) continue;
-          if (Math.hypot(m.x - pr.x, m.y - pr.y) <= m.radius + pr.radius) {
+          if (hitWaveCheck(m.x, m.y, m.radius)) {
             pr.hitIds.add(m.id);
             let finalRaw = pr.dmg;
             if (pr.bonusHpPctScale) {
@@ -1440,12 +1457,15 @@ export class DevasGameEngine {
         this.ui.showToast?.(`⭐ 討伐首領獎勵：局外等級提升至 Lv.${this.meta.metaLevel}！`);
       }
       this._handleBossLootDrop(m);
-      if (m.isFinalBoss) {
+      // ONLY end the run with Victory when defeating the 25:00 Final Wave Boss (NOT early Altar-summoned Destroyer bosses)!
+      if (m.isFinalWaveBoss) {
         setTimeout(() => {
           if (this.running) {
-            this.finishRun(true, `成功討伐終局神話首領「${m.name}」—— 凱旋通關！`);
+            this.finishRun(true, `成功討伐 25:00 終局神話首領「${m.name}」—— 凱旋通關！`);
           }
         }, 1400);
+      } else if (m.isFinalBoss) {
+        this.ui.showToast?.(`🏆 成功討伐祭壇神話首領「${m.name}」！神話共鳴與掉落已入袋，征途繼續！`);
       }
     }
   }
@@ -1748,12 +1768,13 @@ export class DevasGameEngine {
     }
   }
 
-  spawnBossNearTeam(bossId, bannerText) {
+  spawnBossNearTeam(bossId, bannerText, isFinalWave = false) {
     const p = this.localPlayer;
     const ang = Math.random() * Math.PI * 2;
     const bx = Math.max(160, Math.min(WORLD_PX - 160, p.x + Math.cos(ang) * 440));
     const by = Math.max(160, Math.min(WORLD_PX - 160, p.y + Math.sin(ang) * 440));
     const boss = createMonsterEntity(this.nextMonsterId++, bossId, bx, by, this.elapsedSec, this.players.length);
+    boss.isFinalWaveBoss = Boolean(isFinalWave);
     this.monsters.push(boss);
     this.ui.showToast?.(`⚠️ ${bannerText} 已降臨戰場！注意閃光紅圈按 [F] 完美格擋！`);
   }
@@ -1767,8 +1788,9 @@ export class DevasGameEngine {
     const pool = this.runBossKills >= 2 ? mythicBosses : legBosses;
     const pick = pool[Math.floor(Math.random() * pool.length)];
     const boss = createMonsterEntity(this.nextMonsterId++, pick, ax + 90, ay - 90, this.elapsedSec, this.players.length);
+    boss.isFinalWaveBoss = false; // Altar-summoned Mythic Bosses drop full Mythic loot/resonance WITHOUT ending the run early!
     this.monsters.push(boss);
-    this.ui.showToast?.(`討伐祭壇啟動：召喚「${boss.name}」！`);
+    this.ui.showToast?.(`討伐祭壇啟動：召喚「${boss.name}」（擊敗後可繼續征戰）！`);
   }
 
   finishRun(victory, summaryReason) {
@@ -2236,10 +2258,60 @@ export class DevasGameEngine {
       const sz = m.isBoss ? 96 : 64;
       const half = sz / 2;
 
-      // Special Attack Flash Warning Ring (Signals F-Key Perfect Parry Window!)
+      // Boss Phase 2 Enrage Aura
+      if (m.isBoss && m.bossEnraged) {
+        ctx.save();
+        const ep = 0.35 + 0.25 * Math.sin(performance.now() * 0.015);
+        ctx.strokeStyle = `rgba(255, 77, 54, ${ep + 0.35})`;
+        ctx.fillStyle = `rgba(255, 45, 25, ${ep * 0.45})`;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(m.x, m.y, m.radius + 14, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Special Attack Flash Warning Ring + Boss Attack Telegraphs (Beams / Slams / Cones!)
       if (m.specialWindup > 0) {
         ctx.save();
         const pulse = 0.55 + 0.45 * Math.sin(performance.now() * 0.035);
+        const tele = m.specialTelegraph;
+        if (tele && tele.type === 'beams' && Array.isArray(tele.angles)) {
+          ctx.strokeStyle = tele.color || '#FF4D36';
+          ctx.globalAlpha = 0.35 + 0.45 * pulse;
+          ctx.lineWidth = 10;
+          ctx.setLineDash([14, 8]);
+          for (const ba of tele.angles) {
+            ctx.beginPath();
+            ctx.moveTo(m.x, m.y);
+            ctx.lineTo(m.x + Math.cos(ba) * (tele.range || 580), m.y + Math.sin(ba) * (tele.range || 580));
+            ctx.stroke();
+          }
+          ctx.setLineDash([]);
+        } else if (tele && tele.type === 'slam') {
+          ctx.fillStyle = 'rgba(255, 56, 36, 0.18)';
+          ctx.strokeStyle = tele.color || '#FF4D36';
+          ctx.globalAlpha = 0.5 + 0.45 * pulse;
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.arc(m.x, m.y, tele.radius || 220, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        } else if (tele && tele.type === 'cone') {
+          ctx.fillStyle = 'rgba(255, 170, 0, 0.16)';
+          ctx.strokeStyle = tele.color || '#FFAA00';
+          ctx.globalAlpha = 0.45 + 0.45 * pulse;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(m.x, m.y);
+          ctx.arc(m.x, m.y, tele.range || 480, (tele.angle || 0) - (tele.spread || 0.6), (tele.angle || 0) + (tele.spread || 0.6));
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        ctx.globalAlpha = 1;
         ctx.strokeStyle = `rgba(255, 215, 0, ${pulse})`;
         ctx.fillStyle = 'rgba(255, 77, 54, 0.24)';
         ctx.lineWidth = 4;
@@ -2339,6 +2411,38 @@ export class DevasGameEngine {
 
     // 11. Projectiles, Slash Arcs, Rings, Lightning Arcs, Particles & Floating Damage Numbers
     for (const pr of this.projectiles) {
+      if (pr.isWaltzEcho && pr.waveHalfWidth > 0) {
+        // Render 2-block-wide (128px) glowing violet crescent shockwave!
+        ctx.save();
+        ctx.translate(pr.x, pr.y);
+        ctx.rotate(pr.angle);
+        const hw = pr.waveHalfWidth;
+        // Outer dark-violet aura wave
+        ctx.strokeStyle = 'rgba(155, 77, 255, 0.42)';
+        ctx.lineWidth = 22;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-10, -hw);
+        ctx.quadraticCurveTo(28, 0, -10, hw);
+        ctx.stroke();
+        // Mid vibrant amethyst crescent
+        ctx.strokeStyle = '#B794F4';
+        ctx.lineWidth = 10;
+        ctx.beginPath();
+        ctx.moveTo(-6, -hw * 0.94);
+        ctx.quadraticCurveTo(24, 0, -6, hw * 0.94);
+        ctx.stroke();
+        // Inner bright white-violet core edge
+        ctx.strokeStyle = '#F3E8FF';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.moveTo(-2, -hw * 0.85);
+        ctx.quadraticCurveTo(22, 0, -2, hw * 0.85);
+        ctx.stroke();
+        ctx.restore();
+        continue;
+      }
+
       ctx.fillStyle = pr.color;
       ctx.beginPath();
       ctx.arc(pr.x, pr.y, pr.radius, 0, Math.PI * 2);

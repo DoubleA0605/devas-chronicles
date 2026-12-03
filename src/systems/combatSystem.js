@@ -142,17 +142,19 @@ export function performPrimaryAttack(player, aimAngle, game) {
       return;
     }
 
-    // 2D. Waltz -> Echo of Waltz (15-block range at 5 m/s = 320 px/s, +4 Dark DMG per Curse stack!)
+    // 2D. Waltz -> Echo of Waltz (2-block-wide 128px shockwave! 15-block range at 5 m/s, +4 Dark DMG per Curse stack!)
     if (wpn.subtype === 'waltz') {
       game.spawnProjectile({
         x: player.x, y: player.y,
         vx: Math.cos(aimAngle) * (ms.waveSpeed || 320),
         vy: Math.sin(aimAngle) * (ms.waveSpeed || 320),
+        angle: aimAngle,
         dmg: wandBaseDmg,
         em: { ...st.em, dark: Math.max(st.em.dark || 0, 2.5) },
         color: '#9B4DFF',
-        radius: 14,
-        pierce: 5,
+        radius: BLOCK,        // 1 block half-width = 2 blocks (128px) total wave width!
+        waveHalfWidth: BLOCK, // 2-block-wide oriented crescent shockwave!
+        pierce: 99,
         maxDist: ms.range || 15 * BLOCK,
         fromTeam: true,
         ownerPlayer: player,
@@ -387,8 +389,8 @@ export function fireBowShot(player, aimAngle, chargeSec, game, isKazeyaibaBow = 
   }
 
   let basePow = ms.pow || 6.0;
-  if (ultDestroyer) basePow = 60.0;
-  else if (wpn.id === 'destroyer' && !st.destroyerSealed) basePow = 12.0; // Seal Devour: -80% POW (60 -> 12)
+  if (ultDestroyer) basePow = 120.0;
+  else if (wpn.id === 'destroyer' && !st.destroyerSealed) basePow = 24.0; // Seal Devour: -80% POW (120 -> 24)
 
   if (st.activeAbId === 'diamond_arrow' && !(wpn.id === 'destroyer' && st.destroyerSealed)) {
     const roll2d6 = (1 + Math.floor(Math.random() * 6)) + (1 + Math.floor(Math.random() * 6));
