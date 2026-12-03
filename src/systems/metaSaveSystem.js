@@ -1,4 +1,4 @@
-// Meta-Progression Save System (LocalStorage): Six-Stats, Resonance (20/100), Gold Shop, Presets & Keybinds
+// Meta-Progression Save System (LocalStorage): Six-Stats, Resonance (5/10), Gold Shop, Presets & Keybinds
 import {
   DEFAULT_KEYBINDS, RESONANCE_CAP, RESONANCE_OVERFLOW_GOLD,
   MAX_COST, MAX_ABILITY_ITEMS, MAX_TACTICAL_SLOTS
@@ -25,7 +25,7 @@ export function createDefaultMetaSave() {
     },
     selectedUltimate: 'ult_rampage',
     unlockedWeapons: [...starterWeapons],
-    resonance: {}, // weaponId -> integer count (20 unlocks Legendary, 100 unlocks Mythic)
+    resonance: {}, // weaponId -> integer count (5 unlocks Legendary, 10 unlocks Mythic)
     unlockedPerks: [],
     unlockedSpells: [],
     unlockedAbilityItems: [],
@@ -57,10 +57,19 @@ export function loadMetaSave() {
       startingLoadout: { ...base.startingLoadout, ...(parsed.startingLoadout || {}) },
       keybinds: { ...base.keybinds, ...(parsed.keybinds || {}) }
     };
-    // Ensure all 3 Common starter weapons are always unlocked
+    // Ensure all 3 Common starter weapons are always unlocked, and retroactively unlock any weapon meeting the 5 / 10 Resonance cap!
     for (const w of WEAPONS) {
       if (w.starter && !merged.unlockedWeapons.includes(w.id)) {
         merged.unlockedWeapons.push(w.id);
+      }
+      if (w.rarity === 'legendary' || w.rarity === 'mythic') {
+        const cap = w.rarity === 'mythic' ? RESONANCE_CAP.mythic : RESONANCE_CAP.legendary;
+        if ((merged.resonance[w.id] || 0) >= cap) {
+          merged.resonance[w.id] = cap;
+          if (!merged.unlockedWeapons.includes(w.id)) {
+            merged.unlockedWeapons.push(w.id);
+          }
+        }
       }
     }
     return merged;

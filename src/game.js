@@ -2,7 +2,7 @@
 import {
   TILE_SIZE, WORLD_TILES, WORLD_PX, RUN_DURATION_SEC, BOSS_TIMESTAMPS,
   ELEMENTS, ELEMENT_KEYS, RARITY, MAX_MAIN_WEAPONS, MAX_OFFHANDS,
-  MAX_TACTICAL_SLOTS, MAX_ABILITY_ITEMS, ATK_INTERVAL_MULT, BOW_LT_FACTOR, MAGIC_DMG_MULT, PLAYER_COLORS
+  MAX_TACTICAL_SLOTS, MAX_ABILITY_ITEMS, ATK_INTERVAL_MULT, BOW_LT_FACTOR, MAGIC_DMG_MULT, MANA_REGEN_MULT, PLAYER_COLORS
 } from './constants.js';
 import { getSprite, getFlashSprite } from './graphics/pixelArt.js';
 import { WEAPON_MAP, FIST_WEAPON, LEGENDARY_WEAPONS, MYTHIC_WEAPONS, BLOCK } from './data/weapons.js';
@@ -620,7 +620,7 @@ export class DevasGameEngine {
             if (arr.type === 'spell_hp_array') this.healPlayer(p, 1.4, true);
             if (arr.type === 'ult_breeze') this.healPlayer(p, 10.0, true);
             if (arr.type === 'spell_stamina_array') p.stamina = Math.min(p.maxStamina, p.stamina + 600);
-            if (arr.type === 'spell_mana_array') p.mana = Math.min(p.maxMana, p.mana + 400);
+            if (arr.type === 'spell_mana_array') p.mana = Math.min(p.maxMana, p.mana + 400 * MANA_REGEN_MULT);
           }
         }
         for (const m of this.monsters) {
@@ -978,7 +978,7 @@ export class DevasGameEngine {
       }
     }
     bot.stamina = Math.min(bot.maxStamina, bot.stamina + 900 * dt);
-    bot.mana = Math.min(bot.maxMana, bot.mana + 550 * dt);
+    bot.mana = Math.min(bot.maxMana, bot.mana + 550 * MANA_REGEN_MULT * dt);
   }
 
   _performDash(p) {

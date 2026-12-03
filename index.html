@@ -3,61 +3,59 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DEVAS CHRONICLES // Tactical Survival & Arsenal (1–5P Co-op)</title>
+  <title>Devas Chronicles — 諸神編年史：俯視角肉鴿生存與鍛造 (1–5P Co-op)</title>
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
   <canvas id="game-canvas"></canvas>
 
-  <!-- ==================== VALORANT-STYLE TACTICAL META HUB ==================== -->
+  <!-- ==================== 諸神編年史：中世紀暗金 RPG 整備大廳 ==================== -->
   <section id="meta-hub">
-    <header class="val-topbar">
-      <div class="val-brand">
-        <span class="val-slash">//</span>
+    <header class="rpg-topbar">
+      <div class="rpg-brand">
+        <span class="rpg-crest" data-ico="wpn_excalibur"></span>
         <div>
-          <h1>DEVAS CHRONICLES</h1>
-          <small>TACTICAL SURVIVAL · 3X MELEE · 3X FAST BOW · 2X MAGIC · 1.5X WAND SPD</small>
+          <h1>DEVAS CHRONICLES · 諸神編年史</h1>
+          <small>原版神兵傳承 · 六元素共鳴 · 陣地鍛造生存 (1–5 人連線合作)</small>
         </div>
       </div>
 
-      <!-- Center Valorant Match / Deploy Chevron -->
-      <div class="val-center-deploy">
-        <div id="meta-header-stats" class="val-top-telemetry"></div>
-        <button class="val-deploy-btn" id="btn-start-run">DEPLOY // START RUN</button>
+      <div class="rpg-center-cta">
+        <div id="meta-header-stats" class="rpg-top-telemetry"></div>
+        <button class="rpg-start-btn" id="btn-start-run">⚔️ 踏上征途 · 開始出擊</button>
       </div>
 
-      <!-- Top-Right Navigation Tabs -->
-      <nav class="val-nav" id="meta-nav-tabs">
-        <button class="val-tab active" data-meta-tab="armory"><span data-ico="cat_weapon"></span> ARMORY 武器庫</button>
-        <button class="val-tab" data-meta-tab="shop"><span data-ico="ico_gold"></span> BUY SHOP 商店</button>
-        <button class="val-tab" data-meta-tab="stats_ult"><span data-ico="hud_ult"></span> AGENT &amp; ULT</button>
-        <button class="val-tab" data-meta-tab="settings"><span data-ico="cat_support"></span> CONTROLS</button>
+      <nav class="rpg-nav" id="meta-nav-tabs">
+        <button class="rpg-tab active" data-meta-tab="armory"><span data-ico="cat_weapon"></span> 軍械庫與流派配裝</button>
+        <button class="rpg-tab" data-meta-tab="shop"><span data-ico="ico_gold"></span> 王國金幣商會</button>
+        <button class="rpg-tab" data-meta-tab="stats_ult"><span data-ico="hud_ult"></span> 六維天賦 &amp; 大絕</button>
+        <button class="rpg-tab" data-meta-tab="settings"><span data-ico="cat_support"></span> 鍵位設定</button>
       </nav>
     </header>
 
-    <!-- Slim Tactical Room Bar -->
-    <div class="val-coop-strip">
-      <label class="coop-field">AGENT <input id="inp-player-name" type="text" maxlength="16" value="冒險者" /></label>
-      <label class="coop-field">ROOM <input id="inp-room-code" type="text" maxlength="8" value="DEVAS1" style="width:78px;" /></label>
-      <button class="val-btn teal" id="btn-host-room">👑 HOST 開房</button>
-      <button class="val-btn" id="btn-join-room">JOIN 加入</button>
-      <button class="val-btn danger hidden" id="btn-leave-room">LEAVE 離開</button>
-      <label class="coop-field" id="lbl-ai-companions">AI SQUAD
+    <!-- 冒險小隊連線列 -->
+    <div class="rpg-coop-strip">
+      <label class="coop-field">冒險者名號 <input id="inp-player-name" type="text" maxlength="16" value="冒險者" /></label>
+      <label class="coop-field">集結房號 <input id="inp-room-code" type="text" maxlength="8" value="DEVAS1" style="width:80px;" /></label>
+      <button class="rpg-btn gold" id="btn-host-room">👑 建立隊伍</button>
+      <button class="rpg-btn" id="btn-join-room">加入隊伍</button>
+      <button class="rpg-btn crimson hidden" id="btn-leave-room">離開房間</button>
+      <label class="coop-field" id="lbl-ai-companions">同行傭兵
         <select id="sel-ai-companions">
-          <option value="0">0 AI</option>
-          <option value="1">1 AI</option>
-          <option value="2">2 AI</option>
-          <option value="4">4 AI (5P FULL)</option>
+          <option value="0">0 人 (單騎/真人)</option>
+          <option value="1">1 名 AI 傭兵</option>
+          <option value="2">2 名 AI 傭兵</option>
+          <option value="4">4 名 AI 傭兵 (滿編五人)</option>
         </select>
       </label>
       <div id="coop-roster-strip" class="roster-strip"></div>
-      <span id="coop-status-text" class="muted" style="margin-left:auto;">SOLO READY</span>
+      <span id="coop-status-text" class="muted" style="margin-left:auto;">單人整備中</span>
     </div>
 
     <main id="meta-tab-body" data-scroll-id="meta-body"></main>
   </section>
 
-  <!-- ==================== IN-RUN COMBAT HUD ==================== -->
+  <!-- ==================== 局內戰鬥與建造 HUD ==================== -->
   <section id="inrun-hud" class="hidden">
     <div class="hud-topleft">
       <div class="bar-row">
@@ -68,7 +66,7 @@
         <span class="bar-ico" data-ico="cat_mana"></span>
         <div class="bar-wrap">
           <div id="bar-mana" class="bar-fill mana"></div>
-          <div id="bar-basemana-mark" title="BaseMana (Hold Shift to overcharge)"></div>
+          <div id="bar-basemana-mark" title="BaseMana 自動回充線 (按住 Shift 聚魔)"></div>
           <div id="txt-mana" class="bar-text">Mana</div>
         </div>
       </div>
@@ -101,26 +99,26 @@
     <div class="hud-bottom">
       <div id="hud-hotbar-slots"></div>
       <div class="hud-menu-btns">
-        <button class="hud-icon-btn" id="hud-btn-build" title="Build Menu [B]"><span data-ico="bld_arrow_turret"></span><kbd>B</kbd></button>
-        <button class="hud-icon-btn" id="hud-btn-craft" title="Forge Shop [C]"><span data-ico="bld_forge"></span><kbd>C</kbd></button>
-        <button class="hud-icon-btn" id="hud-btn-backpack" title="Tactical Loadout [Tab]"><span data-ico="cat_weapon"></span><kbd>Tab</kbd></button>
-        <button class="hud-icon-btn warn" id="hud-btn-retreat" title="Extract & Settle"><span data-ico="flag_blue"></span><kbd>撤離</kbd></button>
+        <button class="hud-icon-btn" id="hud-btn-build" title="陣地建造 [B]"><span data-ico="bld_arrow_turret"></span><kbd>B</kbd></button>
+        <button class="hud-icon-btn" id="hud-btn-craft" title="魔晶鍛造 [C]"><span data-ico="bld_forge"></span><kbd>C</kbd></button>
+        <button class="hud-icon-btn" id="hud-btn-backpack" title="流派總覽與行囊 [Tab]"><span data-ico="cat_weapon"></span><kbd>Tab</kbd></button>
+        <button class="hud-icon-btn warn" id="hud-btn-retreat" title="提前撤離結算"><span data-ico="flag_blue"></span><kbd>撤離</kbd></button>
       </div>
     </div>
   </section>
 
-  <!-- In-Run Valorant Tactical Overlay ([B] / [C] / [Tab]) -->
+  <!-- 局內面板 ([B] / [C] / [Tab]) -->
   <div id="inrun-panel-overlay" class="hidden">
     <div id="inrun-panel-content" data-scroll-id="inrun-panel"></div>
   </div>
 
-  <!-- Level-Up 3-Choice Modal -->
+  <!-- 升級三選一 -->
   <div id="levelup-modal" class="hidden"></div>
 
-  <!-- Settlement Screen -->
+  <!-- 結算畫面 -->
   <div id="settlement-modal" class="hidden"></div>
 
-  <!-- Toast Banner -->
+  <!-- 頂部通知 -->
   <div id="toast-banner" class="hidden"></div>
 
   <script src="./bundle.js"></script>

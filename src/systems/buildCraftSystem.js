@@ -1,5 +1,5 @@
 // Grid Building System ([B]) & Elemental Crystal Forging System ([C])
-import { TILE_SIZE, WORLD_TILES, ELEMENTS, MAX_MAIN_WEAPONS, MAX_OFFHANDS } from '../constants.js';
+import { TILE_SIZE, WORLD_TILES, ELEMENTS, MAX_MAIN_WEAPONS, MAX_OFFHANDS, MANA_REGEN_MULT } from '../constants.js';
 import { BUILDING_MAP } from '../data/recipes_buildings.js';
 import { WEAPON_MAP } from '../data/weapons.js';
 import { canFitInCost } from '../engine/statsEngine.js';
@@ -135,7 +135,7 @@ export function updateBuildings(dt, game) {
     if (b.type === 'array_totem') {
       for (const p of game.players) {
         if (!p.downed && Math.hypot(p.x - b.x, p.y - b.y) <= b.radius) {
-          p.mana = Math.min(p.maxMana || 10000, p.mana + 250 * dt);
+          p.mana = Math.min(p.maxMana || 10000, p.mana + 250 * MANA_REGEN_MULT * dt);
         }
       }
       for (const m of game.monsters) {

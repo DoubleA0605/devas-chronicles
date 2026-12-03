@@ -1,6 +1,6 @@
 // Devas Fixed-Point Inspired Stat Aggregation, Hyperbolic Defense & Loadout Cost Engine
 // Cross-checked against lore/en_us.json, lore/zh_tw.json & devas_complete_feature_guide.md
-import { ELEMENT_KEYS, MAX_COST, MAX_ABILITY_ITEMS, MELEE_DMG_MULT, MAGIC_DMG_MULT } from '../constants.js';
+import { ELEMENT_KEYS, MAX_COST, MAX_ABILITY_ITEMS, MELEE_DMG_MULT, MAGIC_DMG_MULT, MANA_REGEN_MULT } from '../constants.js';
 import { WEAPON_MAP, FIST_WEAPON, BLOCK } from '../data/weapons.js';
 import { PERK_MAP, ABILITY_ITEM_MAP, SPELL_MAP } from '../data/items_perks.js';
 
@@ -79,7 +79,7 @@ export function computePlayerStats(player, allies = [], activeArrays = []) {
   let baseMana = 2500 + sp.mana * 750 + runLv * 100;
   let maxStamina = 10000 + sp.stamina * 500;
   let staminaRegenMult = 1.0 + sp.stamina * 0.01;
-  let manaRegenMult = 1.0;
+  let manaRegenMult = MANA_REGEN_MULT;
   let speedPct = 100 + sp.speed * 2.5;
   let recovery = 2500;
   let healRate = 1.0;

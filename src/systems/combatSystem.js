@@ -94,27 +94,31 @@ export function performPrimaryAttack(player, aimAngle, game) {
           game.damageResourceNode(res, Math.max(5, wandBaseDmg), player);
         }
       }
-      // Hit monsters along ray (up to 2 targets for rainbow/beam)
-      let hits = 0;
+      // Hit ALL monsters along the beam line (full piercing ray!)
       for (const m of game.monsters) {
         if (m.dead) continue;
         if (pointToSegmentDist(m.x, m.y, player.x, player.y, ex, ey) <= m.radius + 18) {
           game.applyPlayerAttackToMonster(player, m, wandBaseDmg, st.em, 0.35);
-          hits++;
-          if (hits >= (wpn.id === 'rainbow_wand' ? 3 : 1)) break;
         }
       }
       return;
     }
 
-    // 2C. Healing Wand / Staff / Scepter -> Healing Beam
+    // 2C. Healing Wand / Staff / Scepter -> Healing Beam (pierces all allies & enemies in line!)
     if (wpn.subtype === 'healing_wand') {
       const healAmt = wpn.healAmount || 5.0;
       const ex = player.x + Math.cos(aimAngle) * range;
       const ey = player.y + Math.sin(aimAngle) * range;
       game.spawnLightningArc(player.x, player.y, ex, ey, '#9AE6B4');
 
-      // Heal allies touched by beam (or self / closest injured ally in range)
+      // Harvest resource nodes along ray
+      for (const res of game.world.resources) {
+        if (res.hp > 0 && pointToSegmentDist(res.x, res.y, player.x, player.y, ex, ey) <= 28) {
+          game.damageResourceNode(res, Math.max(5, wandBaseDmg), player);
+        }
+      }
+
+      // Heal allies touched by beam (or self if no teammate hit)
       let healedTeammate = false;
       for (const ally of game.players) {
         if (ally.downed) continue;
@@ -127,13 +131,12 @@ export function performPrimaryAttack(player, aimAngle, game) {
         game.healPlayer(player, healAmt);
       }
 
-      // Enemy hit: +1% more DMG per 1 Max HP (100 internal = 1 HP in Devas scoreboard), capped at +200%!
+      // Enemy hit: pierce ALL enemies along beam line (+1% more DMG per 1 Max HP, capped at +200%)!
       for (const m of game.monsters) {
         if (m.dead) continue;
         if (pointToSegmentDist(m.x, m.y, player.x, player.y, ex, ey) <= m.radius + 18) {
           const bonusMult = 1 + Math.min(2.0, (m.maxHp || 100) * 0.01);
           game.applyPlayerAttackToMonster(player, m, wandBaseDmg * bonusMult, st.em, 0.3);
-          break;
         }
       }
       return;

@@ -1,25 +1,28 @@
-// Valorant-Inspired Tactical Buy Menu & Icon-First UI Controller (Devas Chronicles v2.2)
+// Sleek Medieval RPG Multi-Column UI Controller (Devas Chronicles v2.3)
 // Features:
-// - Full Valorant 3-Zone Tactical Buy Screen: Left 5P Squad/Credits Column + Center Multi-Column Categorized Matrix + Bottom Wide Abilities Dock + Right Spec Sheet
-// - Reflects 3x Melee DMG, 3x Faster Bow LT, 2x Magic DMG, and 1.5x Faster Wand Attack Speed
-// - Strict Host-Only Game Start, 5P Roster, Directional Arrow Ping [P], Fist (0 Cost), 1-Slot Ability Item, 3 Gadget/Spell Slots
-// - Strict Scroll Position Preservation across all actions
+// - Keeps the clean 3-Zone Multi-Column Categorized Layout (Left Character/Party + Center Multi-Column Board + Right Arsenal Tome)
+// - Prominent Top "Full Build Overview" Banner (Icons + Names + Cost Gauge + Main/Offhand/Tactical/Ability/Ultimate + Labeled Perks)
+// - Live Computed Full-Build Stat Sheet (HP, DEF %, Effective DMG, Fire Rate, STR, Mana, SPD, 6-Element EM)
+// - Sleek Gilded Medieval Dark-Fantasy Aesthetic & Scroll Position Lock
 
 import {
   MAX_COST, MAX_MAIN_WEAPONS, MAX_OFFHANDS, MAX_TACTICAL_SLOTS, MAX_ABILITY_ITEMS,
-  RARITY, SIX_STATS, MATERIALS, RESONANCE_CAP, ELEMENTS, PLAYER_COLORS, TILE_SIZE,
+  RARITY, SIX_STATS, MATERIALS, RESONANCE_CAP, ELEMENTS, ELEMENT_KEYS, PLAYER_COLORS, TILE_SIZE,
   ATK_INTERVAL_MULT, MELEE_DMG_MULT, BOW_LT_FACTOR, MAGIC_DMG_MULT, WAND_INTERVAL_FACTOR
 } from '../constants.js';
 import { getIconUrl } from '../graphics/pixelArt.js';
 import {
-  WEAPONS, WEAPON_MAP, FIST_WEAPON, getWeaponAbilityList, getWeaponStatLine
+  WEAPONS, WEAPON_MAP, FIST_WEAPON, getWeaponAbilityList
 } from '../data/weapons.js';
 import {
   PERKS, PERK_MAP, SIGNATURES, SIGNATURE_MAP,
   ABILITY_ITEMS, ABILITY_ITEM_MAP, SPELLS, SPELL_MAP, GADGET_MAP, ULTIMATES, ULTIMATE_MAP
 } from '../data/items_perks.js';
 import { BUILDINGS, BUILDING_MAP, CRAFTING_RECIPES } from '../data/recipes_buildings.js';
-import { computeLoadoutCost, canFitInCost, getMetaSkillPointBudget } from '../engine/statsEngine.js';
+import {
+  computeLoadoutCost, canFitInCost, getMetaSkillPointBudget,
+  computePlayerStats, computeDefenseReductionPct
+} from '../engine/statsEngine.js';
 import {
   saveMetaSave, getAllocatedMetaPoints, allocateMetaStat, resetMetaStats,
   validateStartingLoadout, getMetaXpRequired
@@ -39,7 +42,7 @@ export class DevasUIController {
     this.game = null;
 
     this.activeMetaTab = 'armory';
-    this.selectedTacSlot = 0; // 0, 1, 2 target slot for Gadget/Spell swap
+    this.selectedTacSlot = 0;
 
     this.inspectedArmory = { kind: 'weapon', id: 'broken_odachi' };
     this.inspectedShop = { sub: 'perk', id: PERKS[0]?.id };
@@ -47,7 +50,7 @@ export class DevasUIController {
     this.inspectedCraftId = CRAFTING_RECIPES[0]?.id || null;
     this.inspectedBp = null;
 
-    this.activeInRunPanel = null; // 'backpack' | 'build' | 'craft' | null
+    this.activeInRunPanel = null;
     this.capturingKeyFor = null;
     this.aiCompanions = 0;
 
@@ -65,7 +68,6 @@ export class DevasUIController {
     this.game = game;
   }
 
-  // Preserves scrollTop across ALL scrollable containers so selecting/removing/buying NEVER jumps to top!
   _withPreservedScroll(fn) {
     const scrollMap = new Map();
     document.querySelectorAll('[data-scroll-id]').forEach(el => {
@@ -95,9 +97,7 @@ export class DevasUIController {
 
     document.querySelectorAll('[data-meta-tab]').forEach(btn => {
       btn.addEventListener('click', () => {
-        this.activeMetaTab = btn.dataset.metaTab;
-        document.querySelectorAll('[data-meta-tab]').forEach(b => b.classList.toggle('active', b === btn));
-        this.renderMetaHub();
+        this._switchMetaTab(btn.dataset.metaTab);
       });
     });
 
@@ -128,7 +128,7 @@ export class DevasUIController {
 
     document.getElementById('btn-leave-room').addEventListener('click', () => {
       this.net.disconnect();
-      this.setLobbyStatus('SOLO READY');
+      this.setLobbyStatus('單人整備中');
       this._updateLobbyRosterUi();
       this.renderMetaHub();
     });
@@ -140,7 +140,7 @@ export class DevasUIController {
 
     document.getElementById('btn-start-run').addEventListener('click', () => {
       if (this.net.connected && !this.net.isHost) {
-        this.showToast('⚠️ 只有房主 (👑 Room Owner) 可以開始遊戲！');
+        this.showToast('⚠️ 只有隊長 (👑 房主) 可以啟動征途！');
         return;
       }
       const runSeed = Math.floor(100000 + Math.random() * 899999);
@@ -158,11 +158,11 @@ export class DevasUIController {
 
     this.net.onRosterChange = (peers, isHost, roster) => {
       if (!this.net.connected) {
-        this.setLobbyStatus('SOLO READY');
+        this.setLobbyStatus('單人整備中');
       } else {
         const owner = (roster || []).find(r => r.isHost);
         this.setLobbyStatus(
-          `ROOM [${this.net.roomCode}] · ${roster.length}/5P · OWNER: ${owner?.name || 'HOST'}`
+          `隊伍 [${this.net.roomCode}] · ${roster.length}/5 人 · 隊長: ${owner?.name || '房主'}`
         );
       }
       this._updateLobbyRosterUi();
@@ -221,6 +221,14 @@ export class DevasUIController {
     });
   }
 
+  _switchMetaTab(tabName) {
+    this.activeMetaTab = tabName;
+    document.querySelectorAll('[data-meta-tab]').forEach(b => {
+      b.classList.toggle('active', b.dataset.metaTab === tabName);
+    });
+    this.renderMetaHub();
+  }
+
   _updateLobbyRosterUi() {
     const strip = document.getElementById('coop-roster-strip');
     const btnStart = document.getElementById('btn-start-run');
@@ -233,7 +241,7 @@ export class DevasUIController {
       btnLeave?.classList.add('hidden');
       aiLbl?.classList.remove('hidden');
       btnStart.disabled = false;
-      btnStart.textContent = 'DEPLOY // START RUN';
+      btnStart.textContent = '⚔️ 踏上征途 · 開始出擊';
       return;
     }
 
@@ -245,19 +253,19 @@ export class DevasUIController {
       const col = PLAYER_COLORS[(member.colorIdx ?? i) % PLAYER_COLORS.length];
       const isMe = member.playerId === this.net.playerId;
       return `
-        <span class="roster-slot ${member.isHost ? 'host' : ''}" style="border-color:${member.isHost ? '#ffd700' : col}">
+        <span class="roster-slot ${member.isHost ? 'host' : ''}" style="border-color:${member.isHost ? '#f7d983' : col}">
           ${ico(`player_${(member.colorIdx ?? i) % 5}_0`, 'xs')}
-          <span style="color:${col}">${member.isHost ? '👑 ' : ''}${member.name}${isMe ? ' (YOU)' : ''}</span>
+          <span style="color:${col}">${member.isHost ? '👑 ' : ''}${member.name}${isMe ? ' (你)' : ''}</span>
         </span>
       `;
     }).join('');
 
     if (this.net.isHost) {
       btnStart.disabled = false;
-      btnStart.textContent = `👑 DEPLOY SQUAD (${roster.length}/5P)`;
+      btnStart.textContent = `👑 隊長率隊出擊 (${roster.length}/5 人)`;
     } else {
       btnStart.disabled = true;
-      btnStart.textContent = '🔒 AWAITING OWNER...';
+      btnStart.textContent = '🔒 等待隊長發起征途...';
     }
   }
 
@@ -309,9 +317,9 @@ export class DevasUIController {
       const reqXp = getMetaXpRequired(this.meta.metaLevel);
       const costUsed = computeLoadoutCost(this.meta.startingLoadout);
       document.getElementById('meta-header-stats').innerHTML = `
-        <span class="pill gold">¤ <b>${this.meta.gold}</b></span>
-        <span class="pill xp">LV.<b>${this.meta.metaLevel}</b> <small>(${Math.floor(this.meta.metaXp)}/${reqXp})</small></span>
-        <span class="pill cost ${costUsed >= MAX_COST ? 'warn' : ''}">COST <b>${costUsed}/${MAX_COST}</b></span>
+        <span class="pill gold">${ico('ico_gold', 'xs')} <b>${this.meta.gold}</b></span>
+        <span class="pill xp">${ico('hud_ult', 'xs')} <b>Lv.${this.meta.metaLevel}</b> <small>(${Math.floor(this.meta.metaXp)}/${reqXp})</small></span>
+        <span class="pill cost ${costUsed >= MAX_COST ? 'warn' : ''}">${ico('ico_cost', 'xs')} 負重 <b>${costUsed}/${MAX_COST}</b></span>
       `;
 
       const body = document.getElementById('meta-tab-body');
@@ -327,24 +335,66 @@ export class DevasUIController {
     });
   }
 
-  // ===================== VALORANT SHARED COMPONENTS (LEFT SQUAD + BOTTOM ABILITIES DOCK + RIGHT SPEC) =====================
-  _renderValorantSquadSidebarHtml() {
-    const lo = this.meta.startingLoadout;
-    const costUsed = computeLoadoutCost(lo);
+  // Computes live full-build stats in the Lobby so the player sees every synergy immediately!
+  _computePreviewBuildStats() {
+    const dummy = {
+      id: 'preview',
+      x: 0, y: 0,
+      level: 1,
+      hp: 100, maxHp: 100, stamina: 10000, combatTimer: 0,
+      activeMainIdx: 0, activeOffhandIdx: 0,
+      bladedShieldElement: 'fire',
+      metaStats: { ...this.meta.metaStats },
+      tempStats: {},
+      loadout: {
+        ...this.meta.startingLoadout,
+        signature: null
+      },
+      effects: {}
+    };
+    return computePlayerStats(dummy, [dummy], []);
+  }
+
+  // ===================== LEFT SIDEBAR: LIVE FULL BUILD STAT SUMMARY + PARTY =====================
+  _renderMedievalSquadAndStatsSidebarHtml() {
+    const st = this._computePreviewBuildStats();
+    const wpn = st.mainWpn;
+    const ms = wpn.stats || {};
+    const defRed = computeDefenseReductionPct(st.def).toFixed(1);
     const reqXp = getMetaXpRequired(this.meta.metaLevel);
+    const ptBudget = getMetaSkillPointBudget(this.meta.metaLevel);
+    const ptUsed = getAllocatedMetaPoints(this.meta);
     const myColorIdx = this.net.connected ? (this.net.localColorIdx ?? 0) : 0;
 
-    const mainIcons = lo.mainWeapons.length > 0
-      ? lo.mainWeapons.map(id => ico(WEAPON_MAP[id]?.sprite || 'wpn_fist', 'sm')).join('')
-      : ico('wpn_fist', 'sm');
-    const offIcons = lo.offhands.map(id => ico(WEAPON_MAP[id]?.sprite || 'cat_shield', 'sm')).join('');
-    const abIcon = lo.abilityItems[0] ? ico(ABILITY_ITEM_MAP[lo.abilityItems[0]]?.icon || 'cat_ability', 'sm') : '';
+    let primaryAtkStr = '';
+    let rateStr = '';
+    if (wpn.category === 'bow') {
+      const pow = (ms.pow || 6) * (1 + st.bowStr / 100) * st.dmgFinalMult;
+      const lt = Math.max(0.08, (ms.loadTime || 1.2) * st.loadTimeMult * BOW_LT_FACTOR);
+      primaryAtkStr = `${pow.toFixed(1)} 箭傷`;
+      rateStr = `${lt.toFixed(2)}s 滿蓄`;
+    } else if (wpn.category === 'wand' && wpn.subtype !== 'hive') {
+      const md = (ms.magicDmg || 3.5) * (1 + st.wandStr / 100) * st.magicDmgMult * st.dmgFinalMult;
+      const iv = (ms.atkSpd || 0.65) * st.atkSpdMult * WAND_INTERVAL_FACTOR;
+      primaryAtkStr = `${md.toFixed(1)} 魔傷`;
+      rateStr = `${(1 / iv).toFixed(1)} 發/秒`;
+    } else {
+      const md = st.baseMeleeDmg * (1 + st.meleeStr / 100) * st.dmgFinalMult;
+      const iv = (ms.atkSpd || 0.75) * st.atkSpdMult * ATK_INTERVAL_MULT;
+      primaryAtkStr = `${md.toFixed(1)} 近傷`;
+      rateStr = `${(1 / iv).toFixed(1)} 斬/秒`;
+    }
 
-    // 4 Teammate Slots (Connected Peers or AI Previews)
+    const activeEms = ELEMENT_KEYS
+      .filter(ek => Math.abs(st.em[ek] || 0) >= 0.1)
+      .map(ek => `<span class="em-tag" style="color:${ELEMENTS[ek].color}">${ico(ELEMENTS[ek].icon, 'xs')}${ELEMENTS[ek].name} ${st.em[ek].toFixed(1)}</span>`)
+      .join('');
+
+    // 4 Party Slots
     const peers = this.net.connected
       ? (this.net.roster || []).filter(r => r.playerId !== this.net.playerId)
       : [];
-    const aiNames = ['騎士・艾倫 (AI)', '遊俠・凜 (AI)', '導師・梅露 (AI)', '刺客・夜影 (AI)'];
+    const aiNames = ['騎士・艾倫 (傭兵)', '遊俠・凜 (傭兵)', '導師・梅露 (傭兵)', '刺客・夜影 (傭兵)'];
     const aiWpns = ['wpn_iron_sword', 'wpn_great_bow', 'wpn_healing_staff', 'wpn_torrent_dagger'];
 
     const mateCards = [];
@@ -353,21 +403,21 @@ export class DevasUIController {
       if (peer) {
         const col = PLAYER_COLORS[(peer.colorIdx ?? (i + 1)) % 5];
         mateCards.push(`
-          <div class="val-mate-card" style="border-left:2px solid ${col}">
+          <div class="val-mate-card" style="border-left:3px solid ${col}">
             <div class="val-avatar-box" style="width:36px;height:36px;">${ico(`player_${(peer.colorIdx ?? (i + 1)) % 5}_0`, 'sm')}</div>
             <div class="val-mate-info">
               <div class="val-mate-name" style="color:${col}">${peer.isHost ? '👑 ' : ''}${peer.name}</div>
-              <div class="val-mate-sub">CONNECTED · READY</div>
+              <div class="val-mate-sub">已入隊整備中</div>
             </div>
           </div>
         `);
       } else if (!this.net.connected && i < this.aiCompanions) {
         mateCards.push(`
-          <div class="val-mate-card" style="border-left:2px solid var(--val-teal)">
+          <div class="val-mate-card" style="border-left:3px solid var(--rpg-gold)">
             <div class="val-avatar-box" style="width:36px;height:36px;">${ico(`player_${(i + 1) % 5}_0`, 'sm')}</div>
             <div class="val-mate-info">
               <div class="val-mate-name">${aiNames[i]}</div>
-              <div class="val-mate-sub">AI SQUADMATE</div>
+              <div class="val-mate-sub">同行 AI 傭兵</div>
             </div>
             ${ico(aiWpns[i], 'sm')}
           </div>
@@ -375,10 +425,10 @@ export class DevasUIController {
       } else {
         mateCards.push(`
           <div class="val-mate-card empty">
-            <div class="val-avatar-box" style="width:36px;height:36px;">${ico('cat_weapon', 'xs')}</div>
+            <div class="val-avatar-box" style="width:36px;height:36px;">${ico('cat_shield', 'xs')}</div>
             <div class="val-mate-info">
-              <div class="val-mate-name">SLOT ${i + 2} // OPEN</div>
-              <div class="val-mate-sub">CO-OP / AI</div>
+              <div class="val-mate-name">隊伍席位 ${i + 2}</div>
+              <div class="val-mate-sub">等待隊友或傭兵</div>
             </div>
           </div>
         `);
@@ -387,220 +437,304 @@ export class DevasUIController {
 
     return `
       <aside class="val-squad-col">
-        <div class="val-self-card">
-          <div class="val-self-top">
+        <div class="rpg-char-sheet">
+          <div class="rpg-char-head">
             <div class="val-avatar-box">${ico(`player_${myColorIdx % 5}_0`, 'md')}</div>
             <div style="min-width:0;">
-              <div style="font-size:13px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+              <div style="font-size:13.5px;font-weight:800;color:var(--rpg-gold-bright);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
                 ${this.net.connected && this.net.isHost ? '👑 ' : ''}${this.meta.playerName}
               </div>
-              <div class="val-creds-sub">LV.${this.meta.metaLevel} (${Math.floor(this.meta.metaXp)}/${reqXp})</div>
+              <div class="muted">Lv.${this.meta.metaLevel} (${Math.floor(this.meta.metaXp)}/${reqXp})</div>
             </div>
-            <div class="val-creds">
-              <div class="val-creds-num">¤ ${this.meta.gold}</div>
-              <div class="val-creds-sub" style="color:var(--val-teal)">COST ${costUsed}/${MAX_COST}</div>
+            <div class="rpg-gold-box">
+              <div class="rpg-gold-num">${ico('ico_gold', 'xs')} ${this.meta.gold}</div>
+              <div class="muted">持有金幣</div>
             </div>
           </div>
-          <div class="val-self-gear">
-            ${ico('cat_shield', 'xs')} ${offIcons || '<span class="muted">--</span>'}
-            <span style="margin-left:auto;display:inline-flex;gap:4px;align-items:center;">${mainIcons}${abIcon}</span>
+
+          <div style="font-size:11px;font-weight:800;color:var(--rpg-gold);margin-top:7px;display:flex;justify-content:space-between;">
+            <span>⚔️ 流派即時面板 (${wpn.name})</span>
+            <a href="#" id="lnk-jump-stats" style="color:#90cdf4;text-decoration:none;">六維 ${ptUsed}/${ptBudget} ▸</a>
           </div>
+
+          <div class="live-stat-grid">
+            <div class="live-stat-cell"><span>生命 HP</span><b style="color:#fc8181">${st.maxHp}</b></div>
+            <div class="live-stat-cell"><span>防禦 DEF</span><b style="color:#90cdf4">${Math.round(st.def)} (${defRed}%)</b></div>
+            <div class="live-stat-cell"><span>主武威力</span><b style="color:var(--rpg-gold-bright)">${primaryAtkStr}</b></div>
+            <div class="live-stat-cell"><span>攻擊頻率</span><b>${rateStr}</b></div>
+            <div class="live-stat-cell"><span>近/弓/杖STR</span><b>${Math.round(st.meleeStr)}/${Math.round(st.bowStr)}/${Math.round(st.wandStr)}</b></div>
+            <div class="live-stat-cell"><span>移速/吸血</span><b>${Math.round(st.speedPct)}% / ${Math.round(st.lifesteal)}%</b></div>
+            <div class="live-stat-cell"><span>魔力/回魔</span><b style="color:#d6bcfa">${st.baseMana} (${Math.round(st.baseMana * 0.15 * st.manaRegenMult)}/s)</b></div>
+            <div class="live-stat-cell"><span>耐力上限</span><b style="color:#fef08a">${st.maxStamina}</b></div>
+          </div>
+
+          ${activeEms ? `<div class="live-em-row">${activeEms}</div>` : ''}
+
           <div class="val-quick-row">
-            <button data-act-fist="1" title="Unequip main weapons -> Use Fist (3.0 DMG, 0 Cost)">FIST 0C</button>
-            <button id="btn-meta-swap-hands" title="Swap Main Hand & Offhand [V]">⇄ SWAP</button>
-            <button data-save-preset="0" title="Save Preset 1">SAVE P1</button>
-            <button data-load-preset="0" title="Load Preset 1">LOAD P1</button>
-            <button data-save-preset="1" title="Save Preset 2">SAVE P2</button>
-            <button data-load-preset="1" title="Load Preset 2">LOAD P2</button>
+            <button data-save-preset="0">存套裝 1</button>
+            <button data-save-preset="1">存套裝 2</button>
+            <button data-save-preset="2">存套裝 3</button>
+            <button data-load-preset="0">讀套裝 1</button>
+            <button data-load-preset="1">讀套裝 2</button>
+            <button data-load-preset="2">讀套裝 3</button>
           </div>
         </div>
+
         ${mateCards.join('')}
       </aside>
     `;
   }
 
-  _renderValorantAbilitiesDockHtml() {
+  // ===================== TOP HERO FULL BUILD OVERVIEW BANNER (SUPER VISIBLE!) =====================
+  _renderFullBuildOverviewBannerHtml() {
     const lo = this.meta.startingLoadout;
     const costUsed = computeLoadoutCost(lo);
+    const costPct = Math.min(100, (costUsed / MAX_COST) * 100);
+    const ult = ULTIMATE_MAP[this.meta.selectedUltimate] || ULTIMATES[0];
 
-    const mainSlots = [0, 1, 2].map(idx => {
+    const mainCards = [0, 1, 2].map(idx => {
       const wId = lo.mainWeapons[idx];
       if (wId && WEAPON_MAP[wId]) {
         const w = WEAPON_MAP[wId];
+        const rCol = w.nameColor || RARITY[w.rarity].color;
         return `
-          <div class="val-eq-slot" data-val-insp="weapon:${w.id}" title="${w.name} (${w.cost}C)">
+          <div class="ov-slot-card" style="border-color:${rCol}" data-val-insp="weapon:${w.id}" title="${w.name} (${w.cost} Cost)">
             <span class="sk">${idx + 1}</span>
-            ${ico(w.sprite, 'md')}
             <span class="sc">${w.cost}C</span>
-            <button class="srm" data-unequip-main="${idx}">✕</button>
+            ${ico(w.sprite, 'md')}
+            <div class="sname" style="color:${rCol}">${w.name}</div>
+            <button class="srm" data-unequip-main="${idx}" title="卸下">✕</button>
           </div>
         `;
       }
       if (idx === 0 && lo.mainWeapons.length === 0) {
         return `
-          <div class="val-eq-slot" data-val-insp="weapon:fist" title="徒手拳擊 Fist (3.0 DMG · 0 Cost)">
+          <div class="ov-slot-card" data-val-insp="weapon:fist" title="徒手拳擊 (3.0 DMG · 0 Cost)">
             <span class="sk">1</span>
-            ${ico('wpn_fist', 'md')}
             <span class="sc">0C</span>
+            ${ico('wpn_fist', 'md')}
+            <div class="sname" style="color:var(--rpg-gold-bright)">徒手拳擊</div>
           </div>
         `;
       }
-      return `<div class="val-eq-slot empty" title="Empty Main Slot [${idx + 1}]"><span class="sk">${idx + 1}</span></div>`;
+      return `
+        <div class="ov-slot-card empty" title="空主手槽 [${idx + 1}]">
+          <span class="sk">${idx + 1}</span>
+          ${ico('cat_weapon', 'xs')}
+          <div class="sname muted">空主手</div>
+        </div>
+      `;
     }).join('');
 
-    const offSlots = [0, 1].map(idx => {
+    const offCards = [0, 1].map(idx => {
       const oId = lo.offhands[idx];
       if (oId && WEAPON_MAP[oId]) {
         const w = WEAPON_MAP[oId];
+        const rCol = w.nameColor || RARITY[w.rarity].color;
         return `
-          <div class="val-eq-slot" data-val-insp="weapon:${w.id}" title="${w.name} (${w.cost}C)">
+          <div class="ov-slot-card" style="border-color:${rCol}" data-val-insp="weapon:${w.id}" title="${w.name} (${w.cost} Cost)">
             <span class="sk">X${idx + 1}</span>
-            ${ico(w.sprite, 'md')}
             <span class="sc">${w.cost}C</span>
-            <button class="srm" data-unequip-off="${idx}">✕</button>
+            ${ico(w.sprite, 'md')}
+            <div class="sname" style="color:${rCol}">${w.name}</div>
+            <button class="srm" data-unequip-off="${idx}" title="卸下">✕</button>
           </div>
         `;
       }
-      return `<div class="val-eq-slot empty"><span class="sk">X${idx + 1}</span></div>`;
+      return `
+        <div class="ov-slot-card empty" title="空副手槽">
+          <span class="sk">X${idx + 1}</span>
+          ${ico('cat_shield', 'xs')}
+          <div class="sname muted">空副手</div>
+        </div>
+      `;
     }).join('');
 
-    const tacSlots = [0, 1, 2].map(idx => {
+    const tacCards = [0, 1, 2].map(idx => {
       const sId = lo.spells[idx];
       if (sId && SPELL_MAP[sId]) {
         const sp = SPELL_MAP[sId];
         return `
-          <div class="val-eq-slot" data-val-insp="spell:${sp.id}" title="${sp.name} (${sp.cost}C)">
+          <div class="ov-slot-card" style="border-color:${sp.color}" data-val-insp="spell:${sp.id}" title="${sp.name} (${sp.cost} Cost)">
             <span class="sk">${idx + 4}</span>
-            ${ico(sp.icon, 'md')}
             <span class="sc">${sp.cost}C</span>
-            <button class="srm" data-unequip-spell="${sp.id}">✕</button>
+            ${ico(sp.icon, 'md')}
+            <div class="sname" style="color:${sp.color}">${sp.name}</div>
+            <button class="srm" data-unequip-spell="${sp.id}" title="卸下">✕</button>
           </div>
         `;
       }
-      return `<div class="val-eq-slot empty" title="Shared Gadget/Spell Slot [${idx + 4}]"><span class="sk">${idx + 4}</span></div>`;
+      return `
+        <div class="ov-slot-card empty" title="法術 / 局內道具共用槽 [${idx + 4}]">
+          <span class="sk">${idx + 4}</span>
+          ${ico('cat_spell', 'xs')}
+          <div class="sname muted">法術/道具</div>
+        </div>
+      `;
     }).join('');
 
     const abId = lo.abilityItems[0];
     const ab = abId ? ABILITY_ITEM_MAP[abId] : null;
-    const abSlot = ab
+    const abCard = ab
       ? `
-        <div class="val-eq-slot" data-val-insp="ab:${ab.id}" title="${ab.name} (${ab.cost}C)">
-          <span class="sk">AB</span>
-          ${ico(ab.icon, 'md')}
+        <div class="ov-slot-card" style="border-color:${ab.color}" data-val-insp="ab:${ab.id}" title="${ab.name} (${ab.cost} Cost)">
+          <span class="sk">能</span>
           <span class="sc">${ab.cost}C</span>
-          <button class="srm" data-unequip-ab="${ab.id}">✕</button>
+          ${ico(ab.icon, 'md')}
+          <div class="sname" style="color:${ab.color}">${ab.name}</div>
+          <button class="srm" data-unequip-ab="${ab.id}" title="卸下">✕</button>
         </div>
       `
-      : `<div class="val-eq-slot empty" title="1 Ability Item Slot"><span class="sk">AB</span></div>`;
+      : `
+        <div class="ov-slot-card empty" title="唯一能力物品槽 (上限 1 件)">
+          <span class="sk">能</span>
+          ${ico('cat_ability', 'xs')}
+          <div class="sname muted">無能力物</div>
+        </div>
+      `;
+
+    const ultCard = `
+      <div class="ov-slot-card" style="border-color:${ult.color}" id="ov-jump-ult" title="點擊更換終極大絕 [Q]：${ult.name}">
+        <span class="sk">Q</span>
+        <span class="sc">${ult.chargeCost}⚡</span>
+        ${ico(ult.icon, 'md')}
+        <div class="sname" style="color:${ult.color}">${ult.name.split(' ')[0]}</div>
+      </div>
+    `;
 
     const perksHtml = lo.perks.map(pId => {
       const pk = PERK_MAP[pId];
       if (!pk) return '';
       return `
-        <div class="val-eq-slot" style="width:40px;height:40px;" data-val-insp="perk:${pk.id}" title="${pk.name}: ${pk.desc}">
-          ${ico(pk.icon, 'sm')}
-          <span class="sc">${pk.cost}C</span>
-          <button class="srm" data-unequip-perk="${pk.id}">✕</button>
-        </div>
+        <span class="ov-perk-pill" style="border-color:${pk.color}99" data-val-insp="perk:${pk.id}" title="${pk.desc}">
+          ${ico(pk.icon, 'xs')}
+          <span style="color:${pk.color}">${pk.name}</span>
+          <small style="color:var(--rpg-gold-bright)">${pk.cost}C</small>
+          <button class="p-rm" data-unequip-perk="${pk.id}" title="卸下">✕</button>
+        </span>
       `;
     }).join('');
 
     return `
-      <div class="val-abilities-dock">
-        <div class="val-dock-hdr">
-          <span>ABILITIES &amp; ACTIVE LOADOUT</span>
-          <span style="color:var(--val-teal)">LOADOUT COST: ${costUsed} / ${MAX_COST}</span>
-        </div>
-        <div class="val-dock-grid">
-          <div class="val-ability-box">
-            <div class="val-ability-box-lbl">MAIN HAND [1 · 2 · 3]</div>
-            <div class="val-slot-strip">${mainSlots}</div>
+      <section class="build-overview-banner">
+        <div class="build-ov-header">
+          <div class="build-ov-title">
+            ${ico('cat_weapon', 'sm')}
+            <span>當前出戰流派總覽</span>
           </div>
-          <button class="val-swap-mid" data-quick-swap-hands="1" title="Quick Swap Main Hand & Offhand [V]">⇄<small>SWAP</small></button>
-          <div class="val-ability-box">
-            <div class="val-ability-box-lbl">OFFHAND [X1 · X2]</div>
-            <div class="val-slot-strip">${offSlots}</div>
-          </div>
-          <div class="val-ability-box">
-            <div class="val-ability-box-lbl">GADGET / SPELL [4 · 5 · 6]</div>
-            <div class="val-slot-strip">${tacSlots}</div>
-          </div>
-          <div class="val-ability-box">
-            <div class="val-ability-box-lbl">ABILITY [1]</div>
-            <div class="val-slot-strip">${abSlot}</div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            ${lo.mainWeapons.length > 0 ? `<button class="rpg-btn" data-act-fist="1" style="padding:3px 9px;font-size:11px;">${ico('wpn_fist', 'xs')} 改用徒手 (0C)</button>` : ''}
+            <div class="cost-gauge-wrap">
+              ${ico('ico_cost', 'xs')}
+              <b style="font-size:12.5px;color:var(--rpg-gold-bright)">負重 Cost: ${costUsed} / ${MAX_COST}</b>
+              <div class="cost-gauge-bar"><div class="cost-gauge-fill" style="width:${costPct}%"></div></div>
+            </div>
           </div>
         </div>
-        <div class="val-perk-bar">
-          <span style="font-size:10px;font-weight:900;letter-spacing:1px;color:var(--val-teal);">ACTIVE PERKS:</span>
-          ${perksHtml || '<span class="muted">NONE EQUIPPED (BUY OR EQUIP IN BUY SHOP TAB)</span>'}
+
+        <div class="build-ov-deck">
+          <div class="ov-group">
+            <div class="ov-group-lbl"><span>主手武器 (${lo.mainWeapons.length}/3)</span></div>
+            <div class="ov-slots-row">${mainCards}</div>
+          </div>
+
+          <button class="ov-swap-btn" data-quick-swap-hands="1" title="快速互換主手與副手 [V]">⇄<small>互換</small></button>
+
+          <div class="ov-group">
+            <div class="ov-group-lbl"><span>副手 (${lo.offhands.length}/2)</span></div>
+            <div class="ov-slots-row">${offCards}</div>
+          </div>
+
+          <div class="ov-group">
+            <div class="ov-group-lbl"><span>戰術法術 / 道具 (${lo.spells.length}/3)</span></div>
+            <div class="ov-slots-row">${tacCards}</div>
+          </div>
+
+          <div class="ov-group">
+            <div class="ov-group-lbl"><span>唯一能力</span></div>
+            <div class="ov-slots-row">${abCard}</div>
+          </div>
+
+          <div class="ov-group">
+            <div class="ov-group-lbl"><span>大絕 [Q]</span></div>
+            <div class="ov-slots-row">${ultCard}</div>
+          </div>
         </div>
-      </div>
+
+        <div class="ov-perks-row">
+          <span style="font-size:11.5px;font-weight:800;color:var(--rpg-gold);display:inline-flex;align-items:center;gap:4px;">
+            ${ico('cat_perk', 'xs')} 已掛載天賦 (${lo.perks.length}):
+          </span>
+          ${perksHtml || '<span class="muted">尚未掛載天賦（可至上方「王國金幣商會」購買並直接點擊裝備）</span>'}
+        </div>
+      </section>
     `;
   }
 
   _formatWeaponSpecRows(w) {
     const s = w.stats || {};
     const rows = [];
-    rows.push(['CATEGORY', `${w.category.toUpperCase()} // ${w.subtype.toUpperCase()}`]);
-    rows.push(['LOADOUT COST', `${w.cost} / ${MAX_COST}`]);
+    const catMap = { melee: '近戰兵刃', bow: '遠程弓弩', wand: '魔導法器', shield: '防具盾牌' };
+    rows.push(['武器類型', `${catMap[w.category] || w.category} · ${w.subtype}`]);
+    rows.push(['裝備負重', `${w.cost} Cost`]);
     if (w.category === 'bow') {
       const lt = Math.max(0.08, (s.loadTime || 1.2) * BOW_LT_FACTOR);
-      rows.push(['DRAW TIME (LT)', `${lt.toFixed(2)}s (3X FAST)`]);
-      rows.push(['ARROW POWER', `${s.pow} POW`]);
+      rows.push(['滿蓄拉弓 (LT)', `${lt.toFixed(2)} 秒`]);
+      rows.push(['基礎箭矢威力', `${s.pow} POW`]);
     } else if (w.category === 'wand') {
       const interval = (s.atkSpd || 0.65) * WAND_INTERVAL_FACTOR;
-      rows.push(['FIRE RATE', `${(1 / interval).toFixed(2)} / sec (1.5X)`]);
-      if (s.magicDmg) rows.push(['MAGIC DAMAGE', `${+(s.magicDmg * MAGIC_DMG_MULT).toFixed(1)} MDMG (2X)`]);
-      if (s.dmg) rows.push(['MELEE DAMAGE', `${+(s.dmg * MELEE_DMG_MULT).toFixed(1)} DMG (3X)`]);
-      if (s.manaCost) rows.push(['MANA COST', `${s.manaCost}`]);
+      rows.push(['施法頻率', `${(1 / interval).toFixed(2)} 次/秒`]);
+      if (s.magicDmg) rows.push(['魔法傷害', `${+(s.magicDmg * MAGIC_DMG_MULT).toFixed(1)} MDMG`]);
+      if (s.dmg) rows.push(['揮擊傷害', `${+(s.dmg * MELEE_DMG_MULT).toFixed(1)} DMG`]);
+      if (s.manaCost) rows.push(['魔力消耗', `${s.manaCost} Mana`]);
     } else {
       const interval = (s.atkSpd || 0.75) * ATK_INTERVAL_MULT;
-      rows.push(['FIRE RATE', `${(1 / interval).toFixed(2)} swings / sec`]);
-      if (s.dmg) rows.push(['MELEE DAMAGE', `${+(s.dmg * MELEE_DMG_MULT).toFixed(1)} DMG (3X)`]);
+      rows.push(['揮砍頻率', `${(1 / interval).toFixed(2)} 次/秒`]);
+      if (s.dmg) rows.push(['基礎近戰傷害', `${+(s.dmg * MELEE_DMG_MULT).toFixed(1)} DMG`]);
     }
-    if (s.hp) rows.push(['BONUS HP', `${s.hp > 0 ? '+' : ''}${s.hp}`]);
-    if (s.def) rows.push(['ARMOR DEF', `+${s.def}`]);
-    if (s.spd) rows.push(['MOVE SPEED', `${s.spd > 0 ? '+' : ''}${s.spd}%`]);
-    if (s.baseMana) rows.push(['BASE MANA', `+${s.baseMana}`]);
-    if (s.lifesteal) rows.push(['LIFESTEAL', `${s.lifesteal}%`]);
+    if (s.hp) rows.push(['生命加成', `${s.hp > 0 ? '+' : ''}${s.hp} HP`]);
+    if (s.def) rows.push(['防禦加成', `+${s.def} DEF`]);
+    if (s.spd) rows.push(['移動速度', `${s.spd > 0 ? '+' : ''}${s.spd}%`]);
+    if (s.baseMana) rows.push(['基礎魔力', `+${s.baseMana}`]);
+    if (s.lifesteal) rows.push(['生命偷取', `${s.lifesteal}%`]);
     for (const ek of ['fire', 'water', 'wind', 'earth', 'light', 'dark']) {
-      if (s[`em_${ek}`]) rows.push([`${ek.toUpperCase()} EM`, `${s[`em_${ek}`]}`]);
+      if (s[`em_${ek}`]) rows.push([`${ELEMENTS[ek].name}元素精通`, `${s[`em_${ek}`]} EM`]);
     }
     return rows;
   }
 
-  // ===================== 1. VALORANT ARMORY TAB (6 CATEGORIZED COLUMNS) =====================
+  // ===================== 1. ARMORY TAB (TOP FULL BUILD OVERVIEW + 6 MEDIEVAL COLUMNS) =====================
   _renderMetaArmoryTab(container) {
     const lo = this.meta.startingLoadout;
 
     const columns = [
       {
-        title: 'SIDEARMS & DAGGERS',
+        title: '短兵與匕首',
         items: [
           FIST_WEAPON,
           ...WEAPONS.filter(w => w.subtype === 'dagger' || ['baseball_bat', 'iron_sword', 'diamond_sword', 'mace'].includes(w.id))
         ]
       },
       {
-        title: 'SWORDS & HEAVY',
+        title: '長劍與重型巨劍',
         items: WEAPONS.filter(w =>
           w.subtype === 'longsword' || w.subtype === 'greatsword' || ['pegasus', 'kazeyaiba', 'soul_scythe'].includes(w.id)
         )
       },
       {
-        title: 'ODACHIS',
+        title: '東國大太刀',
         items: WEAPONS.filter(w => w.subtype === 'odachi')
       },
       {
-        title: 'BOWS & SNIPERS',
+        title: '獵弓與勁弩',
         items: WEAPONS.filter(w => w.category === 'bow')
       },
       {
-        title: 'WANDS & STAVES',
+        title: '元素魔杖與法器',
         items: WEAPONS.filter(w => w.category === 'wand')
       },
       {
-        title: 'ARMOR // SHIELDS',
+        title: '聖盾與重裝防具',
         items: WEAPONS.filter(w => w.category === 'shield')
       }
     ];
@@ -616,15 +750,15 @@ export class DevasUIController {
 
       let statusHtml = '';
       if (equipped) {
-        statusHtml = `<span class="val-status eq">EQUIPPED · ${w.cost}C</span>`;
+        statusHtml = `<span class="val-status eq">✦ 已裝備 · ${w.cost}C</span>`;
       } else if (unlocked) {
-        statusHtml = `<span class="val-status own">OWNED · ${w.cost}C</span>`;
+        statusHtml = `<span class="val-status own">已解鎖 · ${w.cost}C</span>`;
       } else if (w.rarity === 'legendary' || w.rarity === 'mythic') {
         const cap = w.rarity === 'mythic' ? RESONANCE_CAP.mythic : RESONANCE_CAP.legendary;
         const cur = this.meta.resonance[w.id] || 0;
-        statusHtml = `<span class="val-status lock">✦ ${cur}/${cap} · ${w.cost}C</span>`;
+        statusHtml = `<span class="val-status lock">共鳴 ${cur}/${cap} · ${w.cost}C</span>`;
       } else {
-        statusHtml = `<span class="val-status lock">⚒ FORGE · ${w.cost}C</span>`;
+        statusHtml = `<span class="val-status lock">待鍛造 · ${w.cost}C</span>`;
       }
 
       return `
@@ -642,9 +776,11 @@ export class DevasUIController {
 
     container.innerHTML = `
       <div class="val-buy-screen">
-        ${this._renderValorantSquadSidebarHtml()}
+        ${this._renderMedievalSquadAndStatsSidebarHtml()}
 
         <div class="val-center-col">
+          ${this._renderFullBuildOverviewBannerHtml()}
+
           <div class="val-columns-board" data-scroll-id="armory-board">
             ${columns.map(col => `
               <div class="val-cat-col">
@@ -655,8 +791,6 @@ export class DevasUIController {
               </div>
             `).join('')}
           </div>
-
-          ${this._renderValorantAbilitiesDockHtml()}
         </div>
 
         <aside class="val-spec-col" id="val-spec-pane" data-scroll-id="armory-spec">
@@ -665,7 +799,7 @@ export class DevasUIController {
       </div>
     `;
 
-    this._bindValorantHubEvents(container, 'armory');
+    this._bindHubBoardEvents(container, 'armory');
   }
 
   _renderArmorySpecHtml() {
@@ -679,16 +813,17 @@ export class DevasUIController {
       const eq = (kind === 'spell' && lo.spells.includes(id)) ||
                  (kind === 'ab' && lo.abilityItems.includes(id)) ||
                  (kind === 'perk' && lo.perks.includes(id));
+      const kindLbl = kind === 'spell' ? '秘傳法術 [槽 4·5·6]' : kind === 'ab' ? '唯一能力物品 [上限 1]' : '角色天賦 Perk';
       return `
         <div class="val-spec-showcase">${ico(it.icon, 'xl')}</div>
         <h3 class="val-spec-name" style="color:${it.color}">${it.name}</h3>
-        <div class="val-spec-sub">${kind.toUpperCase()} // ${it.cost} COST</div>
+        <div class="val-spec-sub">${kindLbl} · 負重 ${it.cost} Cost</div>
         <div class="val-spec-rule"></div>
-        <div style="font-size:12.5px;line-height:1.5;">${it.desc}</div>
+        <div style="font-size:12.5px;line-height:1.55;">${it.desc}</div>
         <div class="val-spec-actions">
           ${eq
-            ? `<button class="val-btn danger" data-rm-extra="${kind}:${it.id}">UNEQUIP 卸下</button>`
-            : `<button class="val-btn teal" data-eq-extra="${kind}:${it.id}">EQUIP 裝備</button>`}
+            ? `<button class="rpg-btn crimson" data-rm-extra="${kind}:${it.id}">卸下此裝備</button>`
+            : `<button class="rpg-btn gold" data-eq-extra="${kind}:${it.id}">掛載至流派</button>`}
         </div>
       `;
     }
@@ -705,74 +840,62 @@ export class DevasUIController {
     let actHtml = '';
     if (isFist) {
       actHtml = lo.mainWeapons.length === 0
-        ? `<button class="val-btn teal" disabled>EQUIPPED (FIST ACTIVE)</button>`
-        : `<button class="val-btn teal" data-act-fist="1">SWITCH TO FIST (0 COST)</button>`;
+        ? `<button class="rpg-btn gold" disabled>✦ 當前已啟用徒手拳擊</button>`
+        : `<button class="rpg-btn gold" data-act-fist="1">卸下主武 · 改用徒手拳擊 (0 Cost)</button>`;
     } else if (unlocked) {
       const btns = [];
       if (inMain) {
-        btns.push(`<button class="val-btn danger" data-unequip-main="${lo.mainWeapons.indexOf(w.id)}">UNEQUIP MAIN 卸下主手</button>`);
+        btns.push(`<button class="rpg-btn crimson" data-unequip-main="${lo.mainWeapons.indexOf(w.id)}">卸下主手武器</button>`);
       } else {
-        btns.push(`<button class="val-btn teal" data-eq-main="${w.id}">EQUIP MAIN 裝入主手</button>`);
+        btns.push(`<button class="rpg-btn gold" data-eq-main="${w.id}">裝備至主手</button>`);
       }
       if (w.offhandCapable) {
         if (inOff) {
-          btns.push(`<button class="val-btn danger" data-unequip-off="${lo.offhands.indexOf(w.id)}">UNEQUIP OFFHAND 卸下副手</button>`);
+          btns.push(`<button class="rpg-btn crimson" data-unequip-off="${lo.offhands.indexOf(w.id)}">卸下副手武裝</button>`);
         } else {
-          btns.push(`<button class="val-btn" data-eq-off="${w.id}">EQUIP OFFHAND 裝入副手</button>`);
+          btns.push(`<button class="rpg-btn" data-eq-off="${w.id}">裝備至副手</button>`);
         }
       }
       actHtml = btns.join('');
     } else if (w.rarity === 'legendary' || w.rarity === 'mythic') {
       const cap = w.rarity === 'mythic' ? 100 : 20;
       const cur = this.meta.resonance[w.id] || 0;
-      actHtml = `<div class="muted" style="border:1px solid var(--val-line);padding:8px;text-align:center;">BOSS DROP ONLY · RESONANCE ${cur}/${cap}</div>`;
+      actHtml = `<div class="muted" style="border:1px solid var(--rpg-border);border-radius:4px;padding:8px;text-align:center;">僅限局內討伐首領掉落（共鳴進度 ${cur}/${cap}）</div>`;
     } else {
-      actHtml = `<div class="muted" style="border:1px solid var(--val-line);padding:8px;text-align:center;">CRAFT IN-RUN [C] TO UNLOCK PERMANENTLY</div>`;
+      actHtml = `<div class="muted" style="border:1px solid var(--rpg-border);border-radius:4px;padding:8px;text-align:center;">於局內按 [C] 鍛造合成後即可永久帶出解鎖</div>`;
     }
 
     return `
       <div class="val-spec-showcase">${ico(w.sprite, 'xl')}</div>
       <h3 class="val-spec-name" style="color:${rCol}">${w.name}</h3>
-      <div class="val-spec-sub">${w.en} // ${RARITY[w.rarity].name}</div>
+      <div class="val-spec-sub">${w.en} · ${RARITY[w.rarity].name}</div>
       <div class="val-spec-rule"></div>
       <div class="val-spec-table">
         ${rows.map(([k, v]) => `<div class="val-spec-row"><span>${k}</span><b>${v}</b></div>`).join('')}
       </div>
       <div class="val-spec-actions">${actHtml}</div>
       <div class="val-spec-abilities">
-        ${abilities.map(a => `<div class="val-spec-ab"><span class="ab-trig">[${a.trigger}] ${a.name}</span><div>${a.desc}</div></div>`).join('')}
+        ${abilities.map(a => `<div class="val-spec-ab"><span class="ab-trig">【${a.trigger}】${a.name}</span><div>${a.desc}</div></div>`).join('')}
       </div>
-      ${w.lore ? `<div class="val-spec-lore">"${w.lore}"</div>` : ''}
+      ${w.lore ? `<div class="val-spec-lore">「${w.lore}」</div>` : ''}
     `;
   }
 
-  // ===================== 2. VALORANT BUY SHOP TAB (5 CATEGORIZED COLUMNS ALL AT ONCE!) =====================
+  // ===================== 2. KINGDOM GOLD SHOP TAB (TOP BUILD OVERVIEW + 5 COLUMNS) =====================
   _renderMetaShopTab(container) {
     const lo = this.meta.startingLoadout;
 
     const shopColumns = [
+      { title: '攻擊與職階天賦', sub: 'perk', items: PERKS.slice(0, 24) },
+      { title: '守護與光環天賦', sub: 'perk', items: PERKS.slice(24) },
+      { title: '秘傳法術卷軸 [4·5·6]', sub: 'spell', items: SPELLS },
       {
-        title: 'OFFENSE & CLASS PERKS',
-        sub: 'perk',
-        items: PERKS.slice(0, 24)
-      },
-      {
-        title: 'DEFENSE & AURA PERKS',
-        sub: 'perk',
-        items: PERKS.slice(24)
-      },
-      {
-        title: 'TACTICAL SPELLS [4·5·6]',
-        sub: 'spell',
-        items: SPELLS
-      },
-      {
-        title: 'POWDERS & GEMS [1 AB]',
+        title: '元素魔粉與寶石 [唯一能力]',
         sub: 'ab',
         items: ABILITY_ITEMS.filter(a => a.id.startsWith('powder_') || a.id === 'super_powder' || ['ruby', 'sapphire', 'topaz', 'aquamarine', 'simple_prism', 'elemental_prism'].includes(a.id))
       },
       {
-        title: 'ARROWS & TOOLS [1 AB]',
+        title: '特製箭矢與奇物 [唯一能力]',
         sub: 'ab',
         items: ABILITY_ITEMS.filter(a => !(a.id.startsWith('powder_') || a.id === 'super_powder' || ['ruby', 'sapphire', 'topaz', 'aquamarine', 'simple_prism', 'elemental_prism'].includes(a.id)))
       }
@@ -793,14 +916,14 @@ export class DevasUIController {
       const eq = isEquipped(sub, item.id);
       const activeSel = this.inspectedShop?.id === item.id;
       let statusHtml = '';
-      if (eq) statusHtml = `<span class="val-status eq">EQUIPPED · ${item.cost}C</span>`;
-      else if (owned) statusHtml = `<span class="val-status own">OWNED · ${item.cost}C</span>`;
-      else statusHtml = `<span class="val-status price">¤ ${item.goldPrice} · ${item.cost}C</span>`;
+      if (eq) statusHtml = `<span class="val-status eq">✦ 已裝備 · ${item.cost}C</span>`;
+      else if (owned) statusHtml = `<span class="val-status own">已擁有 · ${item.cost}C</span>`;
+      else statusHtml = `<span class="val-status price">${item.goldPrice} 金幣 · ${item.cost}C</span>`;
 
       return `
         <div class="val-tile ${eq ? 'equipped' : owned ? 'owned' : ''} ${activeSel ? 'active-sel' : ''}"
              data-shop-insp="${sub}:${item.id}" data-shop-dbl="${sub}:${item.id}">
-          <span class="val-tile-rarity" style="background:${item.color || '#17e8b5'}"></span>
+          <span class="val-tile-rarity" style="background:${item.color || '#e2b857'}"></span>
           <div class="val-tile-art">${ico(item.icon, 'lg')}</div>
           <div class="val-tile-foot">
             ${statusHtml}
@@ -812,9 +935,11 @@ export class DevasUIController {
 
     container.innerHTML = `
       <div class="val-buy-screen">
-        ${this._renderValorantSquadSidebarHtml()}
+        ${this._renderMedievalSquadAndStatsSidebarHtml()}
 
         <div class="val-center-col">
+          ${this._renderFullBuildOverviewBannerHtml()}
+
           <div class="val-columns-board" data-scroll-id="shop-board">
             ${shopColumns.map(col => `
               <div class="val-cat-col">
@@ -825,8 +950,6 @@ export class DevasUIController {
               </div>
             `).join('')}
           </div>
-
-          ${this._renderValorantAbilitiesDockHtml()}
         </div>
 
         <aside class="val-spec-col" id="val-spec-pane" data-scroll-id="shop-spec">
@@ -835,7 +958,7 @@ export class DevasUIController {
       </div>
     `;
 
-    this._bindValorantHubEvents(container, 'shop');
+    this._bindHubBoardEvents(container, 'shop');
   }
 
   _renderShopSpecHtml() {
@@ -849,41 +972,46 @@ export class DevasUIController {
     const eq = sub === 'perk' ? lo.perks.includes(item.id)
       : sub === 'spell' ? lo.spells.includes(item.id) : lo.abilityItems.includes(item.id);
 
+    const typeLbl = sub === 'perk' ? '角色天賦 (無數量上限)' : sub === 'spell' ? '秘傳法術 (戰術槽 4·5·6)' : '唯一能力物品 (上限 1 件)';
     const rows = [
-      ['TYPE', sub === 'perk' ? 'PASSIVE PERK' : sub === 'spell' ? 'TACTICAL SPELL [4·5·6]' : 'UNIQUE ABILITY ITEM [MAX 1]'],
-      ['LOADOUT COST', `${item.cost} / ${MAX_COST}`],
-      ['UNLOCK PRICE', owned ? 'OWNED' : `¤ ${item.goldPrice}`]
+      ['裝備分類', typeLbl],
+      ['佔用負重', `${item.cost} Cost`],
+      ['商會售價', owned ? '已永久購入' : `${item.goldPrice} 金幣`]
     ];
-    if (item.cd) rows.push(['COOLDOWN', `${item.cd}s`]);
-    if (item.manaCost) rows.push(['MANA COST', `${item.manaCost}`]);
-    if (item.staminaCost) rows.push(['STAMINA COST', `${item.staminaCost}`]);
+    if (item.cd) rows.push(['冷卻時間', `${item.cd} 秒`]);
+    if (item.manaCost) rows.push(['魔力消耗', `${item.manaCost} Mana`]);
+    if (item.staminaCost) rows.push(['耐力消耗', `${item.staminaCost} Stamina`]);
 
     return `
       <div class="val-spec-showcase">${ico(item.icon, 'xl')}</div>
-      <h3 class="val-spec-name" style="color:${item.color || '#ece8e1'}">${item.name}</h3>
-      <div class="val-spec-sub">${sub.toUpperCase()} // ${owned ? 'UNLOCKED' : `¤ ${item.goldPrice}`}</div>
+      <h3 class="val-spec-name" style="color:${item.color || 'var(--rpg-gold-bright)'}">${item.name}</h3>
+      <div class="val-spec-sub">${owned ? '已收錄於藏品庫' : `售價 ${item.goldPrice} 金幣`}</div>
       <div class="val-spec-rule"></div>
       <div class="val-spec-table">
         ${rows.map(([k, v]) => `<div class="val-spec-row"><span>${k}</span><b>${v}</b></div>`).join('')}
       </div>
       <div class="val-spec-abilities">
-        <div class="val-spec-ab"><span class="ab-trig">EFFECT</span><div>${item.desc}</div></div>
+        <div class="val-spec-ab"><span class="ab-trig">【裝備效果】</span><div>${item.desc}</div></div>
       </div>
       <div class="val-spec-actions">
         ${!owned
-          ? `<button class="val-btn teal" data-buy-item="${sub}:${item.id}">BUY &amp; EQUIP // ¤ ${item.goldPrice}</button>`
+          ? `<button class="rpg-btn gold" data-buy-item="${sub}:${item.id}">${ico('ico_gold', 'xs')} ${item.goldPrice} 金幣購買並掛載</button>`
           : (eq
-              ? `<button class="val-btn danger" data-rm-extra="${sub}:${item.id}">UNEQUIP 卸下</button>`
-              : `<button class="val-btn teal" data-eq-extra="${sub}:${item.id}">${sub === 'ab' && lo.abilityItems.length > 0 ? 'SWAP ABILITY 替換能力槽' : 'EQUIP 裝備上陣'}</button>`)
+              ? `<button class="rpg-btn crimson" data-rm-extra="${sub}:${item.id}">卸下此裝備</button>`
+              : `<button class="rpg-btn gold" data-eq-extra="${sub}:${item.id}">${sub === 'ab' && lo.abilityItems.length > 0 ? '替換唯一能力槽' : '裝備至當前流派'}</button>`)
         }
       </div>
     `;
   }
 
-  _bindValorantHubEvents(container, mode) {
+  _bindHubBoardEvents(container, mode) {
     const lo = this.meta.startingLoadout;
 
-    // Inspect weapon/ability dock items without jumping scroll!
+    const jumpStats = container.querySelector('#lnk-jump-stats');
+    if (jumpStats) jumpStats.onclick = (e) => { e.preventDefault(); this._switchMetaTab('stats_ult'); };
+    const jumpUlt = container.querySelector('#ov-jump-ult');
+    if (jumpUlt) jumpUlt.onclick = () => this._switchMetaTab('stats_ult');
+
     container.querySelectorAll('[data-val-insp]').forEach(el => {
       el.addEventListener('click', (e) => {
         if (e.target.closest('button')) return;
@@ -906,7 +1034,6 @@ export class DevasUIController {
       });
     });
 
-    // Double-click Armory weapon tile -> Instant Equip / Unequip
     container.querySelectorAll('[data-val-dbl]').forEach(el => {
       el.addEventListener('dblclick', () => {
         const [kind, id] = el.dataset.valDbl.split(':');
@@ -928,7 +1055,6 @@ export class DevasUIController {
       });
     });
 
-    // Inspect & Double-click Buy Shop tile -> Buy OR Equip/Unequip!
     container.querySelectorAll('[data-shop-insp]').forEach(el => {
       el.addEventListener('click', () => {
         const [sub, id] = el.dataset.shopInsp.split(':');
@@ -953,18 +1079,16 @@ export class DevasUIController {
       });
     });
 
-    const swapBtn = container.querySelector('#btn-meta-swap-hands');
-    if (swapBtn) swapBtn.onclick = () => this._quickSwapMetaHands();
     container.querySelectorAll('[data-quick-swap-hands]').forEach(b => b.onclick = () => this._quickSwapMetaHands());
 
     container.querySelectorAll('[data-save-preset]').forEach(b => b.onclick = () => {
       const idx = Number(b.dataset.savePreset);
       this.meta.presets[idx] = JSON.parse(JSON.stringify(lo));
-      saveMetaSave(this.meta); this.showToast(`SAVED PRESET P${idx + 1}`); this.renderMetaHub();
+      saveMetaSave(this.meta); this.showToast(`已儲存流派套裝 ${idx + 1}`); this.renderMetaHub();
     });
     container.querySelectorAll('[data-load-preset]').forEach(b => b.onclick = () => {
       const idx = Number(b.dataset.loadPreset);
-      if (!this.meta.presets[idx]) return this.showToast(`PRESET P${idx + 1} IS EMPTY`);
+      if (!this.meta.presets[idx]) return this.showToast(`套裝 ${idx + 1} 尚無紀錄`);
       this.meta.startingLoadout = JSON.parse(JSON.stringify(this.meta.presets[idx]));
       validateStartingLoadout(this.meta);
       saveMetaSave(this.meta); this.renderMetaHub();
@@ -1054,7 +1178,7 @@ export class DevasUIController {
     const w = WEAPON_MAP[wId];
     if (!w) return;
     if (lo.mainWeapons.length >= MAX_MAIN_WEAPONS) return this.showToast('主手槽已滿 (3/3)！');
-    if (!canFitInCost(lo, w.cost)) return this.showToast(`超出 Max Cost ${MAX_COST}！`);
+    if (!canFitInCost(lo, w.cost)) return this.showToast(`超出負重上限 ${MAX_COST} Cost！`);
     lo.mainWeapons.push(w.id);
     saveMetaSave(this.meta); this.renderMetaHub();
   }
@@ -1064,7 +1188,7 @@ export class DevasUIController {
     const w = WEAPON_MAP[wId];
     if (!w || !w.offhandCapable) return;
     if (lo.offhands.length >= MAX_OFFHANDS) return this.showToast('副手槽已滿 (2/2)！');
-    if (!canFitInCost(lo, w.cost)) return this.showToast(`超出 Max Cost ${MAX_COST}！`);
+    if (!canFitInCost(lo, w.cost)) return this.showToast(`超出負重上限 ${MAX_COST} Cost！`);
     lo.offhands.push(w.id);
     saveMetaSave(this.meta); this.renderMetaHub();
   }
@@ -1082,7 +1206,7 @@ export class DevasUIController {
       } else {
         const prevCost = lo.abilityItems[0] ? (ABILITY_ITEM_MAP[lo.abilityItems[0]]?.cost || 0) : 0;
         if (computeLoadoutCost(lo) - prevCost + item.cost > MAX_COST) {
-          return this.showToast(`超出 Max Cost ${MAX_COST}！`);
+          return this.showToast(`超出負重上限 ${MAX_COST} Cost！`);
         }
         lo.abilityItems = [id];
       }
@@ -1091,8 +1215,8 @@ export class DevasUIController {
       if (has && forceEquip !== true) {
         lo.spells = lo.spells.filter(x => x !== id);
       } else if (!has) {
-        if (lo.spells.length >= MAX_TACTICAL_SLOTS) return this.showToast('道具/法術共用槽最多 3 格！');
-        if (!canFitInCost(lo, item.cost)) return this.showToast(`超出 Max Cost ${MAX_COST}！`);
+        if (lo.spells.length >= MAX_TACTICAL_SLOTS) return this.showToast('戰術法術/道具槽最多 3 格！');
+        if (!canFitInCost(lo, item.cost)) return this.showToast(`超出負重上限 ${MAX_COST} Cost！`);
         lo.spells.push(id);
       }
     } else {
@@ -1100,7 +1224,7 @@ export class DevasUIController {
       if (has && forceEquip !== true) {
         lo.perks = lo.perks.filter(x => x !== id);
       } else if (!has) {
-        if (!canFitInCost(lo, item.cost)) return this.showToast(`超出 Max Cost ${MAX_COST}！`);
+        if (!canFitInCost(lo, item.cost)) return this.showToast(`超出負重上限 ${MAX_COST} Cost！`);
         lo.perks.push(id);
       }
     }
@@ -1115,7 +1239,7 @@ export class DevasUIController {
     if (unlockedList.includes(id)) return;
     const item = catalog.find(x => x.id === id);
     if (!item) return;
-    if (this.meta.gold < item.goldPrice) return this.showToast('金幣不足 (INSUFFICIENT CREDITS)！');
+    if (this.meta.gold < item.goldPrice) return this.showToast('金幣不足！進局討伐魔物與首領可快速獲取金幣！');
     this.meta.gold -= item.goldPrice;
     unlockedList.push(item.id);
 
@@ -1126,29 +1250,28 @@ export class DevasUIController {
       lo.spells.push(item.id);
     } else if (sub === 'ab') {
       const prevCost = lo.abilityItems[0] ? (ABILITY_ITEM_MAP[lo.abilityItems[0]]?.cost || 0) : 0;
-      if (lo.abilityItems.length === 0 && canFitInCost(lo, item.cost)) {
-        lo.abilityItems = [item.id];
-      } else if (computeLoadoutCost(lo) - prevCost + item.cost <= MAX_COST) {
+      if (computeLoadoutCost(lo) - prevCost + item.cost <= MAX_COST) {
         lo.abilityItems = [item.id];
       }
     }
     saveMetaSave(this.meta);
-    this.showToast(`PURCHASED: ${item.name}`);
+    this.showToast(`已購入「${item.name}」！`);
     this.renderMetaHub();
   }
 
-  // ===================== 3. AGENT STATS & 15 ULTIMATES TAB =====================
+  // ===================== 3. SIX-STATS & 15 ULTIMATES TAB =====================
   _renderMetaStatsAndUltTab(container) {
     const budget = getMetaSkillPointBudget(this.meta.metaLevel);
     const used = getAllocatedMetaPoints(this.meta);
     const selUlt = ULTIMATE_MAP[this.meta.selectedUltimate] || ULTIMATES[0];
 
     container.innerHTML = `
+      ${this._renderFullBuildOverviewBannerHtml()}
       <div class="split-2">
         <div class="panel-card">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-            <h3 style="margin:0;letter-spacing:1px;">// AGENT ATTRIBUTES 六維配點</h3>
-            <span class="pill cost">POINTS <b>${budget - used} / ${budget}</b></span>
+            <h3 style="margin:0;color:var(--rpg-gold-bright);">六維基礎天賦配點</h3>
+            <span class="pill cost">可用點數 <b>${budget - used} / ${budget}</b></span>
           </div>
           <div class="stat-alloc-list">
             ${SIX_STATS.map(st => {
@@ -1165,23 +1288,23 @@ export class DevasUIController {
                     </div>
                   </div>
                   <div style="display:flex;gap:5px;">
-                    <button class="val-btn" data-stat-sub="${st.id}">−</button>
-                    <button class="val-btn teal" data-stat-add="${st.id}">＋</button>
+                    <button class="rpg-btn" data-stat-sub="${st.id}">−</button>
+                    <button class="rpg-btn gold" data-stat-add="${st.id}">＋</button>
                   </div>
                 </div>
               `;
             }).join('')}
           </div>
-          <button class="val-btn" id="btn-reset-stats" style="margin-top:10px;">RESET ATTRIBUTES</button>
+          <button class="rpg-btn" id="btn-reset-stats" style="margin-top:10px;">重置全部配點</button>
         </div>
 
         <div class="panel-card">
-          <h3 style="margin:0 0 8px;letter-spacing:1px;">// ULTIMATE ABILITY [Q]</h3>
-          <div style="display:flex;gap:12px;align-items:center;background:var(--val-teal-own);border:1px solid var(--val-teal);padding:10px;margin-bottom:10px;">
+          <h3 style="margin:0 0 8px;color:var(--rpg-gold-bright);">選擇終極大絕 Ultimate [Q]</h3>
+          <div style="display:flex;gap:12px;align-items:center;background:var(--rpg-gold-bg);border:1.5px solid var(--rpg-gold);border-radius:6px;padding:10px;margin-bottom:10px;">
             ${ico(selUlt.icon, 'xl')}
             <div>
               <h4 style="margin:0;font-size:17px;color:${selUlt.color}">${selUlt.name}</h4>
-              <span class="pill gold">⚡ ENERGY COST: ${selUlt.chargeCost}</span>
+              <span class="pill gold">⚡ 充能需求 ${selUlt.chargeCost}</span>
               <div style="font-size:12px;margin-top:5px;">${selUlt.desc}</div>
             </div>
           </div>
@@ -1193,7 +1316,7 @@ export class DevasUIController {
                 <div class="val-tile ${active ? 'equipped active-sel' : ''}" data-pick-ult="${u.id}">
                   <div class="val-tile-art">${ico(u.icon, 'md')}</div>
                   <div class="val-tile-foot">
-                    <span class="val-status ${active ? 'eq' : 'own'}">${active ? 'EQUIPPED' : `${u.chargeCost}⚡`}</span>
+                    <span class="val-status ${active ? 'eq' : 'own'}">${active ? '✦ 已選用' : `${u.chargeCost} 能量`}</span>
                     <div class="val-item-name">${u.name.split(' ')[0]}</div>
                   </div>
                 </div>
@@ -1204,6 +1327,8 @@ export class DevasUIController {
       </div>
     `;
 
+    this._bindSpecActions(container);
+    container.querySelectorAll('[data-quick-swap-hands]').forEach(b => b.onclick = () => this._quickSwapMetaHands());
     container.querySelectorAll('[data-stat-add]').forEach(b => b.onclick = () => {
       allocateMetaStat(this.meta, b.dataset.statAdd, 1); this.renderMetaHub();
     });
@@ -1219,35 +1344,35 @@ export class DevasUIController {
     });
   }
 
-  // ===================== 4. CONTROLS TAB =====================
+  // ===================== 4. KEYBINDS TAB =====================
   _renderMetaSettingsTab(container) {
     const labels = [
       ['skillE', 'cat_weapon', '武器主動技 [單按 E / 雙擊 E]'],
       ['shieldBlock', 'cat_shield', '副手盾牌格擋 / 紅光完美格擋'],
       ['handSwap', 'wpn_torrent_dagger', '主手 ⇄ 副手快速互換'],
       ['offhandSwap', 'shd_iron', '副手槽 1 / 2 切換'],
-      ['tactical1', 'cat_spell', '道具/法術共用槽 1'],
-      ['tactical2', 'cat_gadget', '道具/法術共用槽 2'],
-      ['tactical3', 'gdg_grenade', '道具/法術共用槽 3'],
+      ['tactical1', 'cat_spell', '戰術法術/道具槽 1'],
+      ['tactical2', 'cat_gadget', '戰術法術/道具槽 2'],
+      ['tactical3', 'gdg_grenade', '戰術法術/道具槽 3'],
       ['ultimate', 'hud_ult', '施放終極大絕 Ultimate'],
       ['dash', 'cat_mobility', '衝刺閃避 Dash'],
-      ['ping', 'ico_ping', '方向箭頭標記 Ping (亦支援中鍵 / Alt+左鍵)'],
-      ['autoAttack', 'eff_sword', '自動攻擊開關 (預設 ON)'],
+      ['ping', 'ico_ping', '方向箭頭標記 Ping (亦支援滑鼠中鍵 / Alt+左鍵)'],
+      ['autoAttack', 'eff_sword', '自動攻擊開關 (預設開啟)'],
       ['autoAim', 'ico_arrow_buff', '自動瞄準開關'],
-      ['buildMenu', 'bld_arrow_turret', '戰術建造選單'],
-      ['craftMenu', 'bld_forge', '魔晶鍛造商店'],
-      ['backpack', 'ico_cost', '戰術配裝與背包面板'],
+      ['buildMenu', 'bld_arrow_turret', '陣地建造選單'],
+      ['craftMenu', 'bld_forge', '魔晶鍛造工坊'],
+      ['backpack', 'ico_cost', '流派總覽與行囊面板'],
       ['manaCharge', 'cat_mana', '長按突破 BaseMana 強行聚魔']
     ];
     container.innerHTML = `
       <div class="panel-card">
-        <h3 style="margin:0 0 10px;letter-spacing:1px;">// KEYBINDINGS 快捷鍵設定</h3>
+        <h3 style="margin:0 0 10px;color:var(--rpg-gold-bright);">操作與快捷鍵自訂綁定</h3>
         <div class="stat-alloc-list">
           ${labels.map(([k, ic, title]) => `
             <div class="stat-alloc-row">
               <span style="display:inline-flex;align-items:center;gap:8px;">${ico(ic, 'sm')} ${title}</span>
-              <button class="val-btn ${this.capturingKeyFor === k ? 'teal' : ''}" data-rebind="${k}">
-                ${this.capturingKeyFor === k ? 'PRESS KEY...' : this.meta.keybinds[k]}
+              <button class="rpg-btn ${this.capturingKeyFor === k ? 'gold' : ''}" data-rebind="${k}">
+                ${this.capturingKeyFor === k ? '請按新鍵...' : this.meta.keybinds[k]}
               </button>
             </div>
           `).join('')}
@@ -1260,7 +1385,7 @@ export class DevasUIController {
     });
   }
 
-  // ===================== IN-RUN VALORANT TACTICAL PANELS ([B], [C], [Tab]) =====================
+  // ===================== IN-RUN PANELS ([B], [C], [Tab]) =====================
   togglePanel(panelName) {
     if (!this.game?.running) return;
     if (this.activeInRunPanel === panelName) {
@@ -1296,15 +1421,15 @@ export class DevasUIController {
       const selAfford = hasResources(g.sharedResources, selBld.cost);
 
       const cols = [
-        { title: 'FORTIFICATIONS & TECH', items: BUILDINGS.slice(0, 4) },
-        { title: 'TACTICAL TURRETS', items: BUILDINGS.slice(4, 9) },
-        { title: 'STRATEGIC STRUCTURES', items: BUILDINGS.slice(9) }
+        { title: '防禦工事與工坊', items: BUILDINGS.slice(0, 4) },
+        { title: '箭塔與元素水晶塔', items: BUILDINGS.slice(4, 9) },
+        { title: '聖物與討伐祭壇', items: BUILDINGS.slice(9) }
       ];
 
       this.elPanelContent.innerHTML = `
         <div class="modal-head">
-          <h3><span class="val-slash">//</span> [B] TACTICAL STRUCTURES 陣地建造</h3>
-          <button class="val-btn" id="btn-close-panel">✕ CLOSE [ESC]</button>
+          <h3>${ico('bld_arrow_turret', 'md')} [B] 陣地防禦建造</h3>
+          <button class="rpg-btn" id="btn-close-panel">✕ 關閉 [Esc]</button>
         </div>
         <div class="val-buy-screen modal-mode">
           <div class="val-columns-board">
@@ -1320,7 +1445,7 @@ export class DevasUIController {
                            data-bld-insp="${b.id}" data-bld-dbl="${b.id}">
                         <div class="val-tile-art">${ico(b.sprite, 'lg')}</div>
                         <div class="val-tile-foot">
-                          <span class="val-status ${ok ? 'eq' : 'lock'}">${ok ? 'READY' : 'LACK MATS'} · HP ${b.hp}</span>
+                          <span class="val-status ${ok ? 'eq' : 'lock'}">${ok ? '可建造' : '素材不足'} · 耐久 ${b.hp}</span>
                           <div class="val-item-name">${b.name.split(' ')[0]}</div>
                         </div>
                       </div>
@@ -1334,13 +1459,13 @@ export class DevasUIController {
           <aside class="val-spec-col">
             <div class="val-spec-showcase">${ico(selBld.sprite, 'xl')}</div>
             <h3 class="val-spec-name">${selBld.name}</h3>
-            <div class="val-spec-sub">MAX HP: ${selBld.hp}</div>
+            <div class="val-spec-sub">建築耐久度: ${selBld.hp}</div>
             <div class="val-spec-rule"></div>
             ${this._formatMatChips(selBld.cost, g.sharedResources)}
-            <div style="font-size:12px;line-height:1.5;margin-top:8px;">${selBld.desc}</div>
+            <div style="font-size:12.5px;line-height:1.5;margin-top:8px;">${selBld.desc}</div>
             <div class="val-spec-actions">
-              <button class="val-btn ${selAfford ? 'teal' : ''}" data-pick-build="${selBld.id}">
-                ${selAfford ? 'DEPLOY STRUCTURE 預覽放置' : 'INSUFFICIENT MATERIALS'}
+              <button class="rpg-btn ${selAfford ? 'gold' : ''}" data-pick-build="${selBld.id}">
+                ${selAfford ? '選擇並於地圖預覽放置' : '共享素材不足'}
               </button>
             </div>
           </aside>
@@ -1370,11 +1495,11 @@ export class DevasUIController {
       const selRcp = CRAFTING_RECIPES.find(r => r.id === this.inspectedCraftId) || CRAFTING_RECIPES[0];
 
       const cols = [
-        { title: 'FIELD SUPPLIES', items: CRAFTING_RECIPES.filter(r => r.type === 'consumable') },
-        { title: 'UNCOMMON (ANYWHERE)', items: CRAFTING_RECIPES.filter(r => r.type === 'weapon' && !r.requiresForge) },
-        { title: 'RARE FORGE', items: CRAFTING_RECIPES.filter(r => r.type === 'weapon' && r.requiresForge && WEAPON_MAP[r.weaponId]?.rarity === 'rare') },
-        { title: 'EPIC PHYSICAL', items: CRAFTING_RECIPES.filter(r => r.type === 'weapon' && WEAPON_MAP[r.weaponId]?.rarity === 'epic' && !Object.keys(r.cost).some(k => k.startsWith('crystal_'))) },
-        { title: 'EPIC CRYSTAL', items: CRAFTING_RECIPES.filter(r => r.type === 'weapon' && WEAPON_MAP[r.weaponId]?.rarity === 'epic' && Object.keys(r.cost).some(k => k.startsWith('crystal_'))) }
+        { title: '戰地煉金補給', items: CRAFTING_RECIPES.filter(r => r.type === 'consumable') },
+        { title: '基礎行軍鍛造', items: CRAFTING_RECIPES.filter(r => r.type === 'weapon' && !r.requiresForge) },
+        { title: '精良奧術兵裝', items: CRAFTING_RECIPES.filter(r => r.type === 'weapon' && r.requiresForge && WEAPON_MAP[r.weaponId]?.rarity === 'rare') },
+        { title: '史詩百煉神鐵', items: CRAFTING_RECIPES.filter(r => r.type === 'weapon' && WEAPON_MAP[r.weaponId]?.rarity === 'epic' && !Object.keys(r.cost).some(k => k.startsWith('crystal_'))) },
+        { title: '史詩魔晶武裝', items: CRAFTING_RECIPES.filter(r => r.type === 'weapon' && WEAPON_MAP[r.weaponId]?.rarity === 'epic' && Object.keys(r.cost).some(k => k.startsWith('crystal_'))) }
       ];
 
       const renderTile = (rcp) => {
@@ -1387,7 +1512,7 @@ export class DevasUIController {
                  data-rcp-insp="${rcp.id}" data-rcp-dbl="${rcp.id}">
               <div class="val-tile-art">${ico(rcp.icon || 'gdg_large_hp', 'lg')}</div>
               <div class="val-tile-foot">
-                <span class="val-status ${affordable ? 'eq' : 'lock'}">${affordable ? 'CRAFTABLE' : 'LACK MATS'}</span>
+                <span class="val-status ${affordable ? 'eq' : 'lock'}">${affordable ? '可調配' : '缺素材'}</span>
                 <div class="val-item-name">${rcp.name.split(' ')[0]}</div>
               </div>
             </div>
@@ -1403,7 +1528,7 @@ export class DevasUIController {
             <div class="val-tile-art">${ico(w.sprite, 'lg')}</div>
             <div class="val-tile-foot">
               <span class="val-status ${owned ? 'eq' : (affordable && forgeOk) ? 'own' : 'lock'}">
-                ${owned ? 'OWNED' : (!forgeOk ? 'NEED FORGE' : affordable ? `FORGE · ${w.cost}C` : `${w.cost}C`)}
+                ${owned ? '✦ 已擁有' : (!forgeOk ? '需奧術鍛台' : affordable ? `可鍛造 · ${w.cost}C` : `${w.cost}C`)}
               </span>
               <div class="val-item-name">${w.name}</div>
             </div>
@@ -1418,12 +1543,12 @@ export class DevasUIController {
           return `
             <div class="val-spec-showcase">${ico(selRcp.icon || 'gdg_large_hp', 'xl')}</div>
             <h3 class="val-spec-name">${selRcp.name}</h3>
-            <div class="val-spec-sub">CONSUMABLE SUPPLY</div>
+            <div class="val-spec-sub">戰地即用補給</div>
             <div class="val-spec-rule"></div>
             ${this._formatMatChips(selRcp.cost, g.sharedResources)}
-            <div style="font-size:12px;margin-top:8px;">${selRcp.desc}</div>
+            <div style="font-size:12.5px;margin-top:8px;">${selRcp.desc}</div>
             <div class="val-spec-actions">
-              <button class="val-btn ${affordable ? 'teal' : ''}" data-do-craft="${selRcp.id}">CRAFT &amp; USE 立即使用</button>
+              <button class="rpg-btn ${affordable ? 'gold' : ''}" data-do-craft="${selRcp.id}">立即合成並使用</button>
             </div>
           `;
         }
@@ -1433,7 +1558,7 @@ export class DevasUIController {
         return `
           <div class="val-spec-showcase">${ico(w.sprite, 'xl')}</div>
           <h3 class="val-spec-name" style="color:${w.nameColor || RARITY[w.rarity].color}">${w.name}</h3>
-          <div class="val-spec-sub">${w.en} // ${RARITY[w.rarity].name}</div>
+          <div class="val-spec-sub">${w.en} · ${RARITY[w.rarity].name}</div>
           <div class="val-spec-rule"></div>
           ${this._formatMatChips(selRcp.cost, g.sharedResources)}
           <div class="val-spec-table">
@@ -1441,13 +1566,13 @@ export class DevasUIController {
           </div>
           <div class="val-spec-actions">
             ${owned
-              ? `<button class="val-btn teal" disabled>OWNED IN LOADOUT / BACKPACK</button>`
-              : `<button class="val-btn ${(affordable && forgeOk) ? 'teal' : ''}" data-do-craft="${selRcp.id}">
-                  ${!forgeOk ? 'BUILD ARCANE FORGE [B] FIRST' : (affordable ? 'FORGE & EXTRACT 鍛造解鎖' : 'INSUFFICIENT MATERIALS')}
+              ? `<button class="rpg-btn gold" disabled>✦ 已收錄於當前流派或行囊</button>`
+              : `<button class="rpg-btn ${(affordable && forgeOk) ? 'gold' : ''}" data-do-craft="${selRcp.id}">
+                  ${!forgeOk ? '需靠近奧術鍛造台 [B]' : (affordable ? '⚒️ 鍛造並登錄永久帶出' : '素材或魔晶不足')}
                  </button>`}
           </div>
           <div class="val-spec-abilities">
-            ${getWeaponAbilityList(w).map(a => `<div class="val-spec-ab"><span class="ab-trig">[${a.trigger}] ${a.name}</span><div>${a.desc}</div></div>`).join('')}
+            ${getWeaponAbilityList(w).map(a => `<div class="val-spec-ab"><span class="ab-trig">【${a.trigger}】${a.name}</span><div>${a.desc}</div></div>`).join('')}
           </div>
         `;
       };
@@ -1455,12 +1580,12 @@ export class DevasUIController {
       this.elPanelContent.innerHTML = `
         <div class="modal-head">
           <h3>
-            <span class="val-slash">//</span> [C] ARCANE FORGE 魔晶鍛造
+            ${ico('bld_forge', 'md')} [C] 奧術魔晶鍛造工坊
             ${nearForge
-              ? `<span class="pill cost">FORGE LINKED</span>`
-              : `<span class="pill warn">NO ARCANE FORGE NEARBY (BUILD VIA [B] FOR RARE/EPIC)</span>`}
+              ? `<span class="pill cost">✓ 已連接奧術鍛造台</span>`
+              : `<span class="pill warn">未靠近奧術鍛造台 (按 [B] 建造解鎖精良與史詩兵裝)</span>`}
           </h3>
-          <button class="val-btn" id="btn-close-panel">✕ CLOSE [ESC]</button>
+          <button class="rpg-btn" id="btn-close-panel">✕ 關閉 [Esc]</button>
         </div>
         <div class="val-buy-screen modal-mode">
           <div class="val-columns-board">
@@ -1492,7 +1617,7 @@ export class DevasUIController {
     });
   }
 
-  // ===================== IN-RUN [Tab] VALORANT TACTICAL LOADOUT & BACKPACK =====================
+  // ===================== IN-RUN [Tab] FULL BUILD OVERVIEW & BACKPACK =====================
   _renderBackpackPanel() {
     this._withPreservedScroll(() => {
       const g = this.game;
@@ -1500,47 +1625,58 @@ export class DevasUIController {
       g.syncTacticalToLoadout(p);
       const lo = p.loadout;
       const bp = p.backpack;
+      const st = p.computed;
       const costUsed = computeLoadoutCost(lo);
+      const costPct = Math.min(100, (costUsed / MAX_COST) * 100);
+      const defRed = computeDefenseReductionPct(st.def).toFixed(1);
 
-      const mainSlots = [0, 1, 2].map(idx => {
+      const mainCards = [0, 1, 2].map(idx => {
         const wId = lo.mainWeapons[idx];
         if (wId && WEAPON_MAP[wId]) {
           const w = WEAPON_MAP[wId];
+          const rCol = w.nameColor || RARITY[w.rarity].color;
           return `
-            <div class="val-eq-slot ${p.activeMainIdx === idx ? 'target' : ''}" data-bp-sel-main="${idx}" title="${w.name}">
-              <span class="sk">${idx + 1}</span>${ico(w.sprite, 'md')}<span class="sc">${w.cost}C</span>
+            <div class="ov-slot-card ${p.activeMainIdx === idx ? 'target' : ''}" style="border-color:${rCol}" data-bp-sel-main="${idx}" title="${w.name}">
+              <span class="sk">${idx + 1}</span><span class="sc">${w.cost}C</span>
+              ${ico(w.sprite, 'md')}
+              <div class="sname" style="color:${rCol}">${w.name}</div>
               <button class="srm" data-bp-unmain="${idx}">✕</button>
             </div>
           `;
         }
         if (idx === 0 && lo.mainWeapons.length === 0) {
-          return `<div class="val-eq-slot" title="Fist (3.0 DMG · 0 Cost)"><span class="sk">1</span>${ico('wpn_fist', 'md')}<span class="sc">0C</span></div>`;
+          return `<div class="ov-slot-card" title="徒手拳擊 (3.0 DMG · 0C)"><span class="sk">1</span><span class="sc">0C</span>${ico('wpn_fist', 'md')}<div class="sname" style="color:var(--rpg-gold-bright)">徒手拳擊</div></div>`;
         }
-        return `<div class="val-eq-slot empty"><span class="sk">${idx + 1}</span></div>`;
+        return `<div class="ov-slot-card empty"><span class="sk">${idx + 1}</span>${ico('cat_weapon', 'xs')}<div class="sname muted">空主手</div></div>`;
       }).join('');
 
-      const offSlots = [0, 1].map(idx => {
+      const offCards = [0, 1].map(idx => {
         const oId = lo.offhands[idx];
         if (oId && WEAPON_MAP[oId]) {
           const w = WEAPON_MAP[oId];
+          const rCol = w.nameColor || RARITY[w.rarity].color;
           return `
-            <div class="val-eq-slot ${p.activeOffhandIdx === idx ? 'target' : ''}" data-bp-sel-off="${idx}" title="${w.name}">
-              <span class="sk">X${idx + 1}</span>${ico(w.sprite, 'md')}<span class="sc">${w.cost}C</span>
+            <div class="ov-slot-card ${p.activeOffhandIdx === idx ? 'target' : ''}" style="border-color:${rCol}" data-bp-sel-off="${idx}" title="${w.name}">
+              <span class="sk">X${idx + 1}</span><span class="sc">${w.cost}C</span>
+              ${ico(w.sprite, 'md')}
+              <div class="sname" style="color:${rCol}">${w.name}</div>
               <button class="srm" data-bp-unoff="${idx}">✕</button>
             </div>
           `;
         }
-        return `<div class="val-eq-slot empty"><span class="sk">X${idx + 1}</span></div>`;
+        return `<div class="ov-slot-card empty"><span class="sk">X${idx + 1}</span>${ico('cat_shield', 'xs')}<div class="sname muted">空副手</div></div>`;
       }).join('');
 
-      const tacSlots = [0, 1, 2].map(idx => {
+      const tacCards = [0, 1, 2].map(idx => {
         const slot = p.tacticalSlots[idx];
         const isTarget = this.selectedTacSlot === idx;
         if (slot && slot.kind === 'gadget' && GADGET_MAP[slot.id]) {
           const gd = GADGET_MAP[slot.id];
           return `
-            <div class="val-eq-slot ${isTarget ? 'target' : ''}" data-bp-tac-target="${idx}" title="${gd.name}">
-              <span class="sk">${idx + 4}</span>${ico(gd.icon, 'md')}<span class="sc">x${slot.charges}</span>
+            <div class="ov-slot-card ${isTarget ? 'target' : ''}" data-bp-tac-target="${idx}" title="${gd.name}">
+              <span class="sk">${idx + 4}</span><span class="sc">x${slot.charges}</span>
+              ${ico(gd.icon, 'md')}
+              <div class="sname">${gd.name}</div>
               <button class="srm" data-bp-untac="${idx}">✕</button>
             </div>
           `;
@@ -1548,26 +1684,27 @@ export class DevasUIController {
         if (slot && slot.kind === 'spell' && SPELL_MAP[slot.id]) {
           const sp = SPELL_MAP[slot.id];
           return `
-            <div class="val-eq-slot ${isTarget ? 'target' : ''}" data-bp-tac-target="${idx}" title="${sp.name}">
-              <span class="sk">${idx + 4}</span>${ico(sp.icon, 'md')}<span class="sc">${sp.cost}C</span>
+            <div class="ov-slot-card ${isTarget ? 'target' : ''}" style="border-color:${sp.color}" data-bp-tac-target="${idx}" title="${sp.name}">
+              <span class="sk">${idx + 4}</span><span class="sc">${sp.cost}C</span>
+              ${ico(sp.icon, 'md')}
+              <div class="sname" style="color:${sp.color}">${sp.name}</div>
               <button class="srm" data-bp-untac="${idx}">✕</button>
             </div>
           `;
         }
-        return `<div class="val-eq-slot empty ${isTarget ? 'target' : ''}" data-bp-tac-target="${idx}"><span class="sk">${idx + 4}</span></div>`;
+        return `<div class="ov-slot-card empty ${isTarget ? 'target' : ''}" data-bp-tac-target="${idx}"><span class="sk">${idx + 4}</span>${ico('cat_gadget', 'xs')}<div class="sname muted">空戰術槽</div></div>`;
       }).join('');
 
       const abItem = lo.abilityItems[0] ? ABILITY_ITEM_MAP[lo.abilityItems[0]] : null;
-      const abSlot = abItem
-        ? `<div class="val-eq-slot" title="${abItem.name}"><span class="sk">AB</span>${ico(abItem.icon, 'md')}<span class="sc">${abItem.cost}C</span><button class="srm" data-bp-unab="0">✕</button></div>`
-        : `<div class="val-eq-slot empty"><span class="sk">AB</span></div>`;
+      const abCard = abItem
+        ? `<div class="ov-slot-card" style="border-color:${abItem.color}"><span class="sk">能</span><span class="sc">${abItem.cost}C</span>${ico(abItem.icon, 'md')}<div class="sname">${abItem.name}</div><button class="srm" data-bp-unab="0">✕</button></div>`
+        : `<div class="ov-slot-card empty"><span class="sk">能</span>${ico('cat_ability', 'xs')}<div class="sname muted">無能力物</div></div>`;
 
       const sigItem = lo.signature ? SIGNATURE_MAP[lo.signature] : null;
-      const sigSlot = sigItem
-        ? `<div class="val-eq-slot" style="border-color:#ffd700" title="${sigItem.name}"><span class="sk">SIG</span>${ico(sigItem.icon, 'md')}<button class="srm" data-bp-unsig="1">✕</button></div>`
-        : `<div class="val-eq-slot empty"><span class="sk">SIG</span></div>`;
+      const sigCard = sigItem
+        ? `<div class="ov-slot-card" style="border-color:#f7d983"><span class="sk">招</span><span class="sc">0C</span>${ico(sigItem.icon, 'md')}<div class="sname" style="color:#f7d983">${sigItem.name.split(' ')[0]}</div><button class="srm" data-bp-unsig="1">✕</button></div>`
+        : `<div class="ov-slot-card empty"><span class="sk">招</span>${ico('cat_signature', 'xs')}<div class="sname muted">招牌遺物</div></div>`;
 
-      // Categorized Backpack Columns
       const colWpn = bp.weapons.map((id, idx) => ({ kind: 'weapon', idx, item: WEAPON_MAP[id] })).filter(x => x.item);
       const colTac = [
         ...(bp.gadgets || []).map((gObj, idx) => ({ kind: 'gadget', idx, gObj, item: GADGET_MAP[gObj.id] })).filter(x => x.item),
@@ -1595,17 +1732,17 @@ export class DevasUIController {
               <span class="val-tile-rarity" style="background:${rCol}"></span>
               <div class="val-tile-art">${ico(w.sprite, 'lg')}</div>
               <div class="val-tile-foot">
-                <span class="val-status own">STORED · ${w.cost}C</span>
+                <span class="val-status own">行囊 · ${w.cost}C</span>
                 <div class="val-item-name">${w.name}</div>
               </div>
             </div>
           `;
         }
         const it = entry.item;
-        const tag = entry.kind === 'gadget' ? `x${entry.gObj.charges} · 0C` : `${it.cost || 0}C`;
+        const tag = entry.kind === 'gadget' ? `充能 x${entry.gObj.charges}` : `${it.cost || 0}C`;
         return `
           <div class="val-tile owned ${isSel ? 'active-sel' : ''}" data-bp-insp="${entry.kind}:${entry.idx}" data-bp-dbl="${entry.kind}:${entry.idx}">
-            <span class="val-tile-rarity" style="background:${it.color || '#17e8b5'}"></span>
+            <span class="val-tile-rarity" style="background:${it.color || '#e2b857'}"></span>
             <div class="val-tile-art">${ico(it.icon, 'lg')}</div>
             <div class="val-tile-foot">
               <span class="val-status own">${tag}</span>
@@ -1618,44 +1755,54 @@ export class DevasUIController {
       this.elPanelContent.innerHTML = `
         <div class="modal-head">
           <h3>
-            <span class="val-slash">//</span> [TAB] TACTICAL LOADOUT &amp; BACKPACK
-            <span class="pill cost">COST ${costUsed} / ${MAX_COST}</span>
+            ${ico('cat_weapon', 'md')} [Tab] 戰場流派總覽與無盡行囊
+            <span class="pill">HP ${Math.ceil(p.hp)}/${p.maxHp} · DEF ${Math.round(st.def)} (${defRed}%) · STR ${Math.round(st.meleeStr)}/${Math.round(st.bowStr)}/${Math.round(st.wandStr)}</span>
           </h3>
-          <button class="val-btn" id="btn-close-panel">✕ CLOSE [ESC]</button>
+          <button class="rpg-btn" id="btn-close-panel">✕ 關閉 [Esc]</button>
         </div>
 
-        <div class="val-abilities-dock" style="margin-bottom:10px;">
-          <div class="val-dock-grid">
-            <div class="val-ability-box"><div class="val-ability-box-lbl">MAIN HAND [1·2·3]</div><div class="val-slot-strip">${mainSlots}</div></div>
-            <button class="val-swap-mid" id="btn-bp-swap-hands" title="Swap Hands [V]">⇄<small>[V]</small></button>
-            <div class="val-ability-box"><div class="val-ability-box-lbl">OFFHAND [X1·X2]</div><div class="val-slot-strip">${offSlots}</div></div>
-            <div class="val-ability-box"><div class="val-ability-box-lbl">GADGET/SPELL [TARGET:${this.selectedTacSlot + 4}]</div><div class="val-slot-strip">${tacSlots}</div></div>
-            <div class="val-ability-box"><div class="val-ability-box-lbl">AB &amp; SIG</div><div class="val-slot-strip">${abSlot}${sigSlot}</div></div>
+        <section class="build-overview-banner">
+          <div class="build-ov-header">
+            <div class="build-ov-title">${ico('cat_weapon', 'sm')} <span>當前啟用流派裝備</span></div>
+            <div class="cost-gauge-wrap">
+              ${ico('ico_cost', 'xs')}
+              <b style="color:var(--rpg-gold-bright)">負重 Cost: ${costUsed} / ${MAX_COST}</b>
+              <div class="cost-gauge-bar"><div class="cost-gauge-fill" style="width:${costPct}%"></div></div>
+            </div>
           </div>
-          <div class="val-perk-bar">
-            <span style="font-size:10px;font-weight:900;color:var(--val-teal);">ACTIVE PERKS:</span>
+          <div class="build-ov-deck">
+            <div class="ov-group"><div class="ov-group-lbl"><span>主手武器</span></div><div class="ov-slots-row">${mainCards}</div></div>
+            <button class="ov-swap-btn" id="btn-bp-swap-hands" title="互換主副手 [V]">⇄<small>[V]</small></button>
+            <div class="ov-group"><div class="ov-group-lbl"><span>副手</span></div><div class="ov-slots-row">${offCards}</div></div>
+            <div class="ov-group"><div class="ov-group-lbl"><span>戰術法術/道具 (目標槽:${this.selectedTacSlot + 4})</span></div><div class="ov-slots-row">${tacCards}</div></div>
+            <div class="ov-group"><div class="ov-group-lbl"><span>唯一能力 &amp; 招牌</span></div><div class="ov-slots-row">${abCard}${sigCard}</div></div>
+          </div>
+          <div class="ov-perks-row">
+            <span style="font-size:11.5px;font-weight:800;color:var(--rpg-gold);">${ico('cat_perk', 'xs')} 啟用天賦 (${lo.perks.length}):</span>
             ${lo.perks.map((id, i) => {
               const pk = PERK_MAP[id];
-              return `<div class="val-eq-slot" style="width:38px;height:38px;" title="${pk?.name}: ${pk?.desc}">
-                ${ico(pk?.icon || 'cat_perk', 'sm')}<span class="sc">${pk?.cost}C</span>
-                <button class="srm" data-bp-unperk="${i}">✕</button>
-              </div>`;
-            }).join('') || '<span class="muted">NONE</span>'}
+              return `<span class="ov-perk-pill" style="border-color:${pk?.color}99" title="${pk?.desc}">
+                ${ico(pk?.icon || 'cat_perk', 'xs')}
+                <span style="color:${pk?.color}">${pk?.name}</span>
+                <small style="color:var(--rpg-gold-bright)">${pk?.cost}C</small>
+                <button class="p-rm" data-bp-unperk="${i}">✕</button>
+              </span>`;
+            }).join('') || '<span class="muted">無</span>'}
           </div>
-        </div>
+        </section>
 
         <div class="val-buy-screen modal-mode">
           <div class="val-columns-board">
             ${[
-              ['WEAPONS & SHIELDS', colWpn],
-              ['GADGETS & SPELLS [4·5·6]', colTac],
-              ['ABILITY & SIGNATURES', colAb],
-              ['STORED PERKS', colPerk]
+              ['行囊武器與盾牌', colWpn],
+              ['戰術道具與法術 [槽 4·5·6]', colTac],
+              ['唯一能力物與招牌遺物', colAb],
+              ['備用天賦 Perks', colPerk]
             ].map(([title, list]) => `
               <div class="val-cat-col">
                 <div class="val-cat-hdr">${title}</div>
                 <div class="val-cat-stack">
-                  ${list.length > 0 ? list.map(renderBpTile).join('') : '<div class="muted" style="text-align:center;padding:12px;">EMPTY</div>'}
+                  ${list.length > 0 ? list.map(renderBpTile).join('') : '<div class="muted" style="text-align:center;padding:12px;">空</div>'}
                 </div>
               </div>
             `).join('')}
@@ -1673,7 +1820,7 @@ export class DevasUIController {
 
   _renderBpSpecHtml(entry) {
     if (!entry) {
-      return `<div class="muted" style="text-align:center;padding:24px;">SELECT AN ITEM IN BACKPACK TO EQUIP OR SWAP (0 MAIN WEAPONS = FIST 3.0 DMG · 0 COST)</div>`;
+      return `<div class="muted" style="text-align:center;padding:24px;">點選行囊中的裝備即可檢視詳情或替換上陣（卸下全部主手武器時自動啟用 0 Cost 徒手拳擊）</div>`;
     }
     if (entry.kind === 'weapon') {
       const w = entry.item;
@@ -1681,12 +1828,12 @@ export class DevasUIController {
       return `
         <div class="val-spec-showcase">${ico(w.sprite, 'xl')}</div>
         <h3 class="val-spec-name" style="color:${w.nameColor || RARITY[w.rarity].color}">${w.name}</h3>
-        <div class="val-spec-sub">${w.en} // ${w.cost} COST</div>
+        <div class="val-spec-sub">${w.en} · ${w.cost} Cost</div>
         <div class="val-spec-rule"></div>
         <div class="val-spec-table">${rows.map(([k, v]) => `<div class="val-spec-row"><span>${k}</span><b>${v}</b></div>`).join('')}</div>
         <div class="val-spec-actions">
-          <button class="val-btn teal" data-bp-eqmain="${entry.idx}">EQUIP MAIN 裝入主手</button>
-          ${w.offhandCapable ? `<button class="val-btn" data-bp-eqoff="${entry.idx}">EQUIP OFFHAND 裝入副手</button>` : ''}
+          <button class="rpg-btn gold" data-bp-eqmain="${entry.idx}">裝備至主手</button>
+          ${w.offhandCapable ? `<button class="rpg-btn" data-bp-eqoff="${entry.idx}">裝備至副手</button>` : ''}
         </div>
       `;
     }
@@ -1694,23 +1841,23 @@ export class DevasUIController {
     let btns = '';
     if (entry.kind === 'gadget' || entry.kind === 'spell') {
       btns = [0, 1, 2].map(slotIdx => `
-        <button class="val-btn ${this.selectedTacSlot === slotIdx ? 'teal' : ''}" data-bp-swap-tac="${entry.kind}:${entry.idx}:${slotIdx}">
-          EQUIP INTO SLOT [${slotIdx + 4}]
+        <button class="rpg-btn ${this.selectedTacSlot === slotIdx ? 'gold' : ''}" data-bp-swap-tac="${entry.kind}:${entry.idx}:${slotIdx}">
+          裝入戰術槽 [${slotIdx + 4}]
         </button>
       `).join('');
     } else if (entry.kind === 'ab') {
-      btns = `<button class="val-btn teal" data-bp-eqab="${entry.idx}">SWAP UNIQUE ABILITY [AB]</button>`;
+      btns = `<button class="rpg-btn gold" data-bp-eqab="${entry.idx}">替換唯一能力槽</button>`;
     } else if (entry.kind === 'sig') {
-      btns = `<button class="val-btn teal" data-bp-eqsig="${entry.idx}">EQUIP SIGNATURE</button>`;
+      btns = `<button class="rpg-btn gold" data-bp-eqsig="${entry.idx}">裝備招牌遺物</button>`;
     } else if (entry.kind === 'perk') {
-      btns = `<button class="val-btn teal" data-bp-eqperk="${entry.idx}">EQUIP PERK</button>`;
+      btns = `<button class="rpg-btn gold" data-bp-eqperk="${entry.idx}">掛載天賦 Perk</button>`;
     }
     return `
       <div class="val-spec-showcase">${ico(it.icon, 'xl')}</div>
-      <h3 class="val-spec-name" style="color:${it.color || '#ece8e1'}">${it.name}</h3>
-      <div class="val-spec-sub">${entry.kind.toUpperCase()} // ${it.cost || 0} COST</div>
+      <h3 class="val-spec-name" style="color:${it.color || 'var(--rpg-gold-bright)'}">${it.name}</h3>
+      <div class="val-spec-sub">負重 ${it.cost || 0} Cost</div>
       <div class="val-spec-rule"></div>
-      <div style="font-size:12px;line-height:1.5;">${it.desc}</div>
+      <div style="font-size:12.5px;line-height:1.5;">${it.desc}</div>
       <div class="val-spec-actions">${btns}</div>
     `;
   }
@@ -1800,7 +1947,7 @@ export class DevasUIController {
         const sp = SPELL_MAP[sId];
         if (!sp) return;
         if (computeLoadoutCost(lo) - freedCost + sp.cost > MAX_COST) {
-          return this.showToast(`超出 Max Cost ${MAX_COST}！`);
+          return this.showToast(`超出負重上限 ${MAX_COST} Cost！`);
         }
         bp.spells.splice(bpIdx, 1);
         p.tacticalSlots[slotIdx] = { kind: 'spell', id: sId };
@@ -1828,11 +1975,11 @@ export class DevasUIController {
         const curIdx = Math.min(p.activeMainIdx, 2);
         const oldId = lo.mainWeapons[curIdx];
         const oldCost = WEAPON_MAP[oldId]?.cost || 0;
-        if (computeLoadoutCost(lo) - oldCost + w.cost > MAX_COST) return this.showToast(`超出 Max Cost ${MAX_COST}！`);
+        if (computeLoadoutCost(lo) - oldCost + w.cost > MAX_COST) return this.showToast(`超出負重上限 ${MAX_COST} Cost！`);
         lo.mainWeapons[curIdx] = w.id;
         bp.weapons.splice(idx, 1, oldId);
       } else {
-        if (!canFitInCost(lo, w.cost)) return this.showToast(`超出 Max Cost ${MAX_COST}！`);
+        if (!canFitInCost(lo, w.cost)) return this.showToast(`超出負重上限 ${MAX_COST} Cost！`);
         lo.mainWeapons.push(w.id);
         bp.weapons.splice(idx, 1);
       }
@@ -1847,11 +1994,11 @@ export class DevasUIController {
         const curIdx = Math.min(p.activeOffhandIdx, 1);
         const oldId = lo.offhands[curIdx];
         const oldCost = WEAPON_MAP[oldId]?.cost || 0;
-        if (computeLoadoutCost(lo) - oldCost + w.cost > MAX_COST) return this.showToast(`超出 Max Cost ${MAX_COST}！`);
+        if (computeLoadoutCost(lo) - oldCost + w.cost > MAX_COST) return this.showToast(`超出負重上限 ${MAX_COST} Cost！`);
         lo.offhands[curIdx] = w.id;
         bp.weapons.splice(idx, 1, oldId);
       } else {
-        if (!canFitInCost(lo, w.cost)) return this.showToast(`超出 Max Cost ${MAX_COST}！`);
+        if (!canFitInCost(lo, w.cost)) return this.showToast(`超出負重上限 ${MAX_COST} Cost！`);
         lo.offhands.push(w.id);
         bp.weapons.splice(idx, 1);
       }
@@ -1864,7 +2011,7 @@ export class DevasUIController {
       if (!ab) return;
       const oldId = lo.abilityItems[0] || null;
       const oldCost = oldId ? (ABILITY_ITEM_MAP[oldId]?.cost || 0) : 0;
-      if (computeLoadoutCost(lo) - oldCost + ab.cost > MAX_COST) return this.showToast(`超出 Max Cost ${MAX_COST}！`);
+      if (computeLoadoutCost(lo) - oldCost + ab.cost > MAX_COST) return this.showToast(`超出負重上限 ${MAX_COST} Cost！`);
       bp.abilityItems.splice(idx, 1);
       if (oldId) bp.abilityItems.push(oldId);
       lo.abilityItems = [ab.id];
@@ -1883,7 +2030,7 @@ export class DevasUIController {
       const idx = Number(b.dataset.bpEqperk);
       const pk = PERK_MAP[bp.perks[idx]];
       if (!pk) return;
-      if (!canFitInCost(lo, pk.cost)) return this.showToast(`超出 Max Cost ${MAX_COST}！`);
+      if (!canFitInCost(lo, pk.cost)) return this.showToast(`超出負重上限 ${MAX_COST} Cost！`);
       lo.perks.push(pk.id);
       bp.perks.splice(idx, 1);
       refresh();
@@ -1917,16 +2064,16 @@ export class DevasUIController {
     this.elLevelModal.classList.remove('hidden');
     this.elLevelModal.innerHTML = `
       <div class="modal-box">
-        <h2 style="margin:0 0 4px;letter-spacing:1.5px;">// LEVEL ${newLevel} TACTICAL AUGMENT</h2>
-        <p class="muted" style="margin:0;">SELECT ONE AUGMENT (GADGETS EQUIP INTO SLOTS [4·5·6] OR STORE IN [TAB])</p>
+        <h2 style="margin:0 0 4px;color:var(--rpg-gold-bright);">Lv.${newLevel} 諸神賜福抉擇</h2>
+        <p class="muted" style="margin:0;">選擇一項戰場強化（獲得之道具將自動裝入戰術槽 4·5·6，滿格則收入 [Tab] 行囊）</p>
         <div class="choice-row">
           ${cards.map((c, idx) => `
             <div class="choice-card" data-pick-card="${idx}">
               ${ico(c.icon || 'cat_perk', 'xl')}
               <h3 style="color:${c.color};margin:4px 0 0;">${c.title}</h3>
               <span class="pill" style="border-color:${c.color}">${c.badge}</span>
-              <p class="muted" style="color:var(--val-cream);margin:4px 0;">${c.desc}</p>
-              <button class="val-btn teal">SELECT 選擇</button>
+              <p class="muted" style="color:var(--rpg-ivory);margin:4px 0;">${c.desc}</p>
+              <button class="rpg-btn gold">領受賜福</button>
             </div>
           `).join('')}
         </div>
@@ -1949,30 +2096,30 @@ export class DevasUIController {
 
     this.elSettlementModal.innerHTML = `
       <div class="modal-box">
-        <h2 style="color:${summary.victory ? 'var(--val-teal)' : '#5cc8ff'};letter-spacing:2px;">
-          ${summary.victory ? '// VICTORY 凱旋通關' : '// EXTRACTION SETTLEMENT 撤離結算'}
+        <h2 style="color:${summary.victory ? 'var(--rpg-gold-bright)' : '#90cdf4'};">
+          ${summary.victory ? '🏆 凱旋通關 · 諸神榮耀' : '🛡️ 戰役撤離結算'}
         </h2>
         <p>${summary.summaryReason}</p>
         <div class="settle-stats">
-          <div>TIME SURVIVED: <b>${mins}:${secs}</b></div>
-          <div>ELIMINATIONS: <b>${summary.kills}</b> (BOSS: <b>${summary.bossKills}</b>)</div>
-          <div>CREDITS EARNED: <b style="color:#ffe28a">+¤ ${summary.goldEarned}</b></div>
-          <div>AGENT EXP: <b style="color:var(--val-teal)">+${summary.xpEarned} XP (LV.${this.meta.metaLevel})</b></div>
+          <div>征戰時間: <b>${mins}:${secs}</b></div>
+          <div>討伐魔物: <b>${summary.kills}</b> (首領: <b>${summary.bossKills}</b>)</div>
+          <div>獲得金幣: <b style="color:var(--rpg-gold-bright)">+${summary.goldEarned}</b></div>
+          <div>局外歷練: <b style="color:#90cdf4">+${summary.xpEarned} XP (Lv.${this.meta.metaLevel})</b></div>
         </div>
-        <div class="val-abilities-dock" style="text-align:left; margin:12px 0;">
-          <div><strong>EXTRACTED ARSENAL:</strong>
-            ${summary.newlyExtractedNames.length > 0 ? summary.newlyExtractedNames.join('、') : '<span class="muted">NONE</span>'}
+        <div class="build-overview-banner" style="text-align:left; margin:12px 0;">
+          <div><strong>⚒️ 本局永久帶出兵裝:</strong>
+            ${summary.newlyExtractedNames.length > 0 ? summary.newlyExtractedNames.join('、') : '<span class="muted">無新鍛造未解鎖武器</span>'}
           </div>
-          <div style="margin-top:6px;"><strong>BOSS RESONANCE LOG:</strong>
+          <div style="margin-top:6px;"><strong>👑 首領神兵共鳴紀錄:</strong>
             ${summary.resonanceLog.length > 0
               ? summary.resonanceLog.map(r => r.status === 'overflow_gold'
-                  ? `<div>• ${r.weaponName}: MAX RESONANCE → +¤ ${r.goldBonus}</div>`
-                  : `<div>• ${r.weaponName}: ${r.current}/${r.cap} ${r.status === 'unlocked_now' ? '【UNLOCKED!】' : ''}</div>`
+                  ? `<div>• ${r.weaponName}: 滿共鳴轉化 → +${r.goldBonus} 金幣</div>`
+                  : `<div>• ${r.weaponName}: 共鳴 ${r.current}/${r.cap} ${r.status === 'unlocked_now' ? '【永久解鎖！】' : ''}</div>`
                 ).join('')
-              : '<span class="muted">NONE</span>'}
+              : '<span class="muted">無</span>'}
           </div>
         </div>
-        <button class="val-deploy-btn" id="btn-back-to-hub">RETURN TO LOBBY 返回整備大廳</button>
+        <button class="rpg-start-btn" id="btn-back-to-hub">返回整備大廳</button>
       </div>
     `;
     this.elSettlementModal.querySelector('#btn-back-to-hub').onclick = () => {
@@ -2011,13 +2158,13 @@ export class DevasUIController {
 
     const xpPct = Math.max(0, Math.min(100, (p.xp / p.xpReq) * 100));
     document.getElementById('bar-xp').style.width = `${xpPct}%`;
-    document.getElementById('txt-xp').textContent = `LV.${p.level} · DEF ${Math.round(st.def)} · STR ${Math.round(st.meleeStr)}`;
+    document.getElementById('txt-xp').textContent = `Lv.${p.level} · DEF ${Math.round(st.def)} · STR ${Math.round(st.meleeStr)}`;
 
     const badges = [];
     if (p.combatTimer > 0) {
       badges.push(`<span class="eff-badge warn">${ico('eff_sword', 'xs')}${p.combatTimer.toFixed(1)}s</span>`);
     } else {
-      badges.push(`<span class="eff-badge ok">${ico('cat_healing', 'xs')}REGEN</span>`);
+      badges.push(`<span class="eff-badge ok">${ico('cat_healing', 'xs')}回復中</span>`);
     }
     if (p.shieldBlockCd > 0) {
       badges.push(`<span class="eff-badge warn">${ico('cat_shield', 'xs')}${p.shieldBlockCd.toFixed(1)}s</span>`);
@@ -2039,11 +2186,11 @@ export class DevasUIController {
       const hpR = Math.max(0, Math.min(100, (tp.hp / Math.max(1, tp.maxHp)) * 100));
       const distM = Math.round(Math.hypot(tp.x - p.x, tp.y - p.y) / TILE_SIZE);
       return `
-        <div class="squad-card ${tp.downed ? 'downed' : ''}" data-ping-player="${tp.id}" title="Click to Ping ${tp.name}">
+        <div class="squad-card ${tp.downed ? 'downed' : ''}" data-ping-player="${tp.id}" title="點擊發送方向箭頭標記「${tp.name}」">
           ${ico(`player_${(tp.colorIdx || 0) % 5}_0`, 'xs')}
           <span style="color:${col};font-weight:800;max-width:86px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${tp.name}</span>
-          <div class="squad-hp-bg"><div class="squad-hp-fill" style="width:${hpR}%;background:${tp.downed ? '#ff4655' : col}"></div></div>
-          <span style="font-family:monospace;color:var(--val-cream);">${distM}m</span>
+          <div class="squad-hp-bg"><div class="squad-hp-fill" style="width:${hpR}%;background:${tp.downed ? '#d9534f' : col}"></div></div>
+          <span style="font-family:monospace;color:var(--rpg-ivory);">${distM}m</span>
           ${ico('ico_ping', 'xs')}
         </div>
       `;
@@ -2057,7 +2204,7 @@ export class DevasUIController {
     const s = Math.floor(game.elapsedSec % 60).toString().padStart(2, '0');
     document.getElementById('hud-timer').textContent = `${m}:${s} / 25:00`;
     document.getElementById('hud-biome').innerHTML =
-      `<span>${game.world.getBiomeNameAtPx(p.x, p.y)}</span><span>${ico('eff_sword', 'xs')} ${game.runKills}</span><span>¤ ${game.runGoldEarned}</span>`;
+      `<span>${game.world.getBiomeNameAtPx(p.x, p.y)}</span><span>${ico('eff_sword', 'xs')} ${game.runKills}</span><span>${ico('ico_gold', 'xs')} ${game.runGoldEarned}</span>`;
 
     const resHtml = Object.entries(MATERIALS).map(([k, mat]) =>
       `<div class="hud-res-pill" title="${mat.name}" style="color:${mat.color}">${ico(mat.icon, 'xs')}<b>${game.sharedResources[k] || 0}</b></div>`
@@ -2080,9 +2227,9 @@ export class DevasUIController {
         return `<div class="hot-slot ${act ? 'active' : ''}" data-hot-act="main:${idx}" title="[${idx + 1}] ${w.name}"><span class="hk">${idx + 1}</span>${ico(spr, 'md')}${sub}</div>`;
       }
       if (idx === 0 && p.loadout.mainWeapons.length === 0) {
-        return `<div class="hot-slot active" data-hot-act="main:0" title="[1] Fist (3.0 DMG)"><span class="hk">1</span>${ico('wpn_fist', 'md')}<span class="hsub">3D</span></div>`;
+        return `<div class="hot-slot active" data-hot-act="main:0" title="[1] 徒手拳擊 (3.0 DMG)"><span class="hk">1</span>${ico('wpn_fist', 'md')}<span class="hsub">3D</span></div>`;
       }
-      return `<div class="hot-slot empty" title="Empty Main [${idx + 1}]"><span class="hk">${idx + 1}</span></div>`;
+      return `<div class="hot-slot empty" title="空主手 [${idx + 1}]"><span class="hk">${idx + 1}</span></div>`;
     }).join('');
 
     const offBoxes = [0, 1].map(idx => {
@@ -2091,9 +2238,9 @@ export class DevasUIController {
         const w = WEAPON_MAP[oId];
         const act = idx === p.activeOffhandIdx;
         const spr = w.id === 'bladed_shield' ? `shd_bladed_${p.bladedShieldElement || 'fire'}` : w.sprite;
-        return `<div class="hot-slot ${act ? 'active' : ''}" data-hot-act="off:${idx}" title="[X] Offhand ${idx + 1}: ${w.name}"><span class="hk">X${idx + 1}</span>${ico(spr, 'md')}</div>`;
+        return `<div class="hot-slot ${act ? 'active' : ''}" data-hot-act="off:${idx}" title="[X] 副手 ${idx + 1}: ${w.name}"><span class="hk">X${idx + 1}</span>${ico(spr, 'md')}</div>`;
       }
-      return `<div class="hot-slot empty" title="Empty Offhand"><span class="hk">X${idx + 1}</span></div>`;
+      return `<div class="hot-slot empty" title="空副手"><span class="hk">X${idx + 1}</span></div>`;
     }).join('');
 
     const fCd = p.shieldBlockCd > 0 ? `<div class="hcd">${Math.ceil(p.shieldBlockCd)}s</div>` : '';
@@ -2107,7 +2254,7 @@ export class DevasUIController {
         const gd = GADGET_MAP[slot.id];
         const cdHtml = slot.charges <= 0 && slot.cdTimer > 0 ? `<div class="hcd">${Math.ceil(slot.cdTimer)}s</div>` : '';
         return `
-          <div class="hot-slot" style="border-color:var(--val-teal)" data-hot-act="tac:${idx}" title="[${hk}/G] ${gd.name}">
+          <div class="hot-slot" style="border-color:var(--rpg-gold)" data-hot-act="tac:${idx}" title="[${hk}/G] ${gd.name}">
             <span class="hk">${hk}</span>${ico(gd.icon, 'md')}<span class="hsub">x${slot.charges}</span>${cdHtml}
           </div>
         `;
@@ -2122,33 +2269,33 @@ export class DevasUIController {
           </div>
         `;
       }
-      return `<div class="hot-slot empty" data-hot-act="tac:${idx}" title="Empty Slot [${hk}]"><span class="hk">${hk}</span></div>`;
+      return `<div class="hot-slot empty" data-hot-act="tac:${idx}" title="空槽 [${hk}]"><span class="hk">${hk}</span></div>`;
     }).join('');
 
     const ab = st.activeAbId ? ABILITY_ITEM_MAP[st.activeAbId] : null;
     const abBox = ab
-      ? `<div class="hot-slot active" data-hot-act="noop" title="${ab.name}"><span class="hk">AB</span>${ico(ab.icon, 'md')}</div>`
-      : `<div class="hot-slot empty"><span class="hk">AB</span></div>`;
+      ? `<div class="hot-slot active" data-hot-act="noop" title="${ab.name}"><span class="hk">能</span>${ico(ab.icon, 'md')}</div>`
+      : `<div class="hot-slot empty"><span class="hk">能</span></div>`;
 
     const hotbarHtml = `
       ${mainBoxes}
-      <div class="hot-slot" data-hot-act="swap_hands" title="[V] Swap Main & Offhand"><span class="hk">V</span><b style="color:var(--val-teal);font-size:16px;">⇄</b></div>
+      <div class="hot-slot" data-hot-act="swap_hands" title="[V] 主副手互換"><span class="hk">V</span><b style="color:var(--rpg-gold-bright);font-size:16px;">⇄</b></div>
       ${offBoxes}
       <div class="hot-sep"></div>
-      <div class="hot-slot" data-hot-act="block_f" title="[F] Shield Block / Perfect Parry"><span class="hk">F</span>${ico('cat_shield', 'md')}${fCd}</div>
-      <div class="hot-slot" data-hot-act="skill_e" title="[E / Double-E] Weapon Skill"><span class="hk">E</span>${ico('cat_weapon', 'md')}${eCd}</div>
+      <div class="hot-slot" data-hot-act="block_f" title="[F] 盾牌格擋 / 完美格擋"><span class="hk">F</span>${ico('cat_shield', 'md')}${fCd}</div>
+      <div class="hot-slot" data-hot-act="skill_e" title="[E / 雙擊E] 武器技能"><span class="hk">E</span>${ico('cat_weapon', 'md')}${eCd}</div>
       <div class="hot-sep"></div>
       ${tacBoxes}
       ${abBox}
       <div class="hot-sep"></div>
-      <div class="hot-slot ${game.autoAttack ? 'on-toggle' : ''}" data-hot-act="toggle_auto" title="[Y] Auto-Attack">
+      <div class="hot-slot ${game.autoAttack ? 'on-toggle' : ''}" data-hot-act="toggle_auto" title="[Y] 自動攻擊">
         <span class="hk">Y</span>${ico('eff_sword', 'sm')}<span class="hsub">${game.autoAttack ? 'AUTO' : 'OFF'}</span>
       </div>
-      <div class="hot-slot ${game.autoAim ? 'on-toggle' : ''}" data-hot-act="toggle_aim" title="[T] Auto-Aim">
+      <div class="hot-slot ${game.autoAim ? 'on-toggle' : ''}" data-hot-act="toggle_aim" title="[T] 自動瞄準">
         <span class="hk">T</span>${ico('ico_arrow_buff', 'sm')}<span class="hsub">${game.autoAim ? 'AIM' : 'OFF'}</span>
       </div>
-      <div class="hot-slot" data-hot-act="ping_dir" title="[P / Middle-Click] Arrow Ping">
-        <span class="hk">P</span>${ico('ico_ping', 'sm')}<span class="hsub">PING</span>
+      <div class="hot-slot" data-hot-act="ping_dir" title="[P / 中鍵] 方向箭頭標記">
+        <span class="hk">P</span>${ico('ico_ping', 'sm')}<span class="hsub">標記</span>
       </div>
     `;
 

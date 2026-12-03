@@ -51,7 +51,7 @@ export const SUBTYPE_LORE = {
   },
   magic_beam: {
     trigger: '左鍵/自動', name: '技能：魔法光束 Magic Beam',
-    desc: '射出光束（雷射）。'
+    desc: '射出貫穿魔法光束，對光束路徑上的所有敵人造成傷害。'
   }
 };
 
@@ -465,7 +465,7 @@ export const WEAPONS = [
   ].map(([id, code, name, en, el, col, spr, lore]) => ({
     id, code, name, en, category: 'wand', subtype: 'beam', cost: 3, rarity: 'rare', nameColor: col, sprite: spr,
     stats: { magicDmg: 3.5, baseMana: 1500, [`em_${el}`]: 4.0, atkSpd: 0.6, manaCost: 1000, range: 520 },
-    lore, abilities: [S('左鍵/自動', '技能：元素魔法光束', `射出${name.slice(0, 2)}屬性光束（4.0 對應元素 EM）。消耗 1000 Mana。`)]
+    lore, abilities: [S('左鍵/自動', '技能：元素魔法光束', `射出${name.slice(0, 2)}屬性貫穿光束，對直線路徑上所有敵人造成傷害並施加 4.0 對應元素 EM。消耗 1000 Mana。`)]
   })),
   {
     id: 'rainbow_wand', code: 8020, name: '彩虹法杖', en: 'Rainbow Wand',
@@ -473,7 +473,7 @@ export const WEAPONS = [
     stats: { magicDmg: 7.5, baseMana: 2500, atkSpd: 0.6, manaCost: 1500, range: 540,
       em_fire: 1.0, em_water: 1.0, em_wind: 1.0, em_earth: 1.0, em_light: 1.0, em_dark: 1.0 },
     lore: '天翻地覆。',
-    abilities: [S('左鍵/自動', '技能：魔法光束', '射出同時施加全 6 種元素（各 1.0 EM）的光束。消耗 1500 Mana。')]
+    abilities: [S('左鍵/自動', '技能：魔法光束', '射出貫穿全場直線路徑所有敵人的彩虹光束，同時施加全 6 種元素（各 1.0 EM）。消耗 1500 Mana。')]
   },
   ...[
     ['healing_wand', 8040, '回復法杖', 'Healing Wand', 2, 'uncommon', 'wpn_healing_wand', 2.5, 500, 5.0, 750, 1.5],
@@ -483,7 +483,7 @@ export const WEAPONS = [
     id, code, name, en, category: 'wand', subtype: 'healing_wand', cost, rarity, sprite: spr, healAmount: heal,
     stats: { magicDmg: md, dmg: 1.5, baseMana: bm, atkSpd: cd, manaCost: mana, range: 520 },
     lore: '治療系法杖。',
-    abilities: [S('左鍵/自動', '技能：回復光束 Healing Beam', `射出可回復隊友 ${heal} HP 的光束（每當擊中敵人時，依目標每 1 點最大 HP 增加 1% DMG，最多 200%）。消耗 ${mana} Mana。`)]
+    abilities: [S('左鍵/自動', '技能：回復光束 Healing Beam', `射出可回復隊友 ${heal} HP 並貫穿路徑上所有敵人的光束（對每位命中的敵人依目標每 1 點最大 HP 增加 1% DMG，最多 200%）。消耗 ${mana} Mana。`)]
   })),
   {
     id: 'waltz', code: 8060, name: '華爾茲', en: 'Waltz',
