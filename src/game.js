@@ -589,6 +589,20 @@ export class DevasGameEngine {
 
     if (!this.pausedForModal) {
       this.update(dt);
+    } else if (this.net.connected) {
+      // Keep Co-op network sync alive even while picking a Level-Up card so teammates never freeze or desync!
+      this.netSyncTimer += dt;
+      if (this.netSyncTimer >= 0.05) {
+        this.netSyncTimer = 0;
+        this._broadcastLocalPlayerState();
+      }
+      if (this.net.isHost) {
+        this.hostMobSyncTimer = (this.hostMobSyncTimer || 0) + dt;
+        if (this.hostMobSyncTimer >= 0.12) {
+          this.hostMobSyncTimer = 0;
+          this._broadcastHostMonsters();
+        }
+      }
     }
     this.render();
     this.ui.updateHud?.(this);
@@ -695,13 +709,13 @@ export class DevasGameEngine {
     if (!this.net.connected || this.net.isHost) {
       updateMonsters(dt, this);
     } else {
-      // Smoothly interpolate Host-synced monsters on peer clients
+      // Smoothly interpolate Host-synced monsters on peer clients (snappy 10Hz sync!)
       for (const m of this.monsters) {
         if (m.dead) continue;
         if (m.flashTimer > 0) m.flashTimer = Math.max(0, m.flashTimer - dt);
         if (m.targetX !== undefined) {
-          m.x += (m.targetX - m.x) * Math.min(1, dt * 12);
-          m.y += (m.targetY - m.y) * Math.min(1, dt * 12);
+          m.x += (m.targetX - m.x) * Math.min(1, dt * 18);
+          m.y += (m.targetY - m.y) * Math.min(1, dt * 18);
         }
       }
     }
@@ -709,16 +723,16 @@ export class DevasGameEngine {
     this._updateXpGems(dt);
     this._updateVisualEffects(dt);
 
-    // Broadcast local player state to 5P Co-op Room (~15 Hz)
+    // Broadcast local player state to 5P Co-op Room (~30 Hz for ultra-responsive movement!)
     this.netSyncTimer += dt;
-    if (this.netSyncTimer >= 0.065 && this.net.connected) {
+    if (this.netSyncTimer >= 0.033 && this.net.connected) {
       this.netSyncTimer = 0;
       this._broadcastLocalPlayerState();
     }
 
-    // Host broadcasts authoritative monster/Boss/time/building snapshot (~5 Hz)
+    // Host broadcasts authoritative monster/Boss/time/building snapshot (~10 Hz!)
     this.hostMobSyncTimer = (this.hostMobSyncTimer || 0) + dt;
-    if (this.hostMobSyncTimer >= 0.20 && this.net.connected && this.net.isHost) {
+    if (this.hostMobSyncTimer >= 0.10 && this.net.connected && this.net.isHost) {
       this.hostMobSyncTimer = 0;
       this._broadcastHostMonsters();
     }
@@ -774,25 +788,62 @@ export class DevasGameEngine {
   _broadcastLocalPlayerState() {
     const lp = this.localPlayer;
     if (!lp || !this.net.connected) return;
-    this.net.send({
+    this._stateTickCount = (this._stateTickCount || 0) + 1;
+    const loKey = JSON.stringify(lp.loadout);
+    const sendLoadout = (loKey !== this._lastSentLoadoutKey) || (this._stateTickCount % 15 === 0);
+    if (sendLoadout) this._lastSentLoadoutKey = loKey;
+
+    const payload = {
       type: 'player_state',
       name: lp.name,
       colorIdx: lp.colorIdx,
       x: Math.round(lp.x), y: Math.round(lp.y),
+      vx: Math.round(lp.moveVx || 0), vy: Math.round(lp.moveVy || 0),
       aim: Math.round(this.getAimAngle(lp) * 100) / 100,
       hp: Math.round(lp.hp), maxHp: lp.maxHp,
       extraHealth: Math.round(lp.extraHealth || 0),
-      downed: lp.downed, facing: lp.facing,
+      downed: Boolean(lp.downed), facing: lp.facing,
       walkAnim: Math.round(lp.walkAnim * 10) / 10,
       shieldGuard: Math.round((lp.shieldGuardTimer || 0) * 100) / 100,
       bladedElem: lp.bladedShieldElement || 'fire',
       activeMainIdx: lp.activeMainIdx || 0,
-      activeOffhandIdx: lp.activeOffhandIdx || 0,
-      loadout: lp.loadout
-    });
+      activeOffhandIdx: lp.activeOffhandIdx || 0
+    };
+    if (sendLoadout) payload.loadout = lp.loadout;
+    this.net.send(payload);
   }
 
   _updateSinglePlayer(p, dt) {
+    // Remote peer: NEVER run local recomputePlayer HP scaling or local DoTs on them!
+    // Their HP, MaxHP, Downed state & position come 100% authoritatively from their own client's player_state!
+    if (p.isRemote) {
+      if (p.downed) {
+        const rescuer = this.players.find(other => !other.isRemote && !other.downed && Math.hypot(other.x - p.x, other.y - p.y) <= 90);
+        if (rescuer || (p.reviveProgress || 0) >= 10) {
+          if (rescuer) p.reviveProgress = (p.reviveProgress || 0) + dt * 2.5;
+          if (p.reviveProgress >= 10) {
+            p.reviveProgress = 0;
+            if (this.net?.connected) {
+              this.net.send({ type: 'revive_player', targetId: p.id, by: rescuer?.name || this.localPlayer?.name || '隊友' });
+            }
+          }
+        }
+      }
+      if (p.targetX !== undefined && p.targetY !== undefined) {
+        p.targetX += (p.remoteVx || 0) * dt;
+        p.targetY += (p.remoteVy || 0) * dt;
+        const distJump = Math.hypot(p.targetX - p.x, p.targetY - p.y);
+        if (distJump > 260) {
+          p.x = p.targetX; p.y = p.targetY;
+        } else {
+          const alpha = Math.min(1, dt * 24);
+          p.x += (p.targetX - p.x) * alpha;
+          p.y += (p.targetY - p.y) * alpha;
+        }
+      }
+      return;
+    }
+
     this.recomputePlayer(p);
     const st = p.computed;
 
@@ -915,20 +966,6 @@ export class DevasGameEngine {
       p.hp = Math.min(p.maxHp, p.hp + (p.maxHp * (pctPerSec / 100)) * dt * st.healRate);
     }
 
-    // Smooth Remote Peer Position Interpolation
-    if (p.isRemote) {
-      if (p.targetX !== undefined && p.targetY !== undefined) {
-        const distJump = Math.hypot(p.targetX - p.x, p.targetY - p.y);
-        if (distJump > 420) {
-          p.x = p.targetX; p.y = p.targetY;
-        } else {
-          p.x += (p.targetX - p.x) * Math.min(1, dt * 15);
-          p.y += (p.targetY - p.y) * Math.min(1, dt * 15);
-        }
-      }
-      return;
-    }
-
     // AI Companion Logic
     if (p.isAi) {
       this._updateAiCompanion(p, dt);
@@ -946,6 +983,8 @@ export class DevasGameEngine {
     if (moving) {
       const len = Math.hypot(mx, my);
       mx /= len; my /= len;
+      p.moveVx = mx * st.speedPx;
+      p.moveVy = my * st.speedPx;
       if (mx !== 0) p.facing = mx > 0 ? 1 : -1;
       p.walkAnim += dt * 8;
       const nx = Math.max(48, Math.min(WORLD_PX - 48, p.x + mx * st.speedPx * dt));
@@ -965,6 +1004,9 @@ export class DevasGameEngine {
         p.mana -= drain;
         p.stamina = Math.min(p.maxStamina, p.stamina + drain * 0.6);
       }
+    } else {
+      p.moveVx = 0;
+      p.moveVy = 0;
     }
 
     // Stamina Regeneration (Devas §4.1: x2 standing still, x2 out of combat, x1.5 walking)
@@ -1455,6 +1497,7 @@ export class DevasGameEngine {
       }
       return;
     }
+    if (player === this.localPlayer && this.pausedForModal) return;
     if (player.effects.parry_invuln > 0) return;
 
     const st = player.computed;
@@ -1823,6 +1866,37 @@ export class DevasGameEngine {
       }
     }
 
+    // Guarantee pool ALWAYS has at least 4 distinct choices so the 3-Choose-1 modal NEVER shows only 2 cards!
+    const shuffledStats = [...statChoices].sort(() => Math.random() - 0.5);
+    for (const sc of shuffledStats) {
+      if (pool.length >= 4) break;
+      if (!pool.some(c => c.kind === 'temp_stat' && c.statKey === sc.key)) {
+        pool.push({
+          kind: 'temp_stat',
+          statKey: sc.key,
+          icon: sc.icon,
+          title: sc.label,
+          badge: '0 Cost · 當局永久',
+          color: sc.col,
+          desc: '直接強化本局角色六維基礎戰力！'
+        });
+      }
+    }
+    for (const gd of [...GADGETS].sort(() => Math.random() - 0.5)) {
+      if (pool.length >= 4) break;
+      if (!pool.some(c => c.kind === 'gadget' && c.id === gd.id)) {
+        pool.push({
+          kind: 'gadget',
+          id: gd.id,
+          icon: gd.icon || 'cat_gadget',
+          title: gd.name,
+          badge: `0 Cost · x${gd.maxCharges} (${gd.cd}s)`,
+          color: '#36D6FF',
+          desc: gd.desc
+        });
+      }
+    }
+
     // Pick 3 distinct cards (Every 10 levels when level > 50, guarantee a +3 Max Cost milestone card!)
     const shuffled = pool.sort(() => Math.random() - 0.5);
     let finalCards;
@@ -2131,11 +2205,13 @@ export class DevasGameEngine {
         if (msg.senderColorIdx !== undefined) rp.colorIdx = msg.senderColorIdx;
         rp.targetX = msg.x;
         rp.targetY = msg.y;
+        rp.remoteVx = msg.vx || 0;
+        rp.remoteVy = msg.vy || 0;
         rp.remoteAim = msg.aim ?? rp.remoteAim ?? 0;
-        rp.hp = msg.hp;
-        rp.maxHp = msg.maxHp;
+        rp.downed = Boolean(msg.downed);
+        rp.maxHp = Math.max(1, msg.maxHp || rp.maxHp || 100);
+        rp.hp = rp.downed ? 0 : Math.max(1, msg.hp ?? rp.hp ?? rp.maxHp);
         rp.extraHealth = msg.extraHealth || 0;
-        rp.downed = msg.downed;
         rp.facing = msg.facing || 1;
         rp.walkAnim = msg.walkAnim ?? rp.walkAnim;
         rp.shieldGuardTimer = msg.shieldGuard || 0;
