@@ -15,7 +15,7 @@ import {
   computePlayerStats, applyHyperbolicDefense, applyTrueDefense, canFitInCost, getEffectiveMaxCost
 } from './engine/statsEngine.js';
 import {
-  createAffinityState, applyElementalMastery, tickEntityElementEffects, getEffectiveMaxAffinity
+  createAffinityState, applyElementalMastery, tickEntityElementEffects, getEffectiveMaxAffinity, bossDebuffDur
 } from './engine/elementSystem.js';
 import { WorldMap } from './world/worldMap.js';
 import { createMonsterEntity, updateMonsters, ALL_BOSS_IDS } from './entities/monster.js';
@@ -102,6 +102,11 @@ export class DevasGameEngine {
       if (e.code === kb.backpack) {
         e.preventDefault();
         this.ui.togglePanel('backpack');
+        return;
+      }
+      if (e.code === (kb.perksMenu || 'KeyK')) {
+        e.preventDefault();
+        this.ui.togglePanel('perks');
         return;
       }
       if (e.code === kb.buildMenu) {
@@ -437,8 +442,12 @@ export class DevasGameEngine {
     this.pings = [];
 
     this.waveTimer = 1.0;
+    this.lastFiveMinTier = 0;
+    this._announced10MinSight = false;
     this.netSyncTimer = 0;
     this.hostMobSyncTimer = 0;
+    this.vfxSyncTimer = 0;
+    this._outgoingVfx = [];
     this.pendingLevelUps = 0;
     this.pendingLevelUpLevels = [];
     this.currentCardChoices = null;
@@ -592,6 +601,25 @@ export class DevasGameEngine {
 
     const isAuthoritativeHost = !this.net.connected || this.net.isHost;
 
+    // Every 5 minutes (300s): boost ALL living enemies' HP & DMG by +5% (new spawns also inherit this in createMonsterEntity!)
+    const curFiveMinTier = Math.floor(this.elapsedSec / 300);
+    if (curFiveMinTier > this.lastFiveMinTier) {
+      this.lastFiveMinTier = curFiveMinTier;
+      for (const mon of this.monsters) {
+        if (mon.dead) continue;
+        mon.maxHp = Math.round(mon.maxHp * 1.05);
+        mon.hp = Math.round(mon.hp * 1.05);
+        mon.dmg *= 1.05;
+      }
+      this.ui.showToast?.(`⚠️ 第 ${curFiveMinTier * 5} 分鐘浪潮強化：全場敵人 HP 與攻擊力 +5%！`);
+    }
+
+    // After 10 minutes (600s): all enemies gain true-sight against invisible players!
+    if (this.elapsedSec >= 600 && !this._announced10MinSight) {
+      this._announced10MinSight = true;
+      this.ui.showToast?.('👁️ 10:00 警戒升級：所有敵人現已能看穿隱形玩家！');
+    }
+
     // Check 5-Stage Boss Timeline Milestones (Host-authoritative in co-op!)
     if (isAuthoritativeHost) {
       for (const bm of BOSS_TIMESTAMPS) {
@@ -675,24 +703,58 @@ export class DevasGameEngine {
       this._broadcastLocalPlayerState();
     }
 
-    // Host broadcasts authoritative monster/Boss snapshot (~5 Hz)
+    // Host broadcasts authoritative monster/Boss/time/building snapshot (~5 Hz)
     this.hostMobSyncTimer = (this.hostMobSyncTimer || 0) + dt;
     if (this.hostMobSyncTimer >= 0.20 && this.net.connected && this.net.isHost) {
       this.hostMobSyncTimer = 0;
-      const mobList = this.monsters.filter(m => !m.dead).slice(0, 85).map(m => ({
-        i: m.id, d: m.defId,
-        x: Math.round(m.x), y: Math.round(m.y),
-        h: Math.round(m.hp * 10) / 10, mh: m.maxHp,
-        w: Math.round((m.specialWindup || 0) * 100) / 100
-      }));
-      this.net.send({
-        type: 'host_monsters_sync',
-        elapsedSec: Math.round(this.elapsedSec * 10) / 10,
-        kills: this.runKills,
-        gold: this.runGoldEarned,
-        mobs: mobList
-      });
+      this._broadcastHostMonsters();
     }
+
+    // Flush batched particle, ring, beam, slash & projectile VFX (~16 Hz) to all teammates!
+    this.vfxSyncTimer = (this.vfxSyncTimer || 0) + dt;
+    if (this.vfxSyncTimer >= 0.06 && this.net.connected && this._outgoingVfx.length > 0) {
+      this.vfxSyncTimer = 0;
+      const batch = this._outgoingVfx.splice(0, 40);
+      this.net.send({ type: 'net_vfx', items: batch });
+    }
+  }
+
+  _queueNetVfx(item) {
+    if (!this.net?.connected) return;
+    if (this._outgoingVfx.length < 120) {
+      this._outgoingVfx.push(item);
+    }
+  }
+
+  _broadcastHostMonsters() {
+    if (!this.net?.connected || !this.net?.isHost) return;
+    const alive = this.monsters.filter(m => !m.dead);
+    // Prioritize Bosses first so they are NEVER truncated by the 85-mob snapshot cap!
+    const bosses = alive.filter(m => m.isBoss);
+    const regulars = alive.filter(m => !m.isBoss);
+    const ordered = [...bosses, ...regulars].slice(0, 85);
+    const mobList = ordered.map(m => ({
+      i: m.id, d: m.defId,
+      x: Math.round(m.x), y: Math.round(m.y),
+      h: Math.round(m.hp * 10) / 10, mh: m.maxHp,
+      w: Math.round((m.specialWindup || 0) * 100) / 100,
+      enr: m.bossEnraged ? 1 : 0,
+      fw: m.isFinalWaveBoss ? 1 : 0
+    }));
+    const bldList = this.buildings.filter(b => b.hp > 0).map(b => ({
+      id: b.id, type: b.type, tx: b.tx, ty: b.ty,
+      x: Math.round(b.x), y: Math.round(b.y),
+      hp: Math.round(b.hp), maxHp: Math.round(b.maxHp || b.hp),
+      ownerId: b.ownerId || ''
+    }));
+    this.net.send({
+      type: 'host_monsters_sync',
+      elapsedSec: Math.round(this.elapsedSec * 10) / 10,
+      kills: this.runKills,
+      gold: this.runGoldEarned,
+      mobs: mobList,
+      blds: bldList
+    });
   }
 
   _broadcastLocalPlayerState() {
@@ -1029,7 +1091,8 @@ export class DevasGameEngine {
   }
 
   spawnProjectile(opts) {
-    this.projectiles.push({
+    const isVisualOnly = Boolean(opts.visualOnly);
+    const pr = {
       id: this.nextProjId++,
       x: opts.x, y: opts.y,
       startX: opts.x, startY: opts.y,
@@ -1052,8 +1115,26 @@ export class DevasGameEngine {
       leavesInfernoEmber: Boolean(opts.leavesInfernoEmber),
       virtuosoMode: opts.virtuosoMode ?? null,
       breaksResources: Boolean(opts.breaksResources),
+      visualOnly: isVisualOnly,
       hitIds: new Set()
-    });
+    };
+    this.projectiles.push(pr);
+
+    // Sync local player shots & Host monster/Boss projectiles to all teammates!
+    if (!isVisualOnly && this.net?.connected) {
+      const shouldSync = (pr.fromTeam && (!pr.ownerPlayer || pr.ownerPlayer === this.localPlayer)) ||
+                         (!pr.fromTeam && this.net.isHost);
+      if (shouldSync) {
+        this._queueNetVfx({
+          k: 'pr',
+          x: Math.round(pr.x), y: Math.round(pr.y),
+          vx: Math.round(pr.vx), vy: Math.round(pr.vy),
+          c: pr.color, r: Math.round(pr.radius), md: Math.round(pr.maxDist),
+          whw: Math.round(pr.waveHalfWidth), ang: Math.round(pr.angle * 100) / 100,
+          sf: pr.isSpecialFlash ? 1 : 0, wz: pr.isWaltzEcho ? 1 : 0, ft: pr.fromTeam ? 1 : 0
+        });
+      }
+    }
   }
 
   _spawnInfernoEmber(ownerPlayer, x, y) {
@@ -1072,10 +1153,11 @@ export class DevasGameEngine {
       pr.x += pr.vx * dt;
       pr.y += pr.vy * dt;
       if (Math.hypot(pr.x - pr.startX, pr.y - pr.startY) >= pr.maxDist) {
-        if (pr.leavesInfernoEmber) this._spawnInfernoEmber(pr.ownerPlayer, pr.x, pr.y);
+        if (!pr.visualOnly && pr.leavesInfernoEmber) this._spawnInfernoEmber(pr.ownerPlayer, pr.x, pr.y);
         pr.dead = true;
         continue;
       }
+      if (pr.visualOnly) continue;
 
       if (pr.fromTeam) {
         const hitWaveCheck = (tx, ty, targetRadius) => {
@@ -1118,14 +1200,14 @@ export class DevasGameEngine {
             }
             this.applyPlayerAttackToMonster(pr.ownerPlayer || this.localPlayer, m, finalRaw, pr.em, 0.5);
 
-            // Cagebirds Normal Attack (Flutter): extra 3x3 block blast (half-width = 1.5 * BLOCK = 96px) applying same DMG & EM/Clipped Wings to all enemies in range!
+            // Cagebirds Normal Attack (Flutter): extra 10x10 block blast (half-width = 5.0 * BLOCK = 320px) applying same DMG & EM/Clipped Wings to all enemies in range!
             if (pr.isCagebirdsBlade) {
-              const half3x3 = 1.5 * BLOCK;
-              this.createExplosionRing(m.x, m.y, half3x3, '#36D6FF');
-              this.spawnBurstParticles(m.x, m.y, '#36D6FF', 10);
+              const half10x10 = 5.0 * BLOCK;
+              this.createExplosionRing(m.x, m.y, half10x10, '#36D6FF');
+              this.spawnBurstParticles(m.x, m.y, '#36D6FF', 16);
               for (const sub of this.monsters) {
                 if (sub.dead) continue;
-                if (Math.abs(sub.x - m.x) <= half3x3 + sub.radius && Math.abs(sub.y - m.y) <= half3x3 + sub.radius) {
+                if (Math.abs(sub.x - m.x) <= half10x10 + sub.radius && Math.abs(sub.y - m.y) <= half10x10 + sub.radius) {
                   this.applyPlayerAttackToMonster(pr.ownerPlayer || this.localPlayer, sub, finalRaw, pr.em, 0.25);
                 }
               }
@@ -1134,7 +1216,7 @@ export class DevasGameEngine {
             // Virtuoso musical AoE effects (Lore exact: Nocturne 4-block -5% SPD 3s, Aria 5-block bounce, Requiem 3-block 100% slow 3s + 1s Blindness)
             if (pr.virtuosoMode !== null) {
               if (pr.virtuosoMode === 0) {
-                for (const sub of this.getMonstersInRadius(pr.x, pr.y, 4 * BLOCK)) sub.effects.nocturne_slow = 3.0;
+                for (const sub of this.getMonstersInRadius(pr.x, pr.y, 4 * BLOCK)) sub.effects.nocturne_slow = bossDebuffDur(sub, 3.0);
               } else if (pr.virtuosoMode === 1) {
                 this.createExplosionRing(pr.x, pr.y, 5 * BLOCK, '#55FF66');
                 for (const sub of this.getMonstersInRadius(pr.x, pr.y, 5 * BLOCK)) {
@@ -1144,8 +1226,8 @@ export class DevasGameEngine {
               } else if (pr.virtuosoMode === 2) {
                 this.createExplosionRing(pr.x, pr.y, 3 * BLOCK, '#FFAA00');
                 for (const sub of this.getMonstersInRadius(pr.x, pr.y, 3 * BLOCK)) {
-                  sub.effects.requiem_root = 3.0;
-                  sub.effects.blindness = 1.0;
+                  sub.effects.requiem_root = bossDebuffDur(sub, 3.0);
+                  sub.effects.blindness = bossDebuffDur(sub, 1.0);
                 }
               }
             }
@@ -1159,11 +1241,20 @@ export class DevasGameEngine {
           }
         }
       } else {
-        // Enemy projectile hitting buildings or players
+        // Enemy projectile hitting buildings or players (EVERY Boss bullet instantly destroys any player building!)
+        const isBossBullet = Boolean(pr.sourceMonster?.isBoss);
         for (const b of this.buildings) {
-          if (b.hp > 0 && b.solid && Math.hypot(b.x - pr.x, b.y - pr.y) <= 28) {
-            b.hp -= pr.dmg * 0.7;
-            b.flashTimer = 0.1;
+          if (b.hp <= 0) continue;
+          if ((isBossBullet || b.solid) && Math.hypot(b.x - pr.x, b.y - pr.y) <= (isBossBullet ? 32 + pr.radius : 28)) {
+            if (isBossBullet) {
+              b.hp = 0;
+              this.createExplosionRing(b.x, b.y, 68, '#FF4D36');
+              this.spawnBurstParticles(b.x, b.y, '#FF4D36', 14);
+              this.spawnFloatingText(b.x, b.y - 22, '💥 首領彈幕摧毀建築!', '#FF4D36', true);
+            } else {
+              b.hp -= pr.dmg * 0.7;
+              b.flashTimer = 0.1;
+            }
             pr.dead = true;
             break;
           }
@@ -1333,8 +1424,13 @@ export class DevasGameEngine {
     if (player.effects.parry_invuln > 0) return;
 
     const st = player.computed;
-    // Pearl of Abyss aura (-25% monster damage)
+    // Pearl of Abyss aura (-25% monster damage) + Wave Sensor 1.5x DMG to Glowing players!
     let incoming = rawDmg;
+    const isPlayerGlowing = Boolean((player.effects?.glowing || 0) > 0 || st.selfGlowing);
+    if (monster?.isWaveSensor && isPlayerGlowing) {
+      incoming *= 1.5;
+      this.spawnFloatingText(player.x, player.y - 44, '👁️ 波動鎖定 1.5×!', '#FFF570', true);
+    }
     for (const ally of this.players) {
       if (!ally.downed && ally.loadout?.perks?.includes('pearl_of_abyss') && Math.hypot(ally.x - player.x, ally.y - player.y) <= 768) {
         incoming *= 0.75;
@@ -1353,7 +1449,7 @@ export class DevasGameEngine {
         this.createExplosionRing(player.x, player.y, 120, '#FFD700');
         this.spawnFloatingText(player.x, player.y - 44, '⚡ 完美格擋 100%! (無冷卻)', '#FFD700', true);
         if (monster && !monster.dead) {
-          monster.effects.stun = 1.5;
+          monster.effects.stun = bossDebuffDur(monster, 1.5);
           this.dealTrueDamage(monster, 10 + st.def * 0.2, player, '#FFD700');
         }
         return;
@@ -1780,15 +1876,15 @@ export class DevasGameEngine {
       const sy = Math.max(80, Math.min(WORLD_PX - 80, p.y + Math.sin(ang) * dist));
       const biome = this.world.getBiomeAtPx(sx, sy);
 
-      let pool = ['slime_water', 'slime_earth', 'mob_goblin'];
+      let pool = ['slime_water', 'slime_earth', 'mob_goblin', 'mob_wave_sensor'];
       if (biome === 1 || this.elapsedSec > 240) {
-        pool = ['slime_earth', 'mob_goblin', 'mob_wind_sprite', 'slime_water'];
+        pool = ['slime_earth', 'mob_goblin', 'mob_wind_sprite', 'slime_water', 'mob_wave_sensor'];
       }
       if (biome === 2 || this.elapsedSec > 540) {
-        pool = ['slime_fire', 'mob_skeleton_mage', 'mob_golem', 'mob_wind_sprite', 'slime_water'];
+        pool = ['slime_fire', 'mob_skeleton_mage', 'mob_golem', 'mob_wind_sprite', 'mob_wave_sensor'];
       }
       if (biome === 3 || this.elapsedSec > 960) {
-        pool = ['mob_lux_sentinel', 'mob_void_wraith', 'mob_skeleton_mage', 'mob_golem'];
+        pool = ['mob_lux_sentinel', 'mob_void_wraith', 'mob_skeleton_mage', 'mob_golem', 'mob_wave_sensor'];
       }
       const defId = pool[Math.floor(Math.random() * pool.length)];
       this.monsters.push(createMonsterEntity(this.nextMonsterId++, defId, sx, sy, this.elapsedSec, this.players.length));
@@ -1826,10 +1922,37 @@ export class DevasGameEngine {
     const mythicBosses = ['boss_destroyer_dragon', 'boss_proto_destroyer'];
     const pool = this.runBossKills >= 2 ? mythicBosses : legBosses;
     const pick = pool[Math.floor(Math.random() * pool.length)];
-    const boss = createMonsterEntity(this.nextMonsterId++, pick, ax + 90, ay - 90, this.elapsedSec, this.players.length);
+
+    // Pick a guaranteed open, in-bounds spawn spot clear of solid buildings around the Altar!
+    let sx = Math.max(160, Math.min(WORLD_PX - 160, ax + 150));
+    let sy = Math.max(160, Math.min(WORLD_PX - 160, ay - 110));
+    for (const rad of [150, 210, 270]) {
+      let found = false;
+      for (let k = 0; k < 8; k++) {
+        const a = (Math.PI * 2 * k) / 8;
+        const cx = Math.max(160, Math.min(WORLD_PX - 160, ax + Math.cos(a) * rad));
+        const cy = Math.max(160, Math.min(WORLD_PX - 160, ay + Math.sin(a) * rad));
+        const blocked = this.buildings.some(b => b.hp > 0 && b.solid && Math.hypot(b.x - cx, b.y - cy) < 76);
+        if (!blocked) {
+          sx = cx; sy = cy; found = true; break;
+        }
+      }
+      if (found) break;
+    }
+
+    const boss = createMonsterEntity(this.nextMonsterId++, pick, sx, sy, this.elapsedSec, this.players.length);
     boss.isFinalWaveBoss = false; // Altar-summoned Mythic Bosses drop full Mythic loot/resonance WITHOUT ending the run early!
     this.monsters.push(boss);
-    this.ui.showToast?.(`討伐祭壇啟動：召喚「${boss.name}」（擊敗後可繼續征戰）！`);
+
+    // Dramatic summoning VFX + immediate Co-op Host sync so all teammates see the Boss right away!
+    this.spawnLightningArc(ax, ay, sx, sy, '#FFD700');
+    this.createExplosionRing(sx, sy, 220, boss.projColor || '#FFD700');
+    this.spawnBurstParticles(sx, sy, '#FFD700', 28);
+    this.ui.showToast?.(`🔥 討伐祭壇啟動：召喚「${boss.name}」（擊敗後可繼續征戰）！`);
+    if (this.net?.connected && this.net?.isHost) {
+      this._broadcastHostMonsters();
+    }
+    return boss;
   }
 
   finishRun(victory, summaryReason) {
@@ -1985,7 +2108,33 @@ export class DevasGameEngine {
       this._addPingBeacon(msg.senderId, label, msg.senderColorIdx ?? 0, msg.x, msg.y);
     } else if (msg.type === 'net_slash') {
       this.slashArcs.push({ x: msg.x, y: msg.y, angle: msg.a, radius: msg.r, color: msg.c, life: 0.16, maxLife: 0.16 });
+    } else if (msg.type === 'net_vfx' && Array.isArray(msg.items)) {
+      for (const it of msg.items) {
+        if (it.k === 'p') this.spawnBurstParticles(it.x, it.y, it.c, it.n || 8, true);
+        else if (it.k === 'r') this.createExplosionRing(it.x, it.y, it.r, it.c, true);
+        else if (it.k === 'l') this.spawnLightningArc(it.x1, it.y1, it.x2, it.y2, it.c, true);
+        else if (it.k === 's') this.spawnSlashArc(it.x, it.y, it.a, it.r, it.c, true);
+        else if (it.k === 'pr') {
+          this.spawnProjectile({
+            x: it.x, y: it.y, vx: it.vx, vy: it.vy,
+            color: it.c, radius: it.r, maxDist: it.md,
+            waveHalfWidth: it.whw || 0, angle: it.ang,
+            isSpecialFlash: Boolean(it.sf), isWaltzEcho: Boolean(it.wz),
+            fromTeam: Boolean(it.ft), visualOnly: true
+          });
+        }
+      }
     } else if (msg.type === 'host_monsters_sync' && !this.net.isHost) {
+      // Sync authoritative Game Clock (Time!) from Host so all players share identical time
+      if (typeof msg.elapsedSec === 'number') {
+        this.elapsedSec = msg.elapsedSec;
+        const syncedTier = Math.floor(this.elapsedSec / 300);
+        if (syncedTier > this.lastFiveMinTier) this.lastFiveMinTier = syncedTier;
+        if (this.elapsedSec >= 600 && !this._announced10MinSight) {
+          this._announced10MinSight = true;
+          this.ui.showToast?.('👁️ 10:00 警戒升級：所有敵人現已能看穿隱形玩家！');
+        }
+      }
       if (typeof msg.kills === 'number') this.runKills = Math.max(this.runKills, msg.kills);
       if (typeof msg.gold === 'number') this.runGoldEarned = Math.max(this.runGoldEarned, msg.gold);
       const byId = new Map(this.monsters.map(m => [m.id, m]));
@@ -2000,10 +2149,54 @@ export class DevasGameEngine {
         m.hp = sm.h;
         m.maxHp = sm.mh;
         m.specialWindup = sm.w || 0;
+        if (sm.enr) m.bossEnraged = true;
+        if (sm.fw !== undefined) m.isFinalWaveBoss = Boolean(sm.fw);
         m.dead = false;
         nextList.push(m);
       }
       this.monsters = nextList;
+
+      // Sync authoritative Buildings & HP (including Boss building destruction!) from Host
+      if (Array.isArray(msg.blds)) {
+        const nowMs = Date.now();
+        const prevByTile = new Map(this.buildings.map(b => [`${b.tx},${b.ty}`, b]));
+        const hostTiles = new Set();
+        const nextBlds = [];
+        for (const sb of msg.blds) {
+          const key = `${sb.tx},${sb.ty}`;
+          hostTiles.add(key);
+          let b = prevByTile.get(key);
+          if (!b) {
+            const bDef = BUILDING_MAP[sb.type];
+            if (!bDef) continue;
+            b = {
+              id: sb.id, type: sb.type, name: bDef.name, sprite: bDef.sprite,
+              tx: sb.tx, ty: sb.ty, x: sb.x, y: sb.y,
+              hp: sb.hp, maxHp: sb.maxHp || bDef.hp,
+              solid: bDef.solid, radius: bDef.radius || 0, range: bDef.range || 0,
+              fireRate: bDef.fireRate || 1.0, fireCd: 0.2,
+              dmg: bDef.dmg || 0, element: bDef.element || null, em: bDef.em || 0,
+              drillTimer: bDef.drillInterval || 9.0, ownerId: sb.ownerId || '', flashTimer: 0
+            };
+          } else {
+            if (sb.hp < b.hp) b.flashTimer = 0.1;
+            b.hp = sb.hp;
+            b.maxHp = sb.maxHp || b.maxHp;
+          }
+          nextBlds.push(b);
+        }
+        // Keep brand-new locally placed buildings for 1.2s while Host processes place_building; explode truly destroyed ones
+        for (const [key, oldB] of prevByTile.entries()) {
+          if (!hostTiles.has(key)) {
+            if (oldB._localPlacedAt && (nowMs - oldB._localPlacedAt) < 1200) {
+              nextBlds.push(oldB);
+            } else {
+              this.spawnBurstParticles(oldB.x, oldB.y, '#FF4D36', 10, true);
+            }
+          }
+        }
+        this.buildings = nextBlds;
+      }
     } else if (msg.type === 'client_hit_monster' && this.net.isHost) {
       const targetMob = this.monsters.find(m => !m.dead && m.id === msg.monsterId);
       const attacker = this.players.find(p => p.id === msg.senderId) || this.localPlayer;
@@ -2024,6 +2217,12 @@ export class DevasGameEngine {
     } else if (msg.type === 'place_building' && msg.bld) {
       if (!this.buildings.some(b => b.tx === msg.bld.tx && b.ty === msg.bld.ty)) {
         this.buildings.push(msg.bld);
+        // Host authoritatively summons the Altar Boss when ANY teammate places a Boss Altar & broadcasts buildings!
+        if (msg.bld.type === 'boss_altar' && this.net.isHost) {
+          this.summonAltarBoss(msg.bld.x, msg.bld.y);
+        } else if (this.net.isHost) {
+          this._broadcastHostMonsters();
+        }
       }
     } else if (msg.type === 'boss_drop' && msg.weaponId) {
       this._grantSharedBossWeaponToTeam(msg.weaponId);
@@ -2054,7 +2253,7 @@ export class DevasGameEngine {
     this.floatingTexts.push({ x, y, text, color, bold, life: bold ? 1.15 : 0.78, maxLife: bold ? 1.15 : 0.78 });
   }
 
-  spawnBurstParticles(x, y, color, count = 10) {
+  spawnBurstParticles(x, y, color, count = 10, fromNet = false) {
     for (let i = 0; i < count; i++) {
       if (this.particles.length > 180) this.particles.shift();
       const a = Math.random() * Math.PI * 2;
@@ -2068,13 +2267,16 @@ export class DevasGameEngine {
         life: 0.35 + Math.random() * 0.25
       });
     }
+    if (!fromNet && this.net?.connected) {
+      this._queueNetVfx({ k: 'p', x: Math.round(x), y: Math.round(y), c: color, n: Math.min(18, count) });
+    }
   }
 
-  spawnSlashArc(x, y, angle, radius, color) {
+  spawnSlashArc(x, y, angle, radius, color, fromNet = false) {
     this.slashArcs.push({ x, y, angle, radius, color, life: 0.16, maxLife: 0.16 });
-    if (this.net.connected && this.localPlayer && Math.hypot(x - this.localPlayer.x, y - this.localPlayer.y) < 8) {
-      this.net.send({
-        type: 'net_slash',
+    if (!fromNet && this.net?.connected) {
+      this._queueNetVfx({
+        k: 's',
         x: Math.round(x), y: Math.round(y),
         a: Math.round(angle * 100) / 100,
         r: Math.round(radius),
@@ -2083,12 +2285,23 @@ export class DevasGameEngine {
     }
   }
 
-  createExplosionRing(x, y, maxRadius, color) {
+  createExplosionRing(x, y, maxRadius, color, fromNet = false) {
     this.rings.push({ x, y, maxRadius, color, life: 0.32, maxLife: 0.32 });
+    if (!fromNet && this.net?.connected) {
+      this._queueNetVfx({ k: 'r', x: Math.round(x), y: Math.round(y), r: Math.round(maxRadius), c: color });
+    }
   }
 
-  spawnLightningArc(x1, y1, x2, y2, color) {
+  spawnLightningArc(x1, y1, x2, y2, color, fromNet = false) {
     this.lightningArcs.push({ x1, y1, x2, y2, color, life: 0.24 });
+    if (!fromNet && this.net?.connected) {
+      this._queueNetVfx({
+        k: 'l',
+        x1: Math.round(x1), y1: Math.round(y1),
+        x2: Math.round(x2), y2: Math.round(y2),
+        c: color
+      });
+    }
   }
 
   spawnAfterimage(player, x, y) {

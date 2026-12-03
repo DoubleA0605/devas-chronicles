@@ -3,6 +3,11 @@
 
 import { ELEMENTS, ELEMENT_KEYS, CLASSICAL_ELEMENTS, REACTIONS } from '../constants.js';
 
+// Boss Tenacity: All negative effect durations on Bosses are reduced to 1/4 (25%) of their original time!
+export function bossDebuffDur(target, sec) {
+  return target?.isBoss ? sec * 0.25 : sec;
+}
+
 export function createAffinityState(baseMax = 20.0) {
   const max = {};
   const cur = {};
@@ -83,7 +88,7 @@ export function applyElementalMastery(target, attacker, emMap, gameCtx) {
 
 export function applyCagebirdsClippedWings(target, gameCtx) {
   if (!target.effects) target.effects = {};
-  target.effects.clipped_wings = 10.0;
+  target.effects.clipped_wings = bossDebuffDur(target, 10.0);
   const stacks = Math.min(3, (target.effects.clipped_wings_stacks || 0) + 1);
   target.effects.clipped_wings_stacks = stacks;
 
@@ -92,14 +97,14 @@ export function applyCagebirdsClippedWings(target, gameCtx) {
   const cap = getEffectiveMaxAffinity(target, 'water');
   if (target.affinity?.water > cap) target.affinity.water = cap;
 
-  // Stack 2: Mana Regen / Special CD recharge -50% for 7s
+  // Stack 2: Mana Regen / Special CD recharge -50% for 7s (1/4 duration on Boss!)
   if (stacks >= 2) {
-    target.effects.clipped_mana_slow = 7.0;
+    target.effects.clipped_mana_slow = bossDebuffDur(target, 7.0);
   }
-  // Stack 3: Instantly removes 1500 Stamina (on monsters: 0.75s stagger + interrupts windup)
+  // Stack 3: Instantly removes 1500 Stamina (on monsters: 0.75s stagger + interrupts windup; 1/4 on Boss!)
   if (stacks >= 3) {
     if (target.isMonster) {
-      target.effects.paralysis = Math.max(target.effects.paralysis || 0, 0.75);
+      target.effects.paralysis = Math.max(target.effects.paralysis || 0, bossDebuffDur(target, 0.75));
       target.specialWindup = 0;
     } else if (typeof target.stamina === 'number') {
       target.stamina = Math.max(0, target.stamina - 1500);
@@ -113,27 +118,27 @@ function triggerPrimaryBreak(ek, target, attacker, gameCtx) {
   if (!target.effects) target.effects = {};
 
   if (ek === 'fire') {
-    target.effects.burn = 5.0;
+    target.effects.burn = bossDebuffDur(target, 5.0);
   } else if (ek === 'water') {
-    target.effects.freeze = 5.0;
+    target.effects.freeze = bossDebuffDur(target, 5.0);
     if (attacker && attacker.computed?.mainWpn?.id === 'cagebirds') {
       applyCagebirdsClippedWings(target, gameCtx);
     }
   } else if (ek === 'wind') {
-    target.effects.paralysis = 1.0;
+    target.effects.paralysis = bossDebuffDur(target, 1.0);
     if (target.specialWindup > 0) target.specialWindup = 0;
   } else if (ek === 'earth') {
-    target.effects.poison = 5.0;
+    target.effects.poison = bossDebuffDur(target, 5.0);
   } else if (ek === 'light') {
     const hadSeal = target.effects.seal > 0;
-    target.effects.seal = 10.0;
-    target.effects.glowing = Math.max(target.effects.glowing || 0, 10.0);
+    target.effects.seal = bossDebuffDur(target, 10.0);
+    target.effects.glowing = Math.max(target.effects.glowing || 0, bossDebuffDur(target, 10.0));
     if (!hadSeal && target.isMonster) {
       target.hp = Math.min(target.hp, target.baseMaxHp * 0.70);
     }
   } else if (ek === 'dark') {
-    target.effects.chaos = 10.0;
-    target.effects.darkness = Math.max(target.effects.darkness || 0, 5.0);
+    target.effects.chaos = bossDebuffDur(target, 10.0);
+    target.effects.darkness = Math.max(target.effects.darkness || 0, bossDebuffDur(target, 5.0));
   }
 
   gameCtx?.spawnFloatingText(target.x, target.y - 28, `破韌【${el.debuffName}】!`, el.color, true);
@@ -145,7 +150,7 @@ function triggerSecondaryReaction(rxId, elemA, elemB, target, attacker, gameCtx)
   target.reactionCd[rxId] = rx.cd;
 
   const debuffA = ELEMENTS[elemA].debuff;
-  if (target.effects[debuffA] > 1.0) target.effects[debuffA] = 1.0;
+  if (target.effects[debuffA] > bossDebuffDur(target, 1.0)) target.effects[debuffA] = bossDebuffDur(target, 1.0);
   target.affinity[elemA] = getEffectiveMaxAffinity(target, elemA);
   target.affinity[elemB] = getEffectiveMaxAffinity(target, elemB);
 
@@ -154,7 +159,7 @@ function triggerSecondaryReaction(rxId, elemA, elemB, target, attacker, gameCtx)
 
   if (rxId === 'vaporize') {
     gameCtx?.dealTrueDamage(target, 6.0, attacker, '#FF9966');
-    target.effects.vaporize_slow = 2.5;
+    target.effects.vaporize_slow = bossDebuffDur(target, 2.5);
   } else if (rxId === 'fission') {
     gameCtx?.dealTrueDamage(target, 8.0, attacker, '#FF7733');
     gameCtx?.createExplosionRing(target.x, target.y, 180, '#FF7733');
@@ -173,13 +178,13 @@ function triggerSecondaryReaction(rxId, elemA, elemB, target, attacker, gameCtx)
     const chainDmg = 6.0 * chainCount;
     for (const m of frozenTargets) {
       gameCtx?.dealTrueDamage(m, chainDmg, attacker, '#66FFFF');
-      m.effects.paralysis = Math.max(m.effects.paralysis || 0, 1.0);
+      m.effects.paralysis = Math.max(m.effects.paralysis || 0, bossDebuffDur(m, 1.0));
       if (m !== target) {
         gameCtx?.spawnLightningArc(target.x, target.y, m.x, m.y, '#66FFFF');
       }
     }
   } else if (rxId === 'erosion') {
-    target.effects.erosion = 10.0;
+    target.effects.erosion = bossDebuffDur(target, 10.0);
     for (const ek of ELEMENT_KEYS) {
       const cap = getEffectiveMaxAffinity(target, ek);
       if (target.affinity[ek] > cap) target.affinity[ek] = cap;
@@ -191,9 +196,9 @@ function triggerSecondaryReaction(rxId, elemA, elemB, target, attacker, gameCtx)
     if (attacker && !attacker.downed) {
       gameCtx?.healPlayer(attacker, (attacker.maxHp || 100) * 0.06);
     }
-    target.effects.sprout_lifesteal = 5.0;
+    target.effects.sprout_lifesteal = bossDebuffDur(target, 5.0);
   } else if (rxId === 'decay') {
-    target.effects.decay = 10.0;
+    target.effects.decay = bossDebuffDur(target, 10.0);
   }
 }
 

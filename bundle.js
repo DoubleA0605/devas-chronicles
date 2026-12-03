@@ -7973,6 +7973,7 @@ const DEFAULT_KEYBINDS = {
   buildMenu: 'KeyB',
   craftMenu: 'KeyC',
   backpack: 'Tab',
+  perksMenu: 'KeyK',
   manaCharge: 'ShiftLeft'
 };
 
@@ -9064,7 +9065,7 @@ const WEAPONS = [
     lore: '我本可以忍受黑暗。',
     abilities: [
       S('被動', '折翼 Clipped Wings', '被此武器施加冰凍狀態的敵人將獲得一層可疊加的「折翼」標記，持續 10 秒。重新施加冰凍將刷新持續時間並增加 1 層（最多 3 層），並重新觸發所有先前層數的效果；標記結束時所有層數重置。1：水屬性 AFF -50%；2：Mana 回復降低 50%（7 秒；怪物：特殊攻擊充能 -50%）；3：立即扣除 1500 Stamina（怪物：硬直 0.75 秒並打斷蓄力）。'),
-      S('左鍵/自動', '技能：振翅 Flutter', '發射一道水刃，命中敵人時在目標周圍觸發額外 3×3 格水爆，對範圍內所有敵人造成同等傷害與水屬性 EM／折翼效果。消耗 1000 Mana。'),
+      S('左鍵/自動', '技能：振翅 Flutter', '發射一道水刃，命中敵人時在目標周圍觸發額外 10×10 格大範圍水爆，對範圍內所有敵人造成同等傷害與水屬性 EM／折翼效果。消耗 1000 Mana。'),
       S('[雙擊並按住 E]', '若我未曾飛翔 If I Had Never Soared', '以自身為中心展開圓形「牢籠」，對範圍內所有帶有「折翼」標記的目標造成 3.5 倍魔杖傷害，並在施加傷害後移除標記。啟動期間「牢籠」持續消耗魔力並逐漸向外擴張（Mana 停止回復，最大半徑 30 格）。消耗：初始 5000 Mana + 每秒 1000 Mana。')
     ]
   }
@@ -9123,6 +9124,11 @@ __exports.getWeaponStatLine = getWeaponStatLine;
 // Includes lore-exact Clipped Wings (Cagebirds) 3-stack escalation & Odachi Burn/Poison procs!
 
 const { ELEMENTS, ELEMENT_KEYS, CLASSICAL_ELEMENTS, REACTIONS } = __require("./constants.js");
+
+// Boss Tenacity: All negative effect durations on Bosses are reduced to 1/4 (25%) of their original time!
+function bossDebuffDur(target, sec) {
+  return target?.isBoss ? sec * 0.25 : sec;
+}
 
 function createAffinityState(baseMax = 20.0) {
   const max = {};
@@ -9204,7 +9210,7 @@ function applyElementalMastery(target, attacker, emMap, gameCtx) {
 
 function applyCagebirdsClippedWings(target, gameCtx) {
   if (!target.effects) target.effects = {};
-  target.effects.clipped_wings = 10.0;
+  target.effects.clipped_wings = bossDebuffDur(target, 10.0);
   const stacks = Math.min(3, (target.effects.clipped_wings_stacks || 0) + 1);
   target.effects.clipped_wings_stacks = stacks;
 
@@ -9213,14 +9219,14 @@ function applyCagebirdsClippedWings(target, gameCtx) {
   const cap = getEffectiveMaxAffinity(target, 'water');
   if (target.affinity?.water > cap) target.affinity.water = cap;
 
-  // Stack 2: Mana Regen / Special CD recharge -50% for 7s
+  // Stack 2: Mana Regen / Special CD recharge -50% for 7s (1/4 duration on Boss!)
   if (stacks >= 2) {
-    target.effects.clipped_mana_slow = 7.0;
+    target.effects.clipped_mana_slow = bossDebuffDur(target, 7.0);
   }
-  // Stack 3: Instantly removes 1500 Stamina (on monsters: 0.75s stagger + interrupts windup)
+  // Stack 3: Instantly removes 1500 Stamina (on monsters: 0.75s stagger + interrupts windup; 1/4 on Boss!)
   if (stacks >= 3) {
     if (target.isMonster) {
-      target.effects.paralysis = Math.max(target.effects.paralysis || 0, 0.75);
+      target.effects.paralysis = Math.max(target.effects.paralysis || 0, bossDebuffDur(target, 0.75));
       target.specialWindup = 0;
     } else if (typeof target.stamina === 'number') {
       target.stamina = Math.max(0, target.stamina - 1500);
@@ -9234,27 +9240,27 @@ function triggerPrimaryBreak(ek, target, attacker, gameCtx) {
   if (!target.effects) target.effects = {};
 
   if (ek === 'fire') {
-    target.effects.burn = 5.0;
+    target.effects.burn = bossDebuffDur(target, 5.0);
   } else if (ek === 'water') {
-    target.effects.freeze = 5.0;
+    target.effects.freeze = bossDebuffDur(target, 5.0);
     if (attacker && attacker.computed?.mainWpn?.id === 'cagebirds') {
       applyCagebirdsClippedWings(target, gameCtx);
     }
   } else if (ek === 'wind') {
-    target.effects.paralysis = 1.0;
+    target.effects.paralysis = bossDebuffDur(target, 1.0);
     if (target.specialWindup > 0) target.specialWindup = 0;
   } else if (ek === 'earth') {
-    target.effects.poison = 5.0;
+    target.effects.poison = bossDebuffDur(target, 5.0);
   } else if (ek === 'light') {
     const hadSeal = target.effects.seal > 0;
-    target.effects.seal = 10.0;
-    target.effects.glowing = Math.max(target.effects.glowing || 0, 10.0);
+    target.effects.seal = bossDebuffDur(target, 10.0);
+    target.effects.glowing = Math.max(target.effects.glowing || 0, bossDebuffDur(target, 10.0));
     if (!hadSeal && target.isMonster) {
       target.hp = Math.min(target.hp, target.baseMaxHp * 0.70);
     }
   } else if (ek === 'dark') {
-    target.effects.chaos = 10.0;
-    target.effects.darkness = Math.max(target.effects.darkness || 0, 5.0);
+    target.effects.chaos = bossDebuffDur(target, 10.0);
+    target.effects.darkness = Math.max(target.effects.darkness || 0, bossDebuffDur(target, 5.0));
   }
 
   gameCtx?.spawnFloatingText(target.x, target.y - 28, `破韌【${el.debuffName}】!`, el.color, true);
@@ -9266,7 +9272,7 @@ function triggerSecondaryReaction(rxId, elemA, elemB, target, attacker, gameCtx)
   target.reactionCd[rxId] = rx.cd;
 
   const debuffA = ELEMENTS[elemA].debuff;
-  if (target.effects[debuffA] > 1.0) target.effects[debuffA] = 1.0;
+  if (target.effects[debuffA] > bossDebuffDur(target, 1.0)) target.effects[debuffA] = bossDebuffDur(target, 1.0);
   target.affinity[elemA] = getEffectiveMaxAffinity(target, elemA);
   target.affinity[elemB] = getEffectiveMaxAffinity(target, elemB);
 
@@ -9275,7 +9281,7 @@ function triggerSecondaryReaction(rxId, elemA, elemB, target, attacker, gameCtx)
 
   if (rxId === 'vaporize') {
     gameCtx?.dealTrueDamage(target, 6.0, attacker, '#FF9966');
-    target.effects.vaporize_slow = 2.5;
+    target.effects.vaporize_slow = bossDebuffDur(target, 2.5);
   } else if (rxId === 'fission') {
     gameCtx?.dealTrueDamage(target, 8.0, attacker, '#FF7733');
     gameCtx?.createExplosionRing(target.x, target.y, 180, '#FF7733');
@@ -9294,13 +9300,13 @@ function triggerSecondaryReaction(rxId, elemA, elemB, target, attacker, gameCtx)
     const chainDmg = 6.0 * chainCount;
     for (const m of frozenTargets) {
       gameCtx?.dealTrueDamage(m, chainDmg, attacker, '#66FFFF');
-      m.effects.paralysis = Math.max(m.effects.paralysis || 0, 1.0);
+      m.effects.paralysis = Math.max(m.effects.paralysis || 0, bossDebuffDur(m, 1.0));
       if (m !== target) {
         gameCtx?.spawnLightningArc(target.x, target.y, m.x, m.y, '#66FFFF');
       }
     }
   } else if (rxId === 'erosion') {
-    target.effects.erosion = 10.0;
+    target.effects.erosion = bossDebuffDur(target, 10.0);
     for (const ek of ELEMENT_KEYS) {
       const cap = getEffectiveMaxAffinity(target, ek);
       if (target.affinity[ek] > cap) target.affinity[ek] = cap;
@@ -9312,9 +9318,9 @@ function triggerSecondaryReaction(rxId, elemA, elemB, target, attacker, gameCtx)
     if (attacker && !attacker.downed) {
       gameCtx?.healPlayer(attacker, (attacker.maxHp || 100) * 0.06);
     }
-    target.effects.sprout_lifesteal = 5.0;
+    target.effects.sprout_lifesteal = bossDebuffDur(target, 5.0);
   } else if (rxId === 'decay') {
-    target.effects.decay = 10.0;
+    target.effects.decay = bossDebuffDur(target, 10.0);
   }
 }
 
@@ -9380,6 +9386,7 @@ function tickEntityElementEffects(entity, dt, gameCtx) {
   }
 }
 
+__exports.bossDebuffDur = bossDebuffDur;
 __exports.createAffinityState = createAffinityState;
 __exports.getEffectiveMaxAffinity = getEffectiveMaxAffinity;
 __exports.applyElementalMastery = applyElementalMastery;
@@ -10014,75 +10021,81 @@ const MONSTER_DEFS = {
     hp: 82, def: 28, dmg: 17, speed: 132, affinityBase: 26, xp: 26, gold: 15,
     ranged: false, specialCd: 4.8
   },
+  mob_wave_sensor: {
+    id: 'mob_wave_sensor', name: '波動偵測者 Wave Sensor', sprite: 'mob_wave_sensor',
+    isWaveSensor: true,
+    hp: 58, def: 18, dmg: 14, speed: 120, affinityBase: 22, xp: 22, gold: 14,
+    ranged: true, projElement: 'light', projColor: '#FFD700', specialCd: 4.6
+  },
 
-  // ===================== ALL 10 DEVAS BOSS TYPES (FAST MOVEMENT + BULLET-HELL PATTERNS + PHASE 2 ENRAGE) =====================
+  // ===================== ALL 10 DEVAS BOSS TYPES (FAST MOVEMENT + BULLET-HELL + 500 ALL-ELEMENT AFFINITY + PHASE 2 ENRAGE) =====================
   boss_colossus: {
     id: 'boss_colossus', name: '【先鋒首領】晶脈巨像・伊格尼斯', sprite: 'boss_colossus',
     isBoss: true, radius: 38, bossStyle: 'magma_ring',
-    hp: 780, def: 46, dmg: 38, speed: 132, affinityBase: 48, xp: 150, gold: 130,
+    hp: 780, def: 46, dmg: 38, speed: 132, affinityBase: 500, xp: 150, gold: 130,
     ranged: true, projElement: 'fire', projColor: '#FF4D36', specialCd: 3.6,
     dropRarity: 'legendary'
   },
   boss_pegasus: {
     id: 'boss_pegasus', name: '【先鋒首領】聖翼天馬・珀伽索斯', sprite: 'boss_pegasus',
     isBoss: true, radius: 38, bossStyle: 'holy_charge',
-    hp: 740, def: 38, dmg: 42, speed: 205, affinityBase: 46, xp: 155, gold: 135,
+    hp: 740, def: 38, dmg: 42, speed: 205, affinityBase: 500, xp: 155, gold: 135,
     ranged: true, projElement: 'light', projColor: '#FFF570', specialCd: 3.2,
     dropRarity: 'legendary'
   },
   boss_hive_queen: {
     id: 'boss_hive_queen', name: '【先鋒首領】劇毒蜂后・維斯帕', sprite: 'boss_hive_queen',
     isBoss: true, radius: 38, bossStyle: 'swarm_queen',
-    hp: 760, def: 40, dmg: 37, speed: 160, affinityBase: 48, xp: 160, gold: 140,
+    hp: 760, def: 40, dmg: 37, speed: 160, affinityBase: 500, xp: 160, gold: 140,
     ranged: true, projElement: 'earth', projColor: '#ECC94B', specialCd: 3.4,
     dropRarity: 'legendary'
   },
   boss_selene: {
     id: 'boss_selene', name: '【區域首領】滿月祭司・塞勒涅之影', sprite: 'boss_selene',
     isBoss: true, radius: 38, bossStyle: 'lunar_frost',
-    hp: 1260, def: 54, dmg: 48, speed: 162, affinityBase: 58, xp: 260, gold: 220,
+    hp: 1260, def: 54, dmg: 48, speed: 162, affinityBase: 500, xp: 260, gold: 220,
     ranged: true, projElement: 'water', projColor: '#36D6FF', specialCd: 3.2,
     dropRarity: 'legendary'
   },
   boss_waltz: {
     id: 'boss_waltz', name: '【區域首領】喪狂舞者・華爾茲魅影', sprite: 'boss_waltz',
     isBoss: true, radius: 38, bossStyle: 'waltz_spiral',
-    hp: 1180, def: 50, dmg: 46, speed: 182, affinityBase: 56, xp: 265, gold: 225,
+    hp: 1180, def: 50, dmg: 46, speed: 182, affinityBase: 500, xp: 265, gold: 225,
     ranged: true, projElement: 'dark', projColor: '#9B4DFF', specialCd: 3.1,
     dropRarity: 'legendary'
   },
   boss_jormungandr: {
     id: 'boss_jormungandr', name: '【區域首領】塵世巨蟒・耶夢加得', sprite: 'boss_jormungandr',
     isBoss: true, radius: 40, bossStyle: 'venom_nova',
-    hp: 1480, def: 60, dmg: 52, speed: 152, affinityBase: 62, xp: 280, gold: 240,
+    hp: 1480, def: 60, dmg: 52, speed: 152, affinityBase: 500, xp: 280, gold: 240,
     ranged: true, projElement: 'earth', projColor: '#68D391', specialCd: 3.3,
     dropRarity: 'legendary'
   },
   boss_muramasa: {
     id: 'boss_muramasa', name: '【災厄領主】鬼神劍豪・妖刀村正', sprite: 'boss_muramasa',
     isBoss: true, radius: 38, bossStyle: 'iaido_slash',
-    hp: 1620, def: 58, dmg: 58, speed: 202, affinityBase: 64, xp: 340, gold: 280,
+    hp: 1620, def: 58, dmg: 58, speed: 202, affinityBase: 500, xp: 340, gold: 280,
     ranged: false, projElement: 'dark', projColor: '#E53E3E', specialCd: 2.9,
     dropRarity: 'legendary'
   },
   boss_shamash: {
     id: 'boss_shamash', name: '【災厄領主】烈日審判・沙瑪什化身', sprite: 'boss_shamash',
     isBoss: true, radius: 40, bossStyle: 'solar_judgment',
-    hp: 1700, def: 64, dmg: 56, speed: 158, affinityBase: 66, xp: 350, gold: 290,
+    hp: 1700, def: 64, dmg: 56, speed: 158, affinityBase: 500, xp: 350, gold: 290,
     ranged: true, projElement: 'fire', projColor: '#FFAA00', specialCd: 3.1,
     dropRarity: 'legendary'
   },
   boss_destroyer_dragon: {
     id: 'boss_destroyer_dragon', name: '【終局神話首領】災厄魔龍・毀滅者之主', sprite: 'boss_destroyer_dragon',
     isBoss: true, isFinalBoss: true, radius: 44, bossStyle: 'dragon_cataclysm',
-    hp: 2450, def: 68, dmg: 66, speed: 180, affinityBase: 72, xp: 560, gold: 520,
+    hp: 2450, def: 68, dmg: 66, speed: 180, affinityBase: 500, xp: 560, gold: 520,
     ranged: true, projElement: 'dark', projColor: '#CC1111', specialCd: 2.8,
     dropRarity: 'mythic'
   },
   boss_proto_destroyer: {
     id: 'boss_proto_destroyer', name: '【終局神話首領】原初機神・破滅之弓', sprite: 'boss_proto_destroyer',
     isBoss: true, isFinalBoss: true, radius: 44, bossStyle: 'proto_snipe',
-    hp: 2380, def: 70, dmg: 68, speed: 172, affinityBase: 72, xp: 560, gold: 520,
+    hp: 2380, def: 70, dmg: 68, speed: 172, affinityBase: 500, xp: 560, gold: 520,
     ranged: true, projElement: 'light', projColor: '#FF4D36', specialCd: 2.7,
     dropRarity: 'mythic'
   }
@@ -10106,9 +10119,10 @@ const BOSS_ATTACK_GUIDE = {
 function createMonsterEntity(idNum, defId, x, y, timeSec = 0, playerCount = 1) {
   const def = MONSTER_DEFS[defId] || MONSTER_DEFS.slime_water;
   const timeMult = 1 + (timeSec / 600) * 0.45;
+  const fiveMinMult = Math.pow(1.05, Math.floor(Math.max(0, timeSec) / 300)); // Every 5 min: +5% HP & DMG!
   const coopMult = 1 + (Math.max(1, playerCount) - 1) * 0.32;
-  const hpScaled = Math.round(def.hp * timeMult * coopMult);
-  const affState = createAffinityState(def.affinityBase);
+  const hpScaled = Math.round(def.hp * timeMult * fiveMinMult * coopMult);
+  const affState = createAffinityState(def.isBoss ? 500 : def.affinityBase);
 
   return {
     id: idNum,
@@ -10118,6 +10132,7 @@ function createMonsterEntity(idNum, defId, x, y, timeSec = 0, playerCount = 1) {
     bossStyle: def.bossStyle || null,
     isMonster: true,
     isBoss: Boolean(def.isBoss),
+    isWaveSensor: Boolean(def.isWaveSensor),
     isFinalBoss: Boolean(def.isFinalBoss),
     isFinalWaveBoss: false,
     dropRarity: def.dropRarity || null,
@@ -10128,7 +10143,7 @@ function createMonsterEntity(idNum, defId, x, y, timeSec = 0, playerCount = 1) {
     maxHp: hpScaled,
     hp: hpScaled,
     def: def.def + Math.floor(timeSec / 180) * 3,
-    dmg: def.dmg * (1 + (timeSec / 900) * 0.40),
+    dmg: def.dmg * (1 + (timeSec / 900) * 0.40) * fiveMinMult,
     speed: def.speed,
     ranged: def.ranged,
     projElement: def.projElement || null,
@@ -10138,6 +10153,7 @@ function createMonsterEntity(idNum, defId, x, y, timeSec = 0, playerCount = 1) {
     ...affState,
     effects: {},
     atkCd: 0.75 + Math.random() * 0.5,
+    sensorPulseTimer: 1.2 + Math.random() * 0.8,
     specialTimer: def.specialCd * (0.55 + Math.random() * 0.35),
     specialCdBase: def.specialCd,
     specialWindup: 0,
@@ -10225,6 +10241,14 @@ function fireBossBeam(m, angle, range, dmgMult, color, emObj, game) {
   const ex = m.x + Math.cos(angle) * range;
   const ey = m.y + Math.sin(angle) * range;
   game.spawnLightningArc(m.x, m.y, ex, ey, color);
+  // Boss attacks destroy player buildings along the beam!
+  for (const b of (game.buildings || [])) {
+    if (b.hp > 0 && pointToSegDist(b.x, b.y, m.x, m.y, ex, ey) <= 34) {
+      b.hp = 0;
+      game.createExplosionRing?.(b.x, b.y, 64, '#FF4D36');
+      game.spawnFloatingText?.(b.x, b.y - 20, '💥 建築被首領摧毀!', '#FF4D36', true);
+    }
+  }
   const enrMult = m.bossEnraged ? 1.22 : 1.0;
   for (const p of game.players) {
     if (p.downed) continue;
@@ -10300,13 +10324,35 @@ function updateMonsters(dt, game) {
       }
     }
 
+    // Wave Sensor enemy: periodically pulses a radar scan that applies Glowing to ALL invisible players!
+    if (m.isWaveSensor) {
+      m.sensorPulseTimer = (m.sensorPulseTimer ?? 1.5) - dt;
+      if (m.sensorPulseTimer <= 0) {
+        m.sensorPulseTimer = 2.2;
+        let revealedAny = false;
+        for (const p of game.players) {
+          if (p.downed) continue;
+          if (p.computed?.invisible || (p.effects?.invis || 0) > 0) {
+            p.effects.glowing = Math.max(p.effects.glowing || 0, 6.0);
+            game.spawnFloatingText?.(p.x, p.y - 38, '👁️ 波動偵測：發光揭露!', '#FFF570', true);
+            revealedAny = true;
+          }
+        }
+        if (revealedAny) {
+          game.createExplosionRing?.(m.x, m.y, 260, '#FFF570');
+        }
+      }
+    }
+
     for (const p of game.players) {
       if (p.downed) continue;
 
       const pPerks = new Set(p.loadout?.perks || []);
       const dist = Math.hypot(p.x - m.x, p.y - m.y);
-      // True Sight: All Bosses always see invisible players; regular enemies within a 5x5 block area (±2.5 blocks = ±160px) also spot invisible players!
-      if (p.computed?.invisible && !m.isBoss) {
+      // True Sight: All Bosses, Wave Sensors, and ALL enemies after 10:00 (600s) always see invisible players;
+      // before 10:00, regular enemies within a 5x5 block area (±2.5 blocks = ±160px) also spot invisible players!
+      const allSeeInvis = (game.elapsedSec || 0) >= 600 || m.isBoss || m.isWaveSensor;
+      if (p.computed?.invisible && !allSeeInvis) {
         const half5x5 = 2.5 * TILE_SIZE;
         if (Math.abs(p.x - m.x) > half5x5 || Math.abs(p.y - m.y) > half5x5) continue;
       }
@@ -10759,7 +10805,7 @@ const { WEAPON_MAP, FIST_WEAPON, LEGENDARY_WEAPONS, MYTHIC_WEAPONS, BLOCK } = __
 const { PERKS, PERK_MAP, SIGNATURES, SIGNATURE_MAP, GADGETS, GADGET_MAP, SPELL_MAP, ABILITY_ITEM_MAP, ULTIMATE_MAP } = __require("./data/items_perks.js");
 const { BUILDING_MAP } = __require("./data/recipes_buildings.js");
 const { computePlayerStats, applyHyperbolicDefense, applyTrueDefense, canFitInCost, getEffectiveMaxCost } = __require("./engine/statsEngine.js");
-const { createAffinityState, applyElementalMastery, tickEntityElementEffects, getEffectiveMaxAffinity } = __require("./engine/elementSystem.js");
+const { createAffinityState, applyElementalMastery, tickEntityElementEffects, getEffectiveMaxAffinity, bossDebuffDur } = __require("./engine/elementSystem.js");
 const { WorldMap } = __require("./world/worldMap.js");
 const { createMonsterEntity, updateMonsters, ALL_BOSS_IDS } = __require("./entities/monster.js");
 const { canPlaceBuildingAtTile, placeBuilding, updateBuildings } = __require("./systems/buildCraftSystem.js");
@@ -10837,6 +10883,11 @@ class DevasGameEngine {
       if (e.code === kb.backpack) {
         e.preventDefault();
         this.ui.togglePanel('backpack');
+        return;
+      }
+      if (e.code === (kb.perksMenu || 'KeyK')) {
+        e.preventDefault();
+        this.ui.togglePanel('perks');
         return;
       }
       if (e.code === kb.buildMenu) {
@@ -11172,8 +11223,12 @@ class DevasGameEngine {
     this.pings = [];
 
     this.waveTimer = 1.0;
+    this.lastFiveMinTier = 0;
+    this._announced10MinSight = false;
     this.netSyncTimer = 0;
     this.hostMobSyncTimer = 0;
+    this.vfxSyncTimer = 0;
+    this._outgoingVfx = [];
     this.pendingLevelUps = 0;
     this.pendingLevelUpLevels = [];
     this.currentCardChoices = null;
@@ -11327,6 +11382,25 @@ class DevasGameEngine {
 
     const isAuthoritativeHost = !this.net.connected || this.net.isHost;
 
+    // Every 5 minutes (300s): boost ALL living enemies' HP & DMG by +5% (new spawns also inherit this in createMonsterEntity!)
+    const curFiveMinTier = Math.floor(this.elapsedSec / 300);
+    if (curFiveMinTier > this.lastFiveMinTier) {
+      this.lastFiveMinTier = curFiveMinTier;
+      for (const mon of this.monsters) {
+        if (mon.dead) continue;
+        mon.maxHp = Math.round(mon.maxHp * 1.05);
+        mon.hp = Math.round(mon.hp * 1.05);
+        mon.dmg *= 1.05;
+      }
+      this.ui.showToast?.(`⚠️ 第 ${curFiveMinTier * 5} 分鐘浪潮強化：全場敵人 HP 與攻擊力 +5%！`);
+    }
+
+    // After 10 minutes (600s): all enemies gain true-sight against invisible players!
+    if (this.elapsedSec >= 600 && !this._announced10MinSight) {
+      this._announced10MinSight = true;
+      this.ui.showToast?.('👁️ 10:00 警戒升級：所有敵人現已能看穿隱形玩家！');
+    }
+
     // Check 5-Stage Boss Timeline Milestones (Host-authoritative in co-op!)
     if (isAuthoritativeHost) {
       for (const bm of BOSS_TIMESTAMPS) {
@@ -11410,24 +11484,58 @@ class DevasGameEngine {
       this._broadcastLocalPlayerState();
     }
 
-    // Host broadcasts authoritative monster/Boss snapshot (~5 Hz)
+    // Host broadcasts authoritative monster/Boss/time/building snapshot (~5 Hz)
     this.hostMobSyncTimer = (this.hostMobSyncTimer || 0) + dt;
     if (this.hostMobSyncTimer >= 0.20 && this.net.connected && this.net.isHost) {
       this.hostMobSyncTimer = 0;
-      const mobList = this.monsters.filter(m => !m.dead).slice(0, 85).map(m => ({
-        i: m.id, d: m.defId,
-        x: Math.round(m.x), y: Math.round(m.y),
-        h: Math.round(m.hp * 10) / 10, mh: m.maxHp,
-        w: Math.round((m.specialWindup || 0) * 100) / 100
-      }));
-      this.net.send({
-        type: 'host_monsters_sync',
-        elapsedSec: Math.round(this.elapsedSec * 10) / 10,
-        kills: this.runKills,
-        gold: this.runGoldEarned,
-        mobs: mobList
-      });
+      this._broadcastHostMonsters();
     }
+
+    // Flush batched particle, ring, beam, slash & projectile VFX (~16 Hz) to all teammates!
+    this.vfxSyncTimer = (this.vfxSyncTimer || 0) + dt;
+    if (this.vfxSyncTimer >= 0.06 && this.net.connected && this._outgoingVfx.length > 0) {
+      this.vfxSyncTimer = 0;
+      const batch = this._outgoingVfx.splice(0, 40);
+      this.net.send({ type: 'net_vfx', items: batch });
+    }
+  }
+
+  _queueNetVfx(item) {
+    if (!this.net?.connected) return;
+    if (this._outgoingVfx.length < 120) {
+      this._outgoingVfx.push(item);
+    }
+  }
+
+  _broadcastHostMonsters() {
+    if (!this.net?.connected || !this.net?.isHost) return;
+    const alive = this.monsters.filter(m => !m.dead);
+    // Prioritize Bosses first so they are NEVER truncated by the 85-mob snapshot cap!
+    const bosses = alive.filter(m => m.isBoss);
+    const regulars = alive.filter(m => !m.isBoss);
+    const ordered = [...bosses, ...regulars].slice(0, 85);
+    const mobList = ordered.map(m => ({
+      i: m.id, d: m.defId,
+      x: Math.round(m.x), y: Math.round(m.y),
+      h: Math.round(m.hp * 10) / 10, mh: m.maxHp,
+      w: Math.round((m.specialWindup || 0) * 100) / 100,
+      enr: m.bossEnraged ? 1 : 0,
+      fw: m.isFinalWaveBoss ? 1 : 0
+    }));
+    const bldList = this.buildings.filter(b => b.hp > 0).map(b => ({
+      id: b.id, type: b.type, tx: b.tx, ty: b.ty,
+      x: Math.round(b.x), y: Math.round(b.y),
+      hp: Math.round(b.hp), maxHp: Math.round(b.maxHp || b.hp),
+      ownerId: b.ownerId || ''
+    }));
+    this.net.send({
+      type: 'host_monsters_sync',
+      elapsedSec: Math.round(this.elapsedSec * 10) / 10,
+      kills: this.runKills,
+      gold: this.runGoldEarned,
+      mobs: mobList,
+      blds: bldList
+    });
   }
 
   _broadcastLocalPlayerState() {
@@ -11764,7 +11872,8 @@ class DevasGameEngine {
   }
 
   spawnProjectile(opts) {
-    this.projectiles.push({
+    const isVisualOnly = Boolean(opts.visualOnly);
+    const pr = {
       id: this.nextProjId++,
       x: opts.x, y: opts.y,
       startX: opts.x, startY: opts.y,
@@ -11787,8 +11896,26 @@ class DevasGameEngine {
       leavesInfernoEmber: Boolean(opts.leavesInfernoEmber),
       virtuosoMode: opts.virtuosoMode ?? null,
       breaksResources: Boolean(opts.breaksResources),
+      visualOnly: isVisualOnly,
       hitIds: new Set()
-    });
+    };
+    this.projectiles.push(pr);
+
+    // Sync local player shots & Host monster/Boss projectiles to all teammates!
+    if (!isVisualOnly && this.net?.connected) {
+      const shouldSync = (pr.fromTeam && (!pr.ownerPlayer || pr.ownerPlayer === this.localPlayer)) ||
+                         (!pr.fromTeam && this.net.isHost);
+      if (shouldSync) {
+        this._queueNetVfx({
+          k: 'pr',
+          x: Math.round(pr.x), y: Math.round(pr.y),
+          vx: Math.round(pr.vx), vy: Math.round(pr.vy),
+          c: pr.color, r: Math.round(pr.radius), md: Math.round(pr.maxDist),
+          whw: Math.round(pr.waveHalfWidth), ang: Math.round(pr.angle * 100) / 100,
+          sf: pr.isSpecialFlash ? 1 : 0, wz: pr.isWaltzEcho ? 1 : 0, ft: pr.fromTeam ? 1 : 0
+        });
+      }
+    }
   }
 
   _spawnInfernoEmber(ownerPlayer, x, y) {
@@ -11807,10 +11934,11 @@ class DevasGameEngine {
       pr.x += pr.vx * dt;
       pr.y += pr.vy * dt;
       if (Math.hypot(pr.x - pr.startX, pr.y - pr.startY) >= pr.maxDist) {
-        if (pr.leavesInfernoEmber) this._spawnInfernoEmber(pr.ownerPlayer, pr.x, pr.y);
+        if (!pr.visualOnly && pr.leavesInfernoEmber) this._spawnInfernoEmber(pr.ownerPlayer, pr.x, pr.y);
         pr.dead = true;
         continue;
       }
+      if (pr.visualOnly) continue;
 
       if (pr.fromTeam) {
         const hitWaveCheck = (tx, ty, targetRadius) => {
@@ -11853,14 +11981,14 @@ class DevasGameEngine {
             }
             this.applyPlayerAttackToMonster(pr.ownerPlayer || this.localPlayer, m, finalRaw, pr.em, 0.5);
 
-            // Cagebirds Normal Attack (Flutter): extra 3x3 block blast (half-width = 1.5 * BLOCK = 96px) applying same DMG & EM/Clipped Wings to all enemies in range!
+            // Cagebirds Normal Attack (Flutter): extra 10x10 block blast (half-width = 5.0 * BLOCK = 320px) applying same DMG & EM/Clipped Wings to all enemies in range!
             if (pr.isCagebirdsBlade) {
-              const half3x3 = 1.5 * BLOCK;
-              this.createExplosionRing(m.x, m.y, half3x3, '#36D6FF');
-              this.spawnBurstParticles(m.x, m.y, '#36D6FF', 10);
+              const half10x10 = 5.0 * BLOCK;
+              this.createExplosionRing(m.x, m.y, half10x10, '#36D6FF');
+              this.spawnBurstParticles(m.x, m.y, '#36D6FF', 16);
               for (const sub of this.monsters) {
                 if (sub.dead) continue;
-                if (Math.abs(sub.x - m.x) <= half3x3 + sub.radius && Math.abs(sub.y - m.y) <= half3x3 + sub.radius) {
+                if (Math.abs(sub.x - m.x) <= half10x10 + sub.radius && Math.abs(sub.y - m.y) <= half10x10 + sub.radius) {
                   this.applyPlayerAttackToMonster(pr.ownerPlayer || this.localPlayer, sub, finalRaw, pr.em, 0.25);
                 }
               }
@@ -11869,7 +11997,7 @@ class DevasGameEngine {
             // Virtuoso musical AoE effects (Lore exact: Nocturne 4-block -5% SPD 3s, Aria 5-block bounce, Requiem 3-block 100% slow 3s + 1s Blindness)
             if (pr.virtuosoMode !== null) {
               if (pr.virtuosoMode === 0) {
-                for (const sub of this.getMonstersInRadius(pr.x, pr.y, 4 * BLOCK)) sub.effects.nocturne_slow = 3.0;
+                for (const sub of this.getMonstersInRadius(pr.x, pr.y, 4 * BLOCK)) sub.effects.nocturne_slow = bossDebuffDur(sub, 3.0);
               } else if (pr.virtuosoMode === 1) {
                 this.createExplosionRing(pr.x, pr.y, 5 * BLOCK, '#55FF66');
                 for (const sub of this.getMonstersInRadius(pr.x, pr.y, 5 * BLOCK)) {
@@ -11879,8 +12007,8 @@ class DevasGameEngine {
               } else if (pr.virtuosoMode === 2) {
                 this.createExplosionRing(pr.x, pr.y, 3 * BLOCK, '#FFAA00');
                 for (const sub of this.getMonstersInRadius(pr.x, pr.y, 3 * BLOCK)) {
-                  sub.effects.requiem_root = 3.0;
-                  sub.effects.blindness = 1.0;
+                  sub.effects.requiem_root = bossDebuffDur(sub, 3.0);
+                  sub.effects.blindness = bossDebuffDur(sub, 1.0);
                 }
               }
             }
@@ -11894,11 +12022,20 @@ class DevasGameEngine {
           }
         }
       } else {
-        // Enemy projectile hitting buildings or players
+        // Enemy projectile hitting buildings or players (EVERY Boss bullet instantly destroys any player building!)
+        const isBossBullet = Boolean(pr.sourceMonster?.isBoss);
         for (const b of this.buildings) {
-          if (b.hp > 0 && b.solid && Math.hypot(b.x - pr.x, b.y - pr.y) <= 28) {
-            b.hp -= pr.dmg * 0.7;
-            b.flashTimer = 0.1;
+          if (b.hp <= 0) continue;
+          if ((isBossBullet || b.solid) && Math.hypot(b.x - pr.x, b.y - pr.y) <= (isBossBullet ? 32 + pr.radius : 28)) {
+            if (isBossBullet) {
+              b.hp = 0;
+              this.createExplosionRing(b.x, b.y, 68, '#FF4D36');
+              this.spawnBurstParticles(b.x, b.y, '#FF4D36', 14);
+              this.spawnFloatingText(b.x, b.y - 22, '💥 首領彈幕摧毀建築!', '#FF4D36', true);
+            } else {
+              b.hp -= pr.dmg * 0.7;
+              b.flashTimer = 0.1;
+            }
             pr.dead = true;
             break;
           }
@@ -12068,8 +12205,13 @@ class DevasGameEngine {
     if (player.effects.parry_invuln > 0) return;
 
     const st = player.computed;
-    // Pearl of Abyss aura (-25% monster damage)
+    // Pearl of Abyss aura (-25% monster damage) + Wave Sensor 1.5x DMG to Glowing players!
     let incoming = rawDmg;
+    const isPlayerGlowing = Boolean((player.effects?.glowing || 0) > 0 || st.selfGlowing);
+    if (monster?.isWaveSensor && isPlayerGlowing) {
+      incoming *= 1.5;
+      this.spawnFloatingText(player.x, player.y - 44, '👁️ 波動鎖定 1.5×!', '#FFF570', true);
+    }
     for (const ally of this.players) {
       if (!ally.downed && ally.loadout?.perks?.includes('pearl_of_abyss') && Math.hypot(ally.x - player.x, ally.y - player.y) <= 768) {
         incoming *= 0.75;
@@ -12088,7 +12230,7 @@ class DevasGameEngine {
         this.createExplosionRing(player.x, player.y, 120, '#FFD700');
         this.spawnFloatingText(player.x, player.y - 44, '⚡ 完美格擋 100%! (無冷卻)', '#FFD700', true);
         if (monster && !monster.dead) {
-          monster.effects.stun = 1.5;
+          monster.effects.stun = bossDebuffDur(monster, 1.5);
           this.dealTrueDamage(monster, 10 + st.def * 0.2, player, '#FFD700');
         }
         return;
@@ -12515,15 +12657,15 @@ class DevasGameEngine {
       const sy = Math.max(80, Math.min(WORLD_PX - 80, p.y + Math.sin(ang) * dist));
       const biome = this.world.getBiomeAtPx(sx, sy);
 
-      let pool = ['slime_water', 'slime_earth', 'mob_goblin'];
+      let pool = ['slime_water', 'slime_earth', 'mob_goblin', 'mob_wave_sensor'];
       if (biome === 1 || this.elapsedSec > 240) {
-        pool = ['slime_earth', 'mob_goblin', 'mob_wind_sprite', 'slime_water'];
+        pool = ['slime_earth', 'mob_goblin', 'mob_wind_sprite', 'slime_water', 'mob_wave_sensor'];
       }
       if (biome === 2 || this.elapsedSec > 540) {
-        pool = ['slime_fire', 'mob_skeleton_mage', 'mob_golem', 'mob_wind_sprite', 'slime_water'];
+        pool = ['slime_fire', 'mob_skeleton_mage', 'mob_golem', 'mob_wind_sprite', 'mob_wave_sensor'];
       }
       if (biome === 3 || this.elapsedSec > 960) {
-        pool = ['mob_lux_sentinel', 'mob_void_wraith', 'mob_skeleton_mage', 'mob_golem'];
+        pool = ['mob_lux_sentinel', 'mob_void_wraith', 'mob_skeleton_mage', 'mob_golem', 'mob_wave_sensor'];
       }
       const defId = pool[Math.floor(Math.random() * pool.length)];
       this.monsters.push(createMonsterEntity(this.nextMonsterId++, defId, sx, sy, this.elapsedSec, this.players.length));
@@ -12561,10 +12703,37 @@ class DevasGameEngine {
     const mythicBosses = ['boss_destroyer_dragon', 'boss_proto_destroyer'];
     const pool = this.runBossKills >= 2 ? mythicBosses : legBosses;
     const pick = pool[Math.floor(Math.random() * pool.length)];
-    const boss = createMonsterEntity(this.nextMonsterId++, pick, ax + 90, ay - 90, this.elapsedSec, this.players.length);
+
+    // Pick a guaranteed open, in-bounds spawn spot clear of solid buildings around the Altar!
+    let sx = Math.max(160, Math.min(WORLD_PX - 160, ax + 150));
+    let sy = Math.max(160, Math.min(WORLD_PX - 160, ay - 110));
+    for (const rad of [150, 210, 270]) {
+      let found = false;
+      for (let k = 0; k < 8; k++) {
+        const a = (Math.PI * 2 * k) / 8;
+        const cx = Math.max(160, Math.min(WORLD_PX - 160, ax + Math.cos(a) * rad));
+        const cy = Math.max(160, Math.min(WORLD_PX - 160, ay + Math.sin(a) * rad));
+        const blocked = this.buildings.some(b => b.hp > 0 && b.solid && Math.hypot(b.x - cx, b.y - cy) < 76);
+        if (!blocked) {
+          sx = cx; sy = cy; found = true; break;
+        }
+      }
+      if (found) break;
+    }
+
+    const boss = createMonsterEntity(this.nextMonsterId++, pick, sx, sy, this.elapsedSec, this.players.length);
     boss.isFinalWaveBoss = false; // Altar-summoned Mythic Bosses drop full Mythic loot/resonance WITHOUT ending the run early!
     this.monsters.push(boss);
-    this.ui.showToast?.(`討伐祭壇啟動：召喚「${boss.name}」（擊敗後可繼續征戰）！`);
+
+    // Dramatic summoning VFX + immediate Co-op Host sync so all teammates see the Boss right away!
+    this.spawnLightningArc(ax, ay, sx, sy, '#FFD700');
+    this.createExplosionRing(sx, sy, 220, boss.projColor || '#FFD700');
+    this.spawnBurstParticles(sx, sy, '#FFD700', 28);
+    this.ui.showToast?.(`🔥 討伐祭壇啟動：召喚「${boss.name}」（擊敗後可繼續征戰）！`);
+    if (this.net?.connected && this.net?.isHost) {
+      this._broadcastHostMonsters();
+    }
+    return boss;
   }
 
   finishRun(victory, summaryReason) {
@@ -12720,7 +12889,33 @@ class DevasGameEngine {
       this._addPingBeacon(msg.senderId, label, msg.senderColorIdx ?? 0, msg.x, msg.y);
     } else if (msg.type === 'net_slash') {
       this.slashArcs.push({ x: msg.x, y: msg.y, angle: msg.a, radius: msg.r, color: msg.c, life: 0.16, maxLife: 0.16 });
+    } else if (msg.type === 'net_vfx' && Array.isArray(msg.items)) {
+      for (const it of msg.items) {
+        if (it.k === 'p') this.spawnBurstParticles(it.x, it.y, it.c, it.n || 8, true);
+        else if (it.k === 'r') this.createExplosionRing(it.x, it.y, it.r, it.c, true);
+        else if (it.k === 'l') this.spawnLightningArc(it.x1, it.y1, it.x2, it.y2, it.c, true);
+        else if (it.k === 's') this.spawnSlashArc(it.x, it.y, it.a, it.r, it.c, true);
+        else if (it.k === 'pr') {
+          this.spawnProjectile({
+            x: it.x, y: it.y, vx: it.vx, vy: it.vy,
+            color: it.c, radius: it.r, maxDist: it.md,
+            waveHalfWidth: it.whw || 0, angle: it.ang,
+            isSpecialFlash: Boolean(it.sf), isWaltzEcho: Boolean(it.wz),
+            fromTeam: Boolean(it.ft), visualOnly: true
+          });
+        }
+      }
     } else if (msg.type === 'host_monsters_sync' && !this.net.isHost) {
+      // Sync authoritative Game Clock (Time!) from Host so all players share identical time
+      if (typeof msg.elapsedSec === 'number') {
+        this.elapsedSec = msg.elapsedSec;
+        const syncedTier = Math.floor(this.elapsedSec / 300);
+        if (syncedTier > this.lastFiveMinTier) this.lastFiveMinTier = syncedTier;
+        if (this.elapsedSec >= 600 && !this._announced10MinSight) {
+          this._announced10MinSight = true;
+          this.ui.showToast?.('👁️ 10:00 警戒升級：所有敵人現已能看穿隱形玩家！');
+        }
+      }
       if (typeof msg.kills === 'number') this.runKills = Math.max(this.runKills, msg.kills);
       if (typeof msg.gold === 'number') this.runGoldEarned = Math.max(this.runGoldEarned, msg.gold);
       const byId = new Map(this.monsters.map(m => [m.id, m]));
@@ -12735,10 +12930,54 @@ class DevasGameEngine {
         m.hp = sm.h;
         m.maxHp = sm.mh;
         m.specialWindup = sm.w || 0;
+        if (sm.enr) m.bossEnraged = true;
+        if (sm.fw !== undefined) m.isFinalWaveBoss = Boolean(sm.fw);
         m.dead = false;
         nextList.push(m);
       }
       this.monsters = nextList;
+
+      // Sync authoritative Buildings & HP (including Boss building destruction!) from Host
+      if (Array.isArray(msg.blds)) {
+        const nowMs = Date.now();
+        const prevByTile = new Map(this.buildings.map(b => [`${b.tx},${b.ty}`, b]));
+        const hostTiles = new Set();
+        const nextBlds = [];
+        for (const sb of msg.blds) {
+          const key = `${sb.tx},${sb.ty}`;
+          hostTiles.add(key);
+          let b = prevByTile.get(key);
+          if (!b) {
+            const bDef = BUILDING_MAP[sb.type];
+            if (!bDef) continue;
+            b = {
+              id: sb.id, type: sb.type, name: bDef.name, sprite: bDef.sprite,
+              tx: sb.tx, ty: sb.ty, x: sb.x, y: sb.y,
+              hp: sb.hp, maxHp: sb.maxHp || bDef.hp,
+              solid: bDef.solid, radius: bDef.radius || 0, range: bDef.range || 0,
+              fireRate: bDef.fireRate || 1.0, fireCd: 0.2,
+              dmg: bDef.dmg || 0, element: bDef.element || null, em: bDef.em || 0,
+              drillTimer: bDef.drillInterval || 9.0, ownerId: sb.ownerId || '', flashTimer: 0
+            };
+          } else {
+            if (sb.hp < b.hp) b.flashTimer = 0.1;
+            b.hp = sb.hp;
+            b.maxHp = sb.maxHp || b.maxHp;
+          }
+          nextBlds.push(b);
+        }
+        // Keep brand-new locally placed buildings for 1.2s while Host processes place_building; explode truly destroyed ones
+        for (const [key, oldB] of prevByTile.entries()) {
+          if (!hostTiles.has(key)) {
+            if (oldB._localPlacedAt && (nowMs - oldB._localPlacedAt) < 1200) {
+              nextBlds.push(oldB);
+            } else {
+              this.spawnBurstParticles(oldB.x, oldB.y, '#FF4D36', 10, true);
+            }
+          }
+        }
+        this.buildings = nextBlds;
+      }
     } else if (msg.type === 'client_hit_monster' && this.net.isHost) {
       const targetMob = this.monsters.find(m => !m.dead && m.id === msg.monsterId);
       const attacker = this.players.find(p => p.id === msg.senderId) || this.localPlayer;
@@ -12759,6 +12998,12 @@ class DevasGameEngine {
     } else if (msg.type === 'place_building' && msg.bld) {
       if (!this.buildings.some(b => b.tx === msg.bld.tx && b.ty === msg.bld.ty)) {
         this.buildings.push(msg.bld);
+        // Host authoritatively summons the Altar Boss when ANY teammate places a Boss Altar & broadcasts buildings!
+        if (msg.bld.type === 'boss_altar' && this.net.isHost) {
+          this.summonAltarBoss(msg.bld.x, msg.bld.y);
+        } else if (this.net.isHost) {
+          this._broadcastHostMonsters();
+        }
       }
     } else if (msg.type === 'boss_drop' && msg.weaponId) {
       this._grantSharedBossWeaponToTeam(msg.weaponId);
@@ -12789,7 +13034,7 @@ class DevasGameEngine {
     this.floatingTexts.push({ x, y, text, color, bold, life: bold ? 1.15 : 0.78, maxLife: bold ? 1.15 : 0.78 });
   }
 
-  spawnBurstParticles(x, y, color, count = 10) {
+  spawnBurstParticles(x, y, color, count = 10, fromNet = false) {
     for (let i = 0; i < count; i++) {
       if (this.particles.length > 180) this.particles.shift();
       const a = Math.random() * Math.PI * 2;
@@ -12803,13 +13048,16 @@ class DevasGameEngine {
         life: 0.35 + Math.random() * 0.25
       });
     }
+    if (!fromNet && this.net?.connected) {
+      this._queueNetVfx({ k: 'p', x: Math.round(x), y: Math.round(y), c: color, n: Math.min(18, count) });
+    }
   }
 
-  spawnSlashArc(x, y, angle, radius, color) {
+  spawnSlashArc(x, y, angle, radius, color, fromNet = false) {
     this.slashArcs.push({ x, y, angle, radius, color, life: 0.16, maxLife: 0.16 });
-    if (this.net.connected && this.localPlayer && Math.hypot(x - this.localPlayer.x, y - this.localPlayer.y) < 8) {
-      this.net.send({
-        type: 'net_slash',
+    if (!fromNet && this.net?.connected) {
+      this._queueNetVfx({
+        k: 's',
         x: Math.round(x), y: Math.round(y),
         a: Math.round(angle * 100) / 100,
         r: Math.round(radius),
@@ -12818,12 +13066,23 @@ class DevasGameEngine {
     }
   }
 
-  createExplosionRing(x, y, maxRadius, color) {
+  createExplosionRing(x, y, maxRadius, color, fromNet = false) {
     this.rings.push({ x, y, maxRadius, color, life: 0.32, maxLife: 0.32 });
+    if (!fromNet && this.net?.connected) {
+      this._queueNetVfx({ k: 'r', x: Math.round(x), y: Math.round(y), r: Math.round(maxRadius), c: color });
+    }
   }
 
-  spawnLightningArc(x1, y1, x2, y2, color) {
+  spawnLightningArc(x1, y1, x2, y2, color, fromNet = false) {
     this.lightningArcs.push({ x1, y1, x2, y2, color, life: 0.24 });
+    if (!fromNet && this.net?.connected) {
+      this._queueNetVfx({
+        k: 'l',
+        x1: Math.round(x1), y1: Math.round(y1),
+        x2: Math.round(x2), y2: Math.round(y2),
+        c: color
+      });
+    }
   }
 
   spawnAfterimage(player, x, y) {
@@ -14111,6 +14370,14 @@ function initAllPixelSprites() {
     p(ctx, 12, 11, 3, 3, '#ff4d36');
     p(ctx, 17, 11, 3, 3, '#ff4d36');
   }, 64, true, false);
+  registerProceduralSprite('mob_wave_sensor', (ctx) => {
+    p(ctx, 6, 10, 20, 12, '#2b6cb0');
+    p(ctx, 9, 6, 14, 20, '#3182ce');
+    p(ctx, 4, 13, 24, 6, '#ecc94b');
+    p(ctx, 11, 11, 10, 10, '#fff570');
+    p(ctx, 14, 13, 4, 6, '#1a202c');
+    p(ctx, 15, 14, 2, 2, '#ff4d36');
+  }, 64, true, false);
 
   // 6. EXPANDED 10 DISTINCT BOSSES (96x96 = 32x32 logical grid at scale 3)
   const bossDraws = {
@@ -14723,15 +14990,21 @@ function placeBuilding(tx, ty, buildingId, player, game) {
     em: bDef.em || 0,
     drillTimer: bDef.drillInterval || 9.0,
     ownerId: player.id,
-    flashTimer: 0
+    flashTimer: 0,
+    _localPlacedAt: Date.now()
   };
   game.buildings.push(bld);
   game.spawnBurstParticles(cx, cy, '#68D391', 12);
   game.spawnFloatingText(cx, cy - 28, `建造：${bDef.name}`, '#68D391', true);
 
-  // Placing a Boss Altar immediately summons a Boss wave!
+  // Placing a Boss Altar immediately summons a Boss wave! (Host-authoritative in Co-op so Guest summons don't get wiped by host sync!)
   if (buildingId === 'boss_altar') {
-    game.summonAltarBoss(cx, cy);
+    game.selectedBuildId = null;
+    if (!game.net?.connected || game.net?.isHost) {
+      game.summonAltarBoss(cx, cy);
+    } else {
+      game.ui?.showToast?.('⏳ 討伐祭壇已啟動，正在同步房主召喚首領...');
+    }
   }
 
   game.broadcastNetEvent?.({ type: 'place_building', bld, resources: game.sharedResources });
@@ -14930,6 +15203,7 @@ __exports.executeCraftingRecipe = executeCraftingRecipe;
 const { ELEMENTS, ELEMENT_KEYS, CLASSICAL_ELEMENTS, ATK_INTERVAL_MULT, BOW_LT_FACTOR, MELEE_DMG_MULT, WAND_INTERVAL_FACTOR } = __require("./constants.js");
 const { BLOCK, MS_TO_PX } = __require("./data/weapons.js");
 const { SPELL_MAP, GADGET_MAP, ULTIMATE_MAP } = __require("./data/items_perks.js");
+const { bossDebuffDur } = __require("./engine/elementSystem.js");
 
 function getEffectiveBowLoadTime(player) {
   const st = player.computed;
@@ -15167,13 +15441,14 @@ function performPrimaryAttack(player, aimAngle, game) {
 
     // Fire Odachi (20% chance 4s Burn at 6 HP/s) & Poison Odachi (20% chance 3s Poison at 7% HP/s)
     if (wpn.proc && Math.random() < wpn.proc.chance) {
+      const pDur = bossDebuffDur(m, wpn.proc.duration);
       if (wpn.proc.effect === 'burn') {
-        m.effects.burn = Math.max(m.effects.burn || 0, wpn.proc.duration);
-        m.effects.odachi_burn = wpn.proc.duration;
+        m.effects.burn = Math.max(m.effects.burn || 0, pDur);
+        m.effects.odachi_burn = pDur;
         game.spawnFloatingText(m.x, m.y - 34, '🔥 烈焰觸發 (6 HP/s)!', '#FF4D36');
       } else if (wpn.proc.effect === 'poison') {
-        m.effects.poison = Math.max(m.effects.poison || 0, wpn.proc.duration);
-        m.effects.odachi_poison = wpn.proc.duration;
+        m.effects.poison = Math.max(m.effects.poison || 0, pDur);
+        m.effects.odachi_poison = pDur;
         game.spawnFloatingText(m.x, m.y - 34, '☠️ 劇毒觸發 (7% HP/s)!', '#68D391');
       }
     }
@@ -15425,7 +15700,7 @@ function triggerShieldBlockKey(player, game) {
 
   if (parriedMonster) {
     parriedMonster.specialWindup = 0;
-    parriedMonster.effects.stun = 1.6;
+    parriedMonster.effects.stun = bossDebuffDur(parriedMonster, 1.6);
     player.effects.parry_invuln = 0.65;
     // Perfect Parry: 100% Block, 0s CD!
     game.createExplosionRing(player.x, player.y, 130, '#FFD700');
@@ -15463,7 +15738,7 @@ function triggerWeaponSkillE(player, aimAngle, game) {
     player.mana -= cost;
     game.createExplosionRing(player.x, player.y, 5 * BLOCK, '#68D391');
     for (const m of game.getMonstersInRadius(player.x, player.y, 5 * BLOCK)) {
-      m.effects.poison = 5.0;
+      m.effects.poison = bossDebuffDur(m, 5.0);
     }
     game.spawnFloatingText(player.x, player.y - 40, '🐍 銜尾蛇的吞噬 (5格劇毒)!', '#68D391', true);
     return;
@@ -15640,11 +15915,11 @@ function triggerWeaponSkillE(player, aimAngle, game) {
     const rad = 20 * BLOCK;
     game.createExplosionRing(player.x, player.y, 420, '#9B4DFF');
     for (const m of game.getMonstersInRadius(player.x, player.y, rad)) {
-      m.effects.seal = 10.0;
-      m.effects.glowing = 10.0;
-      m.effects.chaos = 10.0;
-      m.effects.darkness = 5.0;
-      m.effects.freeze = 5.0;
+      m.effects.seal = bossDebuffDur(m, 10.0);
+      m.effects.glowing = bossDebuffDur(m, 10.0);
+      m.effects.chaos = bossDebuffDur(m, 10.0);
+      m.effects.darkness = bossDebuffDur(m, 5.0);
+      m.effects.freeze = bossDebuffDur(m, 5.0);
     }
     game.spawnFloatingText(player.x, player.y - 46, '🐍 諸神黃昏 (20格 封印+混沌+冰凍)!', '#9B4DFF', true);
   } else if (wpn.id === 'jurisdiction_of_selene') {
@@ -15742,7 +16017,7 @@ function triggerWeaponDoubleE(player, game) {
         m.effects.waltz_curse_stacks = Math.min(5, (m.effects.waltz_curse_stacks || 0) + 1);
         m.effects.waltz_curse_last_time = nowSec;
       }
-      m.effects.waltz_curse = 120.0;
+      m.effects.waltz_curse = bossDebuffDur(m, 120.0);
       game.spawnFloatingText(m.x, m.y - 32, `🎵 舞疫詛咒 Lv.${m.effects.waltz_curse_stacks}`, '#9B4DFF');
     }
     game.spawnFloatingText(player.x, player.y - 46, '💃 喪狂舞步! (15格元素減益 & 舞疫詛咒)', '#9B4DFF', true);
@@ -15872,7 +16147,7 @@ function triggerUltimate(player, game) {
       break;
     case 'ult_all_seeing_eye':
       for (const m of game.getMonstersInRadius(player.x, player.y, 25 * BLOCK)) {
-        m.effects.seal = 15.0;
+        m.effects.seal = bossDebuffDur(m, 15.0);
         m.effects.glowing = 15.0;
       }
       break;
@@ -15888,8 +16163,8 @@ function triggerUltimate(player, game) {
     case 'ult_chaos_lockdown':
       game.createExplosionRing(player.x, player.y, 15 * BLOCK, '#805AD5');
       for (const m of game.getMonstersInRadius(player.x, player.y, 15 * BLOCK)) {
-        m.effects.stun = 5.0;
-        m.effects.paralysis = 5.0;
+        m.effects.stun = bossDebuffDur(m, 5.0);
+        m.effects.paralysis = bossDebuffDur(m, 5.0);
       }
       break;
     case 'ult_breeze':
@@ -16021,10 +16296,10 @@ function activateGadgetObject(player, slot, aimAngle, game) {
       break;
     }
     case 'gdg_acedia':
-      for (const m of game.getMonstersInRadius(player.x, player.y, 15 * BLOCK)) m.effects.acedia = 15.0;
+      for (const m of game.getMonstersInRadius(player.x, player.y, 15 * BLOCK)) m.effects.acedia = bossDebuffDur(m, 15.0);
       break;
     case 'gdg_nihility_gaze':
-      for (const m of game.getMonstersInRadius(player.x, player.y, 10 * BLOCK)) m.effects.chaos = 10.0;
+      for (const m of game.getMonstersInRadius(player.x, player.y, 10 * BLOCK)) m.effects.chaos = bossDebuffDur(m, 10.0);
       break;
     case 'gdg_jump_pad':
       player.x = Math.max(48, Math.min(game.worldPx - 48, player.x + Math.cos(aimAngle) * 260));
@@ -16084,7 +16359,7 @@ function activateGadgetObject(player, slot, aimAngle, game) {
       game.createExplosionRing(player.x, player.y, 175, '#36D6FF');
       player.extraHealth = Math.max(player.extraHealth || 0, 20);
       for (const m of game.getMonstersInRadius(player.x, player.y, 175)) {
-        m.effects.freeze = 7.0;
+        m.effects.freeze = bossDebuffDur(m, 7.0);
       }
       break;
   }
@@ -16408,6 +16683,7 @@ class DevasUIController {
     this.inspectedBuildId = BUILDINGS[0]?.id || null;
     this.inspectedCraftId = CRAFTING_RECIPES[0]?.id || null;
     this.inspectedBp = null;
+    this.inspectedInRunPerkId = null;
 
     this.activeInRunPanel = null;
     this.capturingKeyFor = null;
@@ -16458,6 +16734,8 @@ class DevasUIController {
     this.elLevelModal = document.getElementById('levelup-modal');
     this.elSettlementModal = document.getElementById('settlement-modal');
     this.elToast = document.getElementById('toast-banner');
+    this.elHotbarTooltip = document.getElementById('hotbar-item-tooltip');
+    this._hoveredHotTipKey = null;
 
     document.querySelectorAll('[data-ico]').forEach(el => {
       el.innerHTML = ico(el.dataset.ico, 'sm');
@@ -16502,6 +16780,7 @@ class DevasUIController {
     document.getElementById('hud-btn-build').addEventListener('click', () => this.togglePanel('build'));
     document.getElementById('hud-btn-craft').addEventListener('click', () => this.togglePanel('craft'));
     document.getElementById('hud-btn-backpack').addEventListener('click', () => this.togglePanel('backpack'));
+    document.getElementById('hud-btn-perks')?.addEventListener('click', () => this.togglePanel('perks'));
     document.getElementById('hud-btn-retreat').addEventListener('click', () => {
       if (this.game?.running) {
         this.game.finishRun(false, '主動撤離結算（當局已鍛造史詩以下裝備、首領共鳴與局外經驗全數保留）！');
@@ -16543,6 +16822,233 @@ class DevasUIController {
         this.game.triggerCursorPing();
       }
     });
+
+    const hotbarEl = document.getElementById('hud-hotbar-slots');
+    if (hotbarEl) {
+      hotbarEl.addEventListener('mouseover', (e) => {
+        const slotEl = e.target.closest('[data-hot-tip]');
+        if (!slotEl || !this.game?.running || !this.game.localPlayer) {
+          this._hideHotbarTooltip();
+          return;
+        }
+        this._showHotbarTooltipForSlot(slotEl, slotEl.dataset.hotTip);
+      });
+      hotbarEl.addEventListener('mouseleave', () => {
+        this._hideHotbarTooltip();
+      });
+    }
+  }
+
+  _hideHotbarTooltip() {
+    this._hoveredHotTipKey = null;
+    if (this.elHotbarTooltip) {
+      this.elHotbarTooltip.classList.add('hidden');
+    }
+  }
+
+  _buildOrnateTooltipHtml({ iconKey, title, titleColor, subtitle, skillLines = [], statLines = [] }) {
+    const topCrest = `<svg width="96" height="14" viewBox="0 0 96 14" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">
+      <rect x="46" y="0" width="4" height="14" fill="#f7df8c"/>
+      <rect x="42" y="4" width="12" height="4" fill="#e8c66a"/>
+      <rect x="34" y="6" width="28" height="4" fill="#c99c42"/>
+      <rect x="20" y="8" width="56" height="4" fill="#c99c42"/>
+      <rect x="24" y="4" width="4" height="4" fill="#f7df8c"/>
+      <rect x="68" y="4" width="4" height="4" fill="#f7df8c"/>
+      <rect x="10" y="10" width="76" height="2" fill="#e8c66a"/>
+      <rect x="46" y="4" width="4" height="4" fill="#fff7d6"/>
+    </svg>`;
+    const botCrest = `<svg width="84" height="12" viewBox="0 0 84 12" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">
+      <rect x="10" y="0" width="64" height="2" fill="#e8c66a"/>
+      <rect x="22" y="2" width="40" height="4" fill="#c99c42"/>
+      <rect x="34" y="6" width="16" height="3" fill="#e8c66a"/>
+      <rect x="40" y="9" width="4" height="3" fill="#f7df8c"/>
+      <rect x="26" y="6" width="4" height="3" fill="#f7df8c"/>
+      <rect x="54" y="6" width="4" height="3" fill="#f7df8c"/>
+    </svg>`;
+
+    return `
+      <div class="rpg-tip-crest-top">${topCrest}</div>
+      <div class="rpg-tip-crest-bot">${botCrest}</div>
+      <span class="rpg-tip-corner tl"></span>
+      <span class="rpg-tip-corner tr"></span>
+      <span class="rpg-tip-corner bl"></span>
+      <span class="rpg-tip-corner br"></span>
+      <div class="rpg-tip-head">
+        <div class="rpg-tip-icon-frame">${ico(iconKey || 'cat_weapon', 'md')}</div>
+        <div class="rpg-tip-title-wrap">
+          <div class="rpg-tip-title" style="color:${titleColor || '#55ffff'}">${title}</div>
+          ${subtitle ? `<div class="rpg-tip-sub">${subtitle}</div>` : ''}
+        </div>
+      </div>
+      <div class="rpg-tip-divider"></div>
+      ${skillLines.length > 0 ? `<div class="rpg-tip-skills">${skillLines.map(l => `<div class="rpg-tip-skill-line">${l}</div>`).join('')}</div>` : ''}
+      ${statLines.length > 0 ? `<div class="rpg-tip-stats">${statLines.map(s => `<div class="rpg-tip-stat-line ${s.neg ? 'neg' : s.elem ? 'elem' : ''}">${s.text}</div>`).join('')}</div>` : ''}
+    `;
+  }
+
+  _buildWeaponHoverTooltipData(w, p, isOffhand = false) {
+    const s = (isOffhand && w.offhandStats && Object.keys(w.offhandStats).length > 0) ? w.offhandStats : (w.stats || {});
+    const fullStats = w.stats || {};
+    const statLines = [];
+
+    if (w.category === 'bow') {
+      const lt = Math.max(0.08, (fullStats.loadTime || 1.2) * BOW_LT_FACTOR);
+      statLines.push({ text: `+${fullStats.pow} 基礎弓箭威力 (POW)` });
+      statLines.push({ text: `${lt.toFixed(2)}s 滿蓄拉弓時間 (LT)` });
+    } else if (w.category === 'wand') {
+      const iv = (fullStats.atkSpd || 0.65) * WAND_INTERVAL_FACTOR;
+      if (fullStats.magicDmg) statLines.push({ text: `+${+(fullStats.magicDmg * MAGIC_DMG_MULT).toFixed(1)} 魔法傷害 (MDMG)` });
+      if (fullStats.dmg) statLines.push({ text: `+${+(fullStats.dmg * MELEE_DMG_MULT).toFixed(1)} 揮擊傷害 (DMG)` });
+      statLines.push({ text: `${(1 / iv).toFixed(1)} 次/秒 施法速度` });
+      if (fullStats.manaCost) statLines.push({ text: `-${fullStats.manaCost} Mana / 次`, neg: true });
+    } else if (s.dmg || fullStats.dmg) {
+      const rawD = s.dmg ?? fullStats.dmg;
+      statLines.push({ text: `+${+(rawD * MELEE_DMG_MULT).toFixed(1)} 近戰傷害 (DMG)` });
+      if (!isOffhand && fullStats.atkSpd) {
+        const iv = fullStats.atkSpd * ATK_INTERVAL_MULT;
+        statLines.push({ text: `${(1 / iv).toFixed(1)} 次/秒 攻擊速度` });
+      }
+    }
+
+    if (s.hp) statLines.push({ text: `${s.hp > 0 ? '+' : ''}${s.hp} 最大生命 (HP)`, neg: s.hp < 0 });
+    if (s.def) statLines.push({ text: `+${s.def} 護甲防禦 (DEF)` });
+    if (s.spd) statLines.push({ text: `${s.spd > 0 ? '+' : ''}${s.spd}% 移動速度 (SPD)`, neg: s.spd < 0 });
+    if (s.baseMana) statLines.push({ text: `+${s.baseMana} 基礎魔力 (BaseMana)` });
+    if (s.stamina) statLines.push({ text: `+${s.stamina} 耐力上限 (Stamina)` });
+    if (s.lifesteal) statLines.push({ text: `+${s.lifesteal}% 生命偷取` });
+    for (const ek of ELEMENT_KEYS) {
+      if (s[`em_${ek}`]) statLines.push({ text: `+${s[`em_${ek}`]} ${ELEMENTS[ek].name}屬性精通 (EM)`, elem: true });
+      if (s[`aff_${ek}`]) statLines.push({ text: `${s[`aff_${ek}`] > 0 ? '+' : ''}${s[`aff_${ek}`]} ${ELEMENTS[ek].name}屬性抗性 (AFF)`, elem: true });
+    }
+
+    const abilities = getWeaponAbilityList(w);
+    const skillLines = abilities.map(a =>
+      `<span class="trig">[${a.trigger}]</span> <b>${a.name}</b> — ${a.desc}`
+    );
+    if (skillLines.length === 0 && w.lore) {
+      skillLines.push(`<i>「${w.lore}」</i>`);
+    }
+
+    const spr = w.id === 'bladed_shield' ? `shd_bladed_${p?.bladedShieldElement || 'fire'}` : w.sprite;
+    const rCol = w.nameColor || RARITY[w.rarity]?.color || '#55ffff';
+    return {
+      iconKey: spr,
+      title: w.name,
+      titleColor: rCol,
+      subtitle: `${w.en} · ${RARITY[w.rarity]?.name || ''} · ${w.cost} Cost${isOffhand ? ' · 副手效果' : ''}`,
+      skillLines,
+      statLines
+    };
+  }
+
+  _showHotbarTooltipForSlot(slotEl, tipKey) {
+    if (!this.elHotbarTooltip || !this.game?.localPlayer) return;
+    const p = this.game.localPlayer;
+    const st = p.computed;
+    let data = null;
+
+    if (tipKey.startsWith('main:')) {
+      const idx = Number(tipKey.split(':')[1]);
+      const wId = p.loadout.mainWeapons[idx];
+      if (wId && WEAPON_MAP[wId]) {
+        data = this._buildWeaponHoverTooltipData(WEAPON_MAP[wId], p, false);
+      } else if (idx === 0 && p.loadout.mainWeapons.length === 0) {
+        data = this._buildWeaponHoverTooltipData(FIST_WEAPON, p, false);
+      } else {
+        data = { iconKey: 'cat_weapon', title: `空主手武器槽 [${idx + 1}]`, titleColor: '#a8967d', subtitle: '按 [Tab] 或 [C] 裝備兵裝', skillLines: ['目前未裝備武器。若全部主手為空，將自動啟用 0 Cost 徒手拳擊。'] };
+      }
+    } else if (tipKey.startsWith('off:')) {
+      const idx = Number(tipKey.split(':')[1]);
+      const oId = p.loadout.offhands[idx];
+      if (oId && WEAPON_MAP[oId]) {
+        data = this._buildWeaponHoverTooltipData(WEAPON_MAP[oId], p, true);
+      } else {
+        data = { iconKey: 'cat_shield', title: `空副手槽 [X${idx + 1}]`, titleColor: '#a8967d', subtitle: '盾牌 / 副手匕首專用', skillLines: ['可裝備盾牌啟用 [F] 完美格擋，或裝備副手匕首強化雙刃連擊。'] };
+      }
+    } else if (tipKey.startsWith('tac:')) {
+      const idx = Number(tipKey.split(':')[1]);
+      const slot = p.tacticalSlots[idx];
+      if (slot && slot.kind === 'gadget' && GADGET_MAP[slot.id]) {
+        const gd = GADGET_MAP[slot.id];
+        data = {
+          iconKey: gd.icon,
+          title: gd.name,
+          titleColor: '#55ffff',
+          subtitle: `戰術道具 · 快捷鍵 [${idx + 4}] / [G] · 0 Cost`,
+          skillLines: [gd.desc],
+          statLines: [
+            { text: `剩餘充能：${slot.charges} / ${slot.maxCharges}` },
+            { text: `冷卻時間：${gd.cd} 秒` }
+          ]
+        };
+      } else if (slot && slot.kind === 'spell' && SPELL_MAP[slot.id]) {
+        const sp = SPELL_MAP[slot.id];
+        data = {
+          iconKey: sp.icon,
+          title: sp.name,
+          titleColor: sp.color || '#d084ff',
+          subtitle: `奧術法術 · 快捷鍵 [${idx + 4}] / [R] · ${sp.cost} Cost`,
+          skillLines: [sp.desc],
+          statLines: [
+            { text: `法術冷卻：${sp.cd} 秒` },
+            ...(sp.manaCost ? [{ text: `-${sp.manaCost} Mana 消耗`, neg: true }] : [])
+          ]
+        };
+      } else {
+        data = { iconKey: 'cat_gadget', title: `空戰術槽 [${idx + 4}]`, titleColor: '#a8967d', subtitle: '法術 / 局內道具共用槽', skillLines: ['升級三選一獲得道具或按 [Tab] 從行囊裝入法術與道具。'] };
+      }
+    } else if (tipKey === 'ab') {
+      const ab = st.activeAbId ? ABILITY_ITEM_MAP[st.activeAbId] : null;
+      if (ab) {
+        data = {
+          iconKey: ab.icon,
+          title: ab.name,
+          titleColor: ab.color || '#55ffff',
+          subtitle: `唯一能力物品 (上限 1 件) · ${ab.cost} Cost`,
+          skillLines: [ab.desc],
+          statLines: [{ text: '✦ 常駐被動生效中' }]
+        };
+      } else {
+        data = { iconKey: 'cat_ability', title: '唯一能力物品槽', titleColor: '#a8967d', subtitle: '上限 1 件', skillLines: ['可於王國商會購買粉末（限近戰）、箭矢（限弓箭）、寶石等能力物品。'] };
+      }
+    } else if (tipKey === 'swap_hands') {
+      data = { iconKey: 'cat_weapon', title: '快速互換主副手 [V]', titleColor: '#f7d983', subtitle: '亦可滾動滑鼠滾輪', skillLines: ['立即將目前啟用的主手與副手武器互相交換位置。'] };
+    } else if (tipKey === 'block_f') {
+      data = { iconKey: 'cat_shield', title: '舉盾格擋 / 完美格擋 [F]', titleColor: '#63b3ed', subtitle: '持盾專用戰技', skillLines: ['普通格擋：減傷 50%（5s CD）。', '完美格擋：於敵人閃光紅圈時按 [F]，100% 免疫傷害、震暈反擊且 0 秒冷卻！'] };
+    } else if (tipKey === 'skill_e') {
+      const w = st.mainWpn;
+      const eAb = getWeaponAbilityList(w).filter(a => a.trigger.includes('E'));
+      data = {
+        iconKey: w.sprite,
+        title: `武器戰技 [E] · ${w.name}`,
+        titleColor: '#f7d983',
+        subtitle: '單按 [E] 或 [雙擊 E] 觸發',
+        skillLines: eAb.length > 0 ? eAb.map(a => `<span class="trig">[${a.trigger}]</span> <b>${a.name}</b> — ${a.desc}`) : ['目前手持武器無主動 [E] 戰技。']
+      };
+    } else if (tipKey === 'toggle_auto') {
+      data = { iconKey: 'eff_sword', title: `自動攻擊 [Y]：${this.game.autoAttack ? '開啟中' : '已關閉'}`, titleColor: '#68d391', subtitle: '點擊或按 [Y] 切換', skillLines: ['開啟時會自動揮擊近戰、自動蓄力射箭或施放法杖攻擊。'] };
+    } else if (tipKey === 'toggle_aim') {
+      data = { iconKey: 'ico_arrow_buff', title: `自動瞄準 [T]：${this.game.autoAim ? '開啟中' : '已關閉'}`, titleColor: '#63b3ed', subtitle: '點擊或按 [T] 切換', skillLines: ['開啟時會自動鎖定距離最近的敵人方向。'] };
+    } else if (tipKey === 'ping_dir') {
+      data = { iconKey: 'ico_ping', title: '團隊方向箭頭標記 [P / 中鍵]', titleColor: '#f7d983', subtitle: '多人合作戰術信標', skillLines: ['向全隊發送螢幕邊緣與戰場方向箭頭標記，指引首領或集合位置。'] };
+    }
+
+    if (!data) {
+      this._hideHotbarTooltip();
+      return;
+    }
+
+    const tip = this.elHotbarTooltip;
+    tip.innerHTML = this._buildOrnateTooltipHtml(data);
+    tip.classList.remove('hidden');
+
+    const rect = slotEl.getBoundingClientRect();
+    const tipRect = tip.getBoundingClientRect();
+    let left = rect.left + rect.width / 2 - tipRect.width / 2;
+    left = Math.max(12, Math.min(window.innerWidth - tipRect.width - 12, left));
+    const top = Math.max(14, rect.top - tipRect.height - 14);
+    tip.style.left = `${Math.round(left)}px`;
+    tip.style.top = `${Math.round(top)}px`;
   }
 
   _switchMetaTab(tabName) {
@@ -18042,6 +18548,7 @@ class DevasUIController {
       ['buildMenu', 'bld_arrow_turret', '陣地建造選單'],
       ['craftMenu', 'bld_forge', '魔晶鍛造工坊'],
       ['backpack', 'ico_cost', '流派總覽與行囊面板'],
+      ['perksMenu', 'cat_perk', '已解鎖天賦秘典獨立頁'],
       ['manaCharge', 'cat_mana', '長按突破 BaseMana 強行聚魔']
     ];
     container.innerHTML = `
@@ -18068,6 +18575,7 @@ class DevasUIController {
   // ===================== IN-RUN PANELS ([B], [C], [Tab]) =====================
   togglePanel(panelName) {
     if (!this.game?.running) return;
+    this._hideHotbarTooltip();
     if (this.activeInRunPanel === panelName) {
       this.closeAllPanels();
       return;
@@ -18078,6 +18586,7 @@ class DevasUIController {
     if (panelName === 'build') this._renderBuildPanel();
     else if (panelName === 'craft') this._renderCraftPanel();
     else if (panelName === 'backpack') this._renderBackpackPanel();
+    else if (panelName === 'perks') this._renderInRunPerksPanel();
   }
 
   closeAllPanels() {
@@ -18153,6 +18662,11 @@ class DevasUIController {
       `;
 
       this.elPanelContent.querySelector('#btn-close-panel').onclick = () => this.closeAllPanels();
+    const swPerks = this.elPanelContent.querySelector('#btn-switch-to-perks');
+    if (swPerks) swPerks.onclick = () => {
+      this.activeInRunPanel = 'perks';
+      this._renderInRunPerksPanel();
+    };
       this.elPanelContent.querySelectorAll('[data-bld-insp]').forEach(el => el.onclick = () => {
         this.inspectedBuildId = el.dataset.bldInsp;
         this._renderBuildPanel();
@@ -18306,6 +18820,11 @@ class DevasUIController {
       `;
 
       this.elPanelContent.querySelector('#btn-close-panel').onclick = () => this.closeAllPanels();
+    const swPerks = this.elPanelContent.querySelector('#btn-switch-to-perks');
+    if (swPerks) swPerks.onclick = () => {
+      this.activeInRunPanel = 'perks';
+      this._renderInRunPerksPanel();
+    };
       this.elPanelContent.querySelectorAll('[data-rcp-insp]').forEach(el => el.onclick = () => {
         this.inspectedCraftId = el.dataset.rcpInsp;
         this._renderCraftPanel();
@@ -18420,8 +18939,7 @@ class DevasUIController {
         ...bp.abilityItems.map((id, idx) => ({ kind: 'ab', idx, item: ABILITY_ITEM_MAP[id] })).filter(x => x.item),
         ...bp.signatures.map((id, idx) => ({ kind: 'sig', idx, item: SIGNATURE_MAP[id] })).filter(x => x.item)
       ];
-      const colPerk = bp.perks.map((id, idx) => ({ kind: 'perk', idx, item: PERK_MAP[id] })).filter(x => x.item);
-      const allEntries = [...colWpn, ...colTac, ...colAb, ...colPerk];
+      const allEntries = [...colWpn, ...colTac, ...colAb];
 
       let selEntry = null;
       if (this.inspectedBp?.kind === 'equipped_weapon' && WEAPON_MAP[this.inspectedBp.weaponId]) {
@@ -18477,7 +18995,10 @@ class DevasUIController {
             ${ico('cat_weapon', 'md')} [Tab] 戰場流派總覽與無盡行囊
             <span class="pill">HP ${Math.ceil(p.hp)}/${p.maxHp} · DEF ${Math.round(st.def)} (${defRed}%) · STR ${Math.round(st.meleeStr)}/${Math.round(st.bowStr)}/${Math.round(st.wandStr)}</span>
           </h3>
-          <button class="rpg-btn" id="btn-close-panel">✕ 關閉 [Esc]</button>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <button class="rpg-btn gold" id="btn-switch-to-perks">${ico('cat_perk', 'xs')} [K] 已解鎖天賦頁 ▸</button>
+            <button class="rpg-btn" id="btn-close-panel">✕ 關閉 [Esc]</button>
+          </div>
         </div>
 
         <section class="build-overview-banner">
@@ -18515,8 +19036,7 @@ class DevasUIController {
             ${[
               ['行囊武器與盾牌', colWpn],
               ['戰術道具與法術 [槽 4·5·6]', colTac],
-              ['唯一能力物與招牌遺物', colAb],
-              ['備用天賦 Perks', colPerk]
+              ['唯一能力物與招牌遺物', colAb]
             ].map(([title, list]) => `
               <div class="val-cat-col">
                 <div class="val-cat-hdr">${title}</div>
@@ -18605,6 +19125,11 @@ class DevasUIController {
     };
 
     this.elPanelContent.querySelector('#btn-close-panel').onclick = () => this.closeAllPanels();
+    const swPerks = this.elPanelContent.querySelector('#btn-switch-to-perks');
+    if (swPerks) swPerks.onclick = () => {
+      this.activeInRunPanel = 'perks';
+      this._renderInRunPerksPanel();
+    };
     this.elPanelContent.querySelector('#btn-bp-swap-hands').onclick = () => {
       g.quickSwapMainAndOffhand(p);
       refresh();
@@ -18790,6 +19315,167 @@ class DevasUIController {
       } else if (kind === 'perk') {
         this.elPanelContent.querySelector(`[data-bp-eqperk="${idx}"]`)?.click();
       }
+    });
+  }
+
+  // ===================== IN-RUN [K] SEPARATE UNLOCKED PERKS PAGE =====================
+  _renderInRunPerksPanel() {
+    this._withPreservedScroll(() => {
+      const g = this.game;
+      const p = g.localPlayer;
+      g.syncTacticalToLoadout(p);
+      const lo = p.loadout;
+      const bp = p.backpack;
+      const costUsed = computeLoadoutCost(lo);
+      const runMaxCost = this._getInRunMaxCost(p);
+      const costPct = Math.min(100, (costUsed / runMaxCost) * 100);
+
+      // Union of ALL permanently unlocked Meta Perks + any Perks obtained/equipped in this run!
+      const availSet = new Set([
+        ...(this.meta.unlockedPerks || []),
+        ...(lo.perks || []),
+        ...(bp.perks || [])
+      ]);
+      const unlockedPerksList = PERKS.filter(pk => availSet.has(pk.id));
+
+      if (!this.inspectedInRunPerkId || !availSet.has(this.inspectedInRunPerkId)) {
+        this.inspectedInRunPerkId = unlockedPerksList[0]?.id || null;
+      }
+      const selPerk = this.inspectedInRunPerkId ? PERK_MAP[this.inspectedInRunPerkId] : null;
+
+      const cols = [
+        { title: '防禦與生存', items: unlockedPerksList.filter(pk => pk.id.startsWith('shield_') || ['vampire_1', 'vampire_2', 'vampire_3', 'unyielding_heart', 'coward', 'guardian', 'shelter', 'tank', 'defender', 'aether_substance'].includes(pk.id)) },
+        { title: '兵種與攻速', items: unlockedPerksList.filter(pk => pk.id.startsWith('warrior_') || pk.id.startsWith('shooter_') || pk.id.startsWith('mage_') || pk.id.startsWith('quick_aim_') || pk.id.startsWith('ranger_') || ['berserker', 'vikings', 'wanderer', 'cast_off', 'resistor'].includes(pk.id)) },
+        { title: '元素與輔助', items: unlockedPerksList.filter(pk => pk.id.startsWith('magic_string_') || pk.id.startsWith('totem_of_hope_') || pk.id.startsWith('wave_sense_') || ['awakened', 'book_of_wisdom', 'pearl_of_abyss'].includes(pk.id)) }
+      ];
+      // Catch any remaining unlocked perks not matched above
+      const shownIds = new Set(cols.flatMap(c => c.items.map(x => x.id)));
+      const rest = unlockedPerksList.filter(pk => !shownIds.has(pk.id));
+      if (rest.length > 0) cols.push({ title: '其他已解鎖天賦', items: rest });
+
+      const renderPerkTile = (pk) => {
+        const eq = lo.perks.includes(pk.id);
+        const sel = selPerk?.id === pk.id;
+        return `
+          <div class="val-tile ${eq ? 'equipped' : 'owned'} ${sel ? 'active-sel' : ''}"
+               data-irp-insp="${pk.id}" data-irp-toggle="${pk.id}">
+            <span class="val-tile-rarity" style="background:${pk.color || '#e2b857'}"></span>
+            <div class="val-tile-art">${ico(pk.icon || 'cat_perk', 'lg')}</div>
+            <div class="val-tile-foot">
+              <span class="val-status ${eq ? 'eq' : 'own'}">${eq ? '✦ 啟用中' : '可裝備'} · ${pk.cost}C</span>
+              <div class="val-item-name" style="color:${pk.color || 'var(--rpg-ivory)'}">${pk.name}</div>
+            </div>
+          </div>
+        `;
+      };
+
+      const renderSpec = () => {
+        if (!selPerk) {
+          return `<div class="muted" style="text-align:center;padding:28px;">尚未解鎖任何天賦！可於戰前「王國金幣商會」購買永久天賦，或透過升級三選一獲得當局天賦。</div>`;
+        }
+        const eq = lo.perks.includes(selPerk.id);
+        return `
+          <div class="val-spec-showcase">${ico(selPerk.icon || 'cat_perk', 'xl')}</div>
+          <h3 class="val-spec-name" style="color:${selPerk.color || 'var(--rpg-gold-bright)'}">${selPerk.name}</h3>
+          <div class="val-spec-sub">已解鎖天賦 Perk · 負重 ${selPerk.cost} Cost</div>
+          <div class="val-spec-rule"></div>
+          <div style="font-size:13px;line-height:1.55;margin-bottom:10px;">${selPerk.desc}</div>
+          <div class="val-spec-actions">
+            <button class="rpg-btn ${eq ? 'crimson' : 'gold'}" data-irp-act="${selPerk.id}">
+              ${eq ? '✕ 卸下此天賦' : `✦ 裝備此天賦 (+${selPerk.cost} Cost)`}
+            </button>
+          </div>
+        `;
+      };
+
+      this.elPanelContent.innerHTML = `
+        <div class="modal-head">
+          <h3>
+            ${ico('cat_perk', 'md')} [K] 已解鎖天賦秘典 (共 ${unlockedPerksList.length} 項可用)
+            <span class="pill cost">負重 ${costUsed} / ${runMaxCost} Cost</span>
+          </h3>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <button class="rpg-btn" id="btn-switch-to-bp">${ico('cat_weapon', 'xs')} [Tab] 返回行囊與裝備</button>
+            <button class="rpg-btn" id="btn-close-panel">✕ 關閉 [Esc]</button>
+          </div>
+        </div>
+
+        <section class="build-overview-banner" style="padding:9px 14px;">
+          <div class="build-ov-header" style="margin-bottom:6px;">
+            <div class="build-ov-title">${ico('cat_perk', 'sm')} <span>當前已啟用天賦 (${lo.perks.length})</span></div>
+            <div class="cost-gauge-wrap">
+              ${ico('ico_cost', 'xs')}
+              <b style="color:var(--rpg-gold-bright)">負重 Cost: ${costUsed} / ${runMaxCost}</b>
+              <div class="cost-gauge-bar"><div class="cost-gauge-fill" style="width:${costPct}%"></div></div>
+            </div>
+          </div>
+          <div class="ov-perks-row" style="border-top:none;padding-top:2px;">
+            ${lo.perks.map((id, i) => {
+              const pk = PERK_MAP[id];
+              return `<span class="ov-perk-pill" style="border-color:${pk?.color}99" data-irp-insp="${id}" title="${pk?.desc}">
+                ${ico(pk?.icon || 'cat_perk', 'xs')}
+                <span style="color:${pk?.color}">${pk?.name}</span>
+                <small style="color:var(--rpg-gold-bright)">${pk?.cost}C</small>
+                <button class="p-rm" data-irp-rm="${id}">✕</button>
+              </span>`;
+            }).join('') || '<span class="muted">尚未啟用任何天賦（雙擊下方任意已解鎖天賦即可立即裝備）</span>'}
+          </div>
+        </section>
+
+        <div class="val-buy-screen modal-mode">
+          <div class="val-columns-board">
+            ${cols.map(c => `
+              <div class="val-cat-col">
+                <div class="val-cat-hdr">${c.title} (${c.items.length})</div>
+                <div class="val-cat-stack">
+                  ${c.items.length > 0 ? c.items.map(renderPerkTile).join('') : '<div class="muted" style="text-align:center;padding:12px;">尚無已解鎖項目</div>'}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+          <aside class="val-spec-col">${renderSpec()}</aside>
+        </div>
+      `;
+
+      const togglePerkInRun = (perkId) => {
+        const pk = PERK_MAP[perkId];
+        if (!pk) return;
+        const eqIdx = lo.perks.indexOf(perkId);
+        if (eqIdx !== -1) {
+          lo.perks.splice(eqIdx, 1);
+          if (!bp.perks.includes(perkId)) bp.perks.push(perkId);
+        } else {
+          if (!canFitInCost(lo, pk.cost, runMaxCost)) {
+            this.showToast(`超出負重上限 ${runMaxCost} Cost！`);
+            return;
+          }
+          lo.perks.push(perkId);
+          bp.perks = bp.perks.filter(x => x !== perkId);
+        }
+        g.recomputePlayer(p);
+        this._renderInRunPerksPanel();
+      };
+
+      this.elPanelContent.querySelector('#btn-close-panel').onclick = () => this.closeAllPanels();
+      this.elPanelContent.querySelector('#btn-switch-to-bp').onclick = () => {
+        this.activeInRunPanel = 'backpack';
+        this._renderBackpackPanel();
+      };
+      this.elPanelContent.querySelectorAll('[data-irp-insp]').forEach(el => el.onclick = (e) => {
+        if (e.target.closest('button')) return;
+        this.inspectedInRunPerkId = el.dataset.irpInsp;
+        this._renderInRunPerksPanel();
+      });
+      this.elPanelContent.querySelectorAll('[data-irp-toggle]').forEach(el => el.ondblclick = () => {
+        togglePerkInRun(el.dataset.irpToggle);
+      });
+      this.elPanelContent.querySelectorAll('[data-irp-act]').forEach(btn => btn.onclick = () => {
+        togglePerkInRun(btn.dataset.irpAct);
+      });
+      this.elPanelContent.querySelectorAll('[data-irp-rm]').forEach(btn => btn.onclick = (e) => {
+        e.stopPropagation();
+        togglePerkInRun(btn.dataset.irpRm);
+      });
     });
   }
 
@@ -18991,12 +19677,12 @@ class DevasUIController {
         if (act && w.id === 'soul_scythe') sub = `<span class="hsub">✪${p.scytheStars || 0}</span>`;
         else if (act && w.id === 'staff_of_inferno') sub = `<span class="hsub">${p.orbitFireballs || 0}🔥</span>`;
         else if (act && w.id === 'virtuoso') sub = `<span class="hsub">M${(p.virtuosoMode || 0) + 1}</span>`;
-        return `<div class="hot-slot ${act ? 'active' : ''}" data-hot-act="main:${idx}" title="[${idx + 1}] ${w.name}"><span class="hk">${idx + 1}</span>${ico(spr, 'md')}${sub}</div>`;
+        return `<div class="hot-slot ${act ? 'active' : ''}" data-hot-act="main:${idx}" data-hot-tip="main:${idx}"><span class="hk">${idx + 1}</span>${ico(spr, 'md')}${sub}</div>`;
       }
       if (idx === 0 && p.loadout.mainWeapons.length === 0) {
-        return `<div class="hot-slot active" data-hot-act="main:0" title="[1] 徒手拳擊 (3.0 DMG)"><span class="hk">1</span>${ico('wpn_fist', 'md')}<span class="hsub">3D</span></div>`;
+        return `<div class="hot-slot active" data-hot-act="main:0" data-hot-tip="main:0"><span class="hk">1</span>${ico('wpn_fist', 'md')}<span class="hsub">3D</span></div>`;
       }
-      return `<div class="hot-slot empty" title="空主手 [${idx + 1}]"><span class="hk">${idx + 1}</span></div>`;
+      return `<div class="hot-slot empty" data-hot-tip="main:${idx}"><span class="hk">${idx + 1}</span></div>`;
     }).join('');
 
     const offBoxes = [0, 1].map(idx => {
@@ -19005,9 +19691,9 @@ class DevasUIController {
         const w = WEAPON_MAP[oId];
         const act = idx === p.activeOffhandIdx;
         const spr = w.id === 'bladed_shield' ? `shd_bladed_${p.bladedShieldElement || 'fire'}` : w.sprite;
-        return `<div class="hot-slot ${act ? 'active' : ''}" data-hot-act="off:${idx}" title="[X] 副手 ${idx + 1}: ${w.name}"><span class="hk">X${idx + 1}</span>${ico(spr, 'md')}</div>`;
+        return `<div class="hot-slot ${act ? 'active' : ''}" data-hot-act="off:${idx}" data-hot-tip="off:${idx}"><span class="hk">X${idx + 1}</span>${ico(spr, 'md')}</div>`;
       }
-      return `<div class="hot-slot empty" title="空副手"><span class="hk">X${idx + 1}</span></div>`;
+      return `<div class="hot-slot empty" data-hot-tip="off:${idx}"><span class="hk">X${idx + 1}</span></div>`;
     }).join('');
 
     const fCd = p.shieldBlockCd > 0 ? `<div class="hcd">${Math.ceil(p.shieldBlockCd)}s</div>` : '';
@@ -19021,7 +19707,7 @@ class DevasUIController {
         const gd = GADGET_MAP[slot.id];
         const cdHtml = slot.charges <= 0 && slot.cdTimer > 0 ? `<div class="hcd">${Math.ceil(slot.cdTimer)}s</div>` : '';
         return `
-          <div class="hot-slot" style="border-color:var(--rpg-gold)" data-hot-act="tac:${idx}" title="[${hk}/G] ${gd.name}">
+          <div class="hot-slot" style="border-color:var(--rpg-gold)" data-hot-act="tac:${idx}" data-hot-tip="tac:${idx}">
             <span class="hk">${hk}</span>${ico(gd.icon, 'md')}<span class="hsub">x${slot.charges}</span>${cdHtml}
           </div>
         `;
@@ -19031,37 +19717,37 @@ class DevasUIController {
         const rem = p.spellCds?.[sp.id] || 0;
         const cdHtml = rem > 0 ? `<div class="hcd">${Math.ceil(rem)}s</div>` : '';
         return `
-          <div class="hot-slot" style="border-color:${sp.color}" data-hot-act="tac:${idx}" title="[${hk}/R] ${sp.name}">
+          <div class="hot-slot" style="border-color:${sp.color}" data-hot-act="tac:${idx}" data-hot-tip="tac:${idx}">
             <span class="hk">${hk}</span>${ico(sp.icon, 'md')}${cdHtml}
           </div>
         `;
       }
-      return `<div class="hot-slot empty" data-hot-act="tac:${idx}" title="空槽 [${hk}]"><span class="hk">${hk}</span></div>`;
+      return `<div class="hot-slot empty" data-hot-act="tac:${idx}" data-hot-tip="tac:${idx}"><span class="hk">${hk}</span></div>`;
     }).join('');
 
     const ab = st.activeAbId ? ABILITY_ITEM_MAP[st.activeAbId] : null;
     const abBox = ab
-      ? `<div class="hot-slot active" data-hot-act="noop" title="${ab.name}"><span class="hk">能</span>${ico(ab.icon, 'md')}</div>`
-      : `<div class="hot-slot empty"><span class="hk">能</span></div>`;
+      ? `<div class="hot-slot active" data-hot-act="noop" data-hot-tip="ab"><span class="hk">能</span>${ico(ab.icon, 'md')}</div>`
+      : `<div class="hot-slot empty" data-hot-tip="ab"><span class="hk">能</span></div>`;
 
     const hotbarHtml = `
       ${mainBoxes}
-      <div class="hot-slot" data-hot-act="swap_hands" title="[V] 主副手互換"><span class="hk">V</span><b style="color:var(--rpg-gold-bright);font-size:16px;">⇄</b></div>
+      <div class="hot-slot" data-hot-act="swap_hands" data-hot-tip="swap_hands"><span class="hk">V</span><b style="color:var(--rpg-gold-bright);font-size:16px;">⇄</b></div>
       ${offBoxes}
       <div class="hot-sep"></div>
-      <div class="hot-slot" data-hot-act="block_f" title="[F] 盾牌格擋 / 完美格擋"><span class="hk">F</span>${ico('cat_shield', 'md')}${fCd}</div>
-      <div class="hot-slot" data-hot-act="skill_e" title="[E / 雙擊E] 武器技能"><span class="hk">E</span>${ico('cat_weapon', 'md')}${eCd}</div>
+      <div class="hot-slot" data-hot-act="block_f" data-hot-tip="block_f"><span class="hk">F</span>${ico('cat_shield', 'md')}${fCd}</div>
+      <div class="hot-slot" data-hot-act="skill_e" data-hot-tip="skill_e"><span class="hk">E</span>${ico('cat_weapon', 'md')}${eCd}</div>
       <div class="hot-sep"></div>
       ${tacBoxes}
       ${abBox}
       <div class="hot-sep"></div>
-      <div class="hot-slot ${game.autoAttack ? 'on-toggle' : ''}" data-hot-act="toggle_auto" title="[Y] 自動攻擊">
+      <div class="hot-slot ${game.autoAttack ? 'on-toggle' : ''}" data-hot-act="toggle_auto" data-hot-tip="toggle_auto">
         <span class="hk">Y</span>${ico('eff_sword', 'sm')}<span class="hsub">${game.autoAttack ? 'AUTO' : 'OFF'}</span>
       </div>
-      <div class="hot-slot ${game.autoAim ? 'on-toggle' : ''}" data-hot-act="toggle_aim" title="[T] 自動瞄準">
+      <div class="hot-slot ${game.autoAim ? 'on-toggle' : ''}" data-hot-act="toggle_aim" data-hot-tip="toggle_aim">
         <span class="hk">T</span>${ico('ico_arrow_buff', 'sm')}<span class="hsub">${game.autoAim ? 'AIM' : 'OFF'}</span>
       </div>
-      <div class="hot-slot" data-hot-act="ping_dir" title="[P / 中鍵] 方向箭頭標記">
+      <div class="hot-slot" data-hot-act="ping_dir" data-hot-tip="ping_dir">
         <span class="hk">P</span>${ico('ico_ping', 'sm')}<span class="hsub">標記</span>
       </div>
     `;

@@ -48,75 +48,81 @@ export const MONSTER_DEFS = {
     hp: 82, def: 28, dmg: 17, speed: 132, affinityBase: 26, xp: 26, gold: 15,
     ranged: false, specialCd: 4.8
   },
+  mob_wave_sensor: {
+    id: 'mob_wave_sensor', name: '波動偵測者 Wave Sensor', sprite: 'mob_wave_sensor',
+    isWaveSensor: true,
+    hp: 58, def: 18, dmg: 14, speed: 120, affinityBase: 22, xp: 22, gold: 14,
+    ranged: true, projElement: 'light', projColor: '#FFD700', specialCd: 4.6
+  },
 
-  // ===================== ALL 10 DEVAS BOSS TYPES (FAST MOVEMENT + BULLET-HELL PATTERNS + PHASE 2 ENRAGE) =====================
+  // ===================== ALL 10 DEVAS BOSS TYPES (FAST MOVEMENT + BULLET-HELL + 500 ALL-ELEMENT AFFINITY + PHASE 2 ENRAGE) =====================
   boss_colossus: {
     id: 'boss_colossus', name: '【先鋒首領】晶脈巨像・伊格尼斯', sprite: 'boss_colossus',
     isBoss: true, radius: 38, bossStyle: 'magma_ring',
-    hp: 780, def: 46, dmg: 38, speed: 132, affinityBase: 48, xp: 150, gold: 130,
+    hp: 780, def: 46, dmg: 38, speed: 132, affinityBase: 500, xp: 150, gold: 130,
     ranged: true, projElement: 'fire', projColor: '#FF4D36', specialCd: 3.6,
     dropRarity: 'legendary'
   },
   boss_pegasus: {
     id: 'boss_pegasus', name: '【先鋒首領】聖翼天馬・珀伽索斯', sprite: 'boss_pegasus',
     isBoss: true, radius: 38, bossStyle: 'holy_charge',
-    hp: 740, def: 38, dmg: 42, speed: 205, affinityBase: 46, xp: 155, gold: 135,
+    hp: 740, def: 38, dmg: 42, speed: 205, affinityBase: 500, xp: 155, gold: 135,
     ranged: true, projElement: 'light', projColor: '#FFF570', specialCd: 3.2,
     dropRarity: 'legendary'
   },
   boss_hive_queen: {
     id: 'boss_hive_queen', name: '【先鋒首領】劇毒蜂后・維斯帕', sprite: 'boss_hive_queen',
     isBoss: true, radius: 38, bossStyle: 'swarm_queen',
-    hp: 760, def: 40, dmg: 37, speed: 160, affinityBase: 48, xp: 160, gold: 140,
+    hp: 760, def: 40, dmg: 37, speed: 160, affinityBase: 500, xp: 160, gold: 140,
     ranged: true, projElement: 'earth', projColor: '#ECC94B', specialCd: 3.4,
     dropRarity: 'legendary'
   },
   boss_selene: {
     id: 'boss_selene', name: '【區域首領】滿月祭司・塞勒涅之影', sprite: 'boss_selene',
     isBoss: true, radius: 38, bossStyle: 'lunar_frost',
-    hp: 1260, def: 54, dmg: 48, speed: 162, affinityBase: 58, xp: 260, gold: 220,
+    hp: 1260, def: 54, dmg: 48, speed: 162, affinityBase: 500, xp: 260, gold: 220,
     ranged: true, projElement: 'water', projColor: '#36D6FF', specialCd: 3.2,
     dropRarity: 'legendary'
   },
   boss_waltz: {
     id: 'boss_waltz', name: '【區域首領】喪狂舞者・華爾茲魅影', sprite: 'boss_waltz',
     isBoss: true, radius: 38, bossStyle: 'waltz_spiral',
-    hp: 1180, def: 50, dmg: 46, speed: 182, affinityBase: 56, xp: 265, gold: 225,
+    hp: 1180, def: 50, dmg: 46, speed: 182, affinityBase: 500, xp: 265, gold: 225,
     ranged: true, projElement: 'dark', projColor: '#9B4DFF', specialCd: 3.1,
     dropRarity: 'legendary'
   },
   boss_jormungandr: {
     id: 'boss_jormungandr', name: '【區域首領】塵世巨蟒・耶夢加得', sprite: 'boss_jormungandr',
     isBoss: true, radius: 40, bossStyle: 'venom_nova',
-    hp: 1480, def: 60, dmg: 52, speed: 152, affinityBase: 62, xp: 280, gold: 240,
+    hp: 1480, def: 60, dmg: 52, speed: 152, affinityBase: 500, xp: 280, gold: 240,
     ranged: true, projElement: 'earth', projColor: '#68D391', specialCd: 3.3,
     dropRarity: 'legendary'
   },
   boss_muramasa: {
     id: 'boss_muramasa', name: '【災厄領主】鬼神劍豪・妖刀村正', sprite: 'boss_muramasa',
     isBoss: true, radius: 38, bossStyle: 'iaido_slash',
-    hp: 1620, def: 58, dmg: 58, speed: 202, affinityBase: 64, xp: 340, gold: 280,
+    hp: 1620, def: 58, dmg: 58, speed: 202, affinityBase: 500, xp: 340, gold: 280,
     ranged: false, projElement: 'dark', projColor: '#E53E3E', specialCd: 2.9,
     dropRarity: 'legendary'
   },
   boss_shamash: {
     id: 'boss_shamash', name: '【災厄領主】烈日審判・沙瑪什化身', sprite: 'boss_shamash',
     isBoss: true, radius: 40, bossStyle: 'solar_judgment',
-    hp: 1700, def: 64, dmg: 56, speed: 158, affinityBase: 66, xp: 350, gold: 290,
+    hp: 1700, def: 64, dmg: 56, speed: 158, affinityBase: 500, xp: 350, gold: 290,
     ranged: true, projElement: 'fire', projColor: '#FFAA00', specialCd: 3.1,
     dropRarity: 'legendary'
   },
   boss_destroyer_dragon: {
     id: 'boss_destroyer_dragon', name: '【終局神話首領】災厄魔龍・毀滅者之主', sprite: 'boss_destroyer_dragon',
     isBoss: true, isFinalBoss: true, radius: 44, bossStyle: 'dragon_cataclysm',
-    hp: 2450, def: 68, dmg: 66, speed: 180, affinityBase: 72, xp: 560, gold: 520,
+    hp: 2450, def: 68, dmg: 66, speed: 180, affinityBase: 500, xp: 560, gold: 520,
     ranged: true, projElement: 'dark', projColor: '#CC1111', specialCd: 2.8,
     dropRarity: 'mythic'
   },
   boss_proto_destroyer: {
     id: 'boss_proto_destroyer', name: '【終局神話首領】原初機神・破滅之弓', sprite: 'boss_proto_destroyer',
     isBoss: true, isFinalBoss: true, radius: 44, bossStyle: 'proto_snipe',
-    hp: 2380, def: 70, dmg: 68, speed: 172, affinityBase: 72, xp: 560, gold: 520,
+    hp: 2380, def: 70, dmg: 68, speed: 172, affinityBase: 500, xp: 560, gold: 520,
     ranged: true, projElement: 'light', projColor: '#FF4D36', specialCd: 2.7,
     dropRarity: 'mythic'
   }
@@ -140,9 +146,10 @@ export const BOSS_ATTACK_GUIDE = {
 export function createMonsterEntity(idNum, defId, x, y, timeSec = 0, playerCount = 1) {
   const def = MONSTER_DEFS[defId] || MONSTER_DEFS.slime_water;
   const timeMult = 1 + (timeSec / 600) * 0.45;
+  const fiveMinMult = Math.pow(1.05, Math.floor(Math.max(0, timeSec) / 300)); // Every 5 min: +5% HP & DMG!
   const coopMult = 1 + (Math.max(1, playerCount) - 1) * 0.32;
-  const hpScaled = Math.round(def.hp * timeMult * coopMult);
-  const affState = createAffinityState(def.affinityBase);
+  const hpScaled = Math.round(def.hp * timeMult * fiveMinMult * coopMult);
+  const affState = createAffinityState(def.isBoss ? 500 : def.affinityBase);
 
   return {
     id: idNum,
@@ -152,6 +159,7 @@ export function createMonsterEntity(idNum, defId, x, y, timeSec = 0, playerCount
     bossStyle: def.bossStyle || null,
     isMonster: true,
     isBoss: Boolean(def.isBoss),
+    isWaveSensor: Boolean(def.isWaveSensor),
     isFinalBoss: Boolean(def.isFinalBoss),
     isFinalWaveBoss: false,
     dropRarity: def.dropRarity || null,
@@ -162,7 +170,7 @@ export function createMonsterEntity(idNum, defId, x, y, timeSec = 0, playerCount
     maxHp: hpScaled,
     hp: hpScaled,
     def: def.def + Math.floor(timeSec / 180) * 3,
-    dmg: def.dmg * (1 + (timeSec / 900) * 0.40),
+    dmg: def.dmg * (1 + (timeSec / 900) * 0.40) * fiveMinMult,
     speed: def.speed,
     ranged: def.ranged,
     projElement: def.projElement || null,
@@ -172,6 +180,7 @@ export function createMonsterEntity(idNum, defId, x, y, timeSec = 0, playerCount
     ...affState,
     effects: {},
     atkCd: 0.75 + Math.random() * 0.5,
+    sensorPulseTimer: 1.2 + Math.random() * 0.8,
     specialTimer: def.specialCd * (0.55 + Math.random() * 0.35),
     specialCdBase: def.specialCd,
     specialWindup: 0,
@@ -259,6 +268,14 @@ function fireBossBeam(m, angle, range, dmgMult, color, emObj, game) {
   const ex = m.x + Math.cos(angle) * range;
   const ey = m.y + Math.sin(angle) * range;
   game.spawnLightningArc(m.x, m.y, ex, ey, color);
+  // Boss attacks destroy player buildings along the beam!
+  for (const b of (game.buildings || [])) {
+    if (b.hp > 0 && pointToSegDist(b.x, b.y, m.x, m.y, ex, ey) <= 34) {
+      b.hp = 0;
+      game.createExplosionRing?.(b.x, b.y, 64, '#FF4D36');
+      game.spawnFloatingText?.(b.x, b.y - 20, '💥 建築被首領摧毀!', '#FF4D36', true);
+    }
+  }
   const enrMult = m.bossEnraged ? 1.22 : 1.0;
   for (const p of game.players) {
     if (p.downed) continue;
@@ -334,13 +351,35 @@ export function updateMonsters(dt, game) {
       }
     }
 
+    // Wave Sensor enemy: periodically pulses a radar scan that applies Glowing to ALL invisible players!
+    if (m.isWaveSensor) {
+      m.sensorPulseTimer = (m.sensorPulseTimer ?? 1.5) - dt;
+      if (m.sensorPulseTimer <= 0) {
+        m.sensorPulseTimer = 2.2;
+        let revealedAny = false;
+        for (const p of game.players) {
+          if (p.downed) continue;
+          if (p.computed?.invisible || (p.effects?.invis || 0) > 0) {
+            p.effects.glowing = Math.max(p.effects.glowing || 0, 6.0);
+            game.spawnFloatingText?.(p.x, p.y - 38, '👁️ 波動偵測：發光揭露!', '#FFF570', true);
+            revealedAny = true;
+          }
+        }
+        if (revealedAny) {
+          game.createExplosionRing?.(m.x, m.y, 260, '#FFF570');
+        }
+      }
+    }
+
     for (const p of game.players) {
       if (p.downed) continue;
 
       const pPerks = new Set(p.loadout?.perks || []);
       const dist = Math.hypot(p.x - m.x, p.y - m.y);
-      // True Sight: All Bosses always see invisible players; regular enemies within a 5x5 block area (±2.5 blocks = ±160px) also spot invisible players!
-      if (p.computed?.invisible && !m.isBoss) {
+      // True Sight: All Bosses, Wave Sensors, and ALL enemies after 10:00 (600s) always see invisible players;
+      // before 10:00, regular enemies within a 5x5 block area (±2.5 blocks = ±160px) also spot invisible players!
+      const allSeeInvis = (game.elapsedSec || 0) >= 600 || m.isBoss || m.isWaveSensor;
+      if (p.computed?.invisible && !allSeeInvis) {
         const half5x5 = 2.5 * TILE_SIZE;
         if (Math.abs(p.x - m.x) > half5x5 || Math.abs(p.y - m.y) > half5x5) continue;
       }

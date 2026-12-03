@@ -53,6 +53,7 @@ export class DevasUIController {
     this.inspectedBuildId = BUILDINGS[0]?.id || null;
     this.inspectedCraftId = CRAFTING_RECIPES[0]?.id || null;
     this.inspectedBp = null;
+    this.inspectedInRunPerkId = null;
 
     this.activeInRunPanel = null;
     this.capturingKeyFor = null;
@@ -103,6 +104,8 @@ export class DevasUIController {
     this.elLevelModal = document.getElementById('levelup-modal');
     this.elSettlementModal = document.getElementById('settlement-modal');
     this.elToast = document.getElementById('toast-banner');
+    this.elHotbarTooltip = document.getElementById('hotbar-item-tooltip');
+    this._hoveredHotTipKey = null;
 
     document.querySelectorAll('[data-ico]').forEach(el => {
       el.innerHTML = ico(el.dataset.ico, 'sm');
@@ -147,6 +150,7 @@ export class DevasUIController {
     document.getElementById('hud-btn-build').addEventListener('click', () => this.togglePanel('build'));
     document.getElementById('hud-btn-craft').addEventListener('click', () => this.togglePanel('craft'));
     document.getElementById('hud-btn-backpack').addEventListener('click', () => this.togglePanel('backpack'));
+    document.getElementById('hud-btn-perks')?.addEventListener('click', () => this.togglePanel('perks'));
     document.getElementById('hud-btn-retreat').addEventListener('click', () => {
       if (this.game?.running) {
         this.game.finishRun(false, '主動撤離結算（當局已鍛造史詩以下裝備、首領共鳴與局外經驗全數保留）！');
@@ -188,6 +192,233 @@ export class DevasUIController {
         this.game.triggerCursorPing();
       }
     });
+
+    const hotbarEl = document.getElementById('hud-hotbar-slots');
+    if (hotbarEl) {
+      hotbarEl.addEventListener('mouseover', (e) => {
+        const slotEl = e.target.closest('[data-hot-tip]');
+        if (!slotEl || !this.game?.running || !this.game.localPlayer) {
+          this._hideHotbarTooltip();
+          return;
+        }
+        this._showHotbarTooltipForSlot(slotEl, slotEl.dataset.hotTip);
+      });
+      hotbarEl.addEventListener('mouseleave', () => {
+        this._hideHotbarTooltip();
+      });
+    }
+  }
+
+  _hideHotbarTooltip() {
+    this._hoveredHotTipKey = null;
+    if (this.elHotbarTooltip) {
+      this.elHotbarTooltip.classList.add('hidden');
+    }
+  }
+
+  _buildOrnateTooltipHtml({ iconKey, title, titleColor, subtitle, skillLines = [], statLines = [] }) {
+    const topCrest = `<svg width="96" height="14" viewBox="0 0 96 14" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">
+      <rect x="46" y="0" width="4" height="14" fill="#f7df8c"/>
+      <rect x="42" y="4" width="12" height="4" fill="#e8c66a"/>
+      <rect x="34" y="6" width="28" height="4" fill="#c99c42"/>
+      <rect x="20" y="8" width="56" height="4" fill="#c99c42"/>
+      <rect x="24" y="4" width="4" height="4" fill="#f7df8c"/>
+      <rect x="68" y="4" width="4" height="4" fill="#f7df8c"/>
+      <rect x="10" y="10" width="76" height="2" fill="#e8c66a"/>
+      <rect x="46" y="4" width="4" height="4" fill="#fff7d6"/>
+    </svg>`;
+    const botCrest = `<svg width="84" height="12" viewBox="0 0 84 12" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">
+      <rect x="10" y="0" width="64" height="2" fill="#e8c66a"/>
+      <rect x="22" y="2" width="40" height="4" fill="#c99c42"/>
+      <rect x="34" y="6" width="16" height="3" fill="#e8c66a"/>
+      <rect x="40" y="9" width="4" height="3" fill="#f7df8c"/>
+      <rect x="26" y="6" width="4" height="3" fill="#f7df8c"/>
+      <rect x="54" y="6" width="4" height="3" fill="#f7df8c"/>
+    </svg>`;
+
+    return `
+      <div class="rpg-tip-crest-top">${topCrest}</div>
+      <div class="rpg-tip-crest-bot">${botCrest}</div>
+      <span class="rpg-tip-corner tl"></span>
+      <span class="rpg-tip-corner tr"></span>
+      <span class="rpg-tip-corner bl"></span>
+      <span class="rpg-tip-corner br"></span>
+      <div class="rpg-tip-head">
+        <div class="rpg-tip-icon-frame">${ico(iconKey || 'cat_weapon', 'md')}</div>
+        <div class="rpg-tip-title-wrap">
+          <div class="rpg-tip-title" style="color:${titleColor || '#55ffff'}">${title}</div>
+          ${subtitle ? `<div class="rpg-tip-sub">${subtitle}</div>` : ''}
+        </div>
+      </div>
+      <div class="rpg-tip-divider"></div>
+      ${skillLines.length > 0 ? `<div class="rpg-tip-skills">${skillLines.map(l => `<div class="rpg-tip-skill-line">${l}</div>`).join('')}</div>` : ''}
+      ${statLines.length > 0 ? `<div class="rpg-tip-stats">${statLines.map(s => `<div class="rpg-tip-stat-line ${s.neg ? 'neg' : s.elem ? 'elem' : ''}">${s.text}</div>`).join('')}</div>` : ''}
+    `;
+  }
+
+  _buildWeaponHoverTooltipData(w, p, isOffhand = false) {
+    const s = (isOffhand && w.offhandStats && Object.keys(w.offhandStats).length > 0) ? w.offhandStats : (w.stats || {});
+    const fullStats = w.stats || {};
+    const statLines = [];
+
+    if (w.category === 'bow') {
+      const lt = Math.max(0.08, (fullStats.loadTime || 1.2) * BOW_LT_FACTOR);
+      statLines.push({ text: `+${fullStats.pow} 基礎弓箭威力 (POW)` });
+      statLines.push({ text: `${lt.toFixed(2)}s 滿蓄拉弓時間 (LT)` });
+    } else if (w.category === 'wand') {
+      const iv = (fullStats.atkSpd || 0.65) * WAND_INTERVAL_FACTOR;
+      if (fullStats.magicDmg) statLines.push({ text: `+${+(fullStats.magicDmg * MAGIC_DMG_MULT).toFixed(1)} 魔法傷害 (MDMG)` });
+      if (fullStats.dmg) statLines.push({ text: `+${+(fullStats.dmg * MELEE_DMG_MULT).toFixed(1)} 揮擊傷害 (DMG)` });
+      statLines.push({ text: `${(1 / iv).toFixed(1)} 次/秒 施法速度` });
+      if (fullStats.manaCost) statLines.push({ text: `-${fullStats.manaCost} Mana / 次`, neg: true });
+    } else if (s.dmg || fullStats.dmg) {
+      const rawD = s.dmg ?? fullStats.dmg;
+      statLines.push({ text: `+${+(rawD * MELEE_DMG_MULT).toFixed(1)} 近戰傷害 (DMG)` });
+      if (!isOffhand && fullStats.atkSpd) {
+        const iv = fullStats.atkSpd * ATK_INTERVAL_MULT;
+        statLines.push({ text: `${(1 / iv).toFixed(1)} 次/秒 攻擊速度` });
+      }
+    }
+
+    if (s.hp) statLines.push({ text: `${s.hp > 0 ? '+' : ''}${s.hp} 最大生命 (HP)`, neg: s.hp < 0 });
+    if (s.def) statLines.push({ text: `+${s.def} 護甲防禦 (DEF)` });
+    if (s.spd) statLines.push({ text: `${s.spd > 0 ? '+' : ''}${s.spd}% 移動速度 (SPD)`, neg: s.spd < 0 });
+    if (s.baseMana) statLines.push({ text: `+${s.baseMana} 基礎魔力 (BaseMana)` });
+    if (s.stamina) statLines.push({ text: `+${s.stamina} 耐力上限 (Stamina)` });
+    if (s.lifesteal) statLines.push({ text: `+${s.lifesteal}% 生命偷取` });
+    for (const ek of ELEMENT_KEYS) {
+      if (s[`em_${ek}`]) statLines.push({ text: `+${s[`em_${ek}`]} ${ELEMENTS[ek].name}屬性精通 (EM)`, elem: true });
+      if (s[`aff_${ek}`]) statLines.push({ text: `${s[`aff_${ek}`] > 0 ? '+' : ''}${s[`aff_${ek}`]} ${ELEMENTS[ek].name}屬性抗性 (AFF)`, elem: true });
+    }
+
+    const abilities = getWeaponAbilityList(w);
+    const skillLines = abilities.map(a =>
+      `<span class="trig">[${a.trigger}]</span> <b>${a.name}</b> — ${a.desc}`
+    );
+    if (skillLines.length === 0 && w.lore) {
+      skillLines.push(`<i>「${w.lore}」</i>`);
+    }
+
+    const spr = w.id === 'bladed_shield' ? `shd_bladed_${p?.bladedShieldElement || 'fire'}` : w.sprite;
+    const rCol = w.nameColor || RARITY[w.rarity]?.color || '#55ffff';
+    return {
+      iconKey: spr,
+      title: w.name,
+      titleColor: rCol,
+      subtitle: `${w.en} · ${RARITY[w.rarity]?.name || ''} · ${w.cost} Cost${isOffhand ? ' · 副手效果' : ''}`,
+      skillLines,
+      statLines
+    };
+  }
+
+  _showHotbarTooltipForSlot(slotEl, tipKey) {
+    if (!this.elHotbarTooltip || !this.game?.localPlayer) return;
+    const p = this.game.localPlayer;
+    const st = p.computed;
+    let data = null;
+
+    if (tipKey.startsWith('main:')) {
+      const idx = Number(tipKey.split(':')[1]);
+      const wId = p.loadout.mainWeapons[idx];
+      if (wId && WEAPON_MAP[wId]) {
+        data = this._buildWeaponHoverTooltipData(WEAPON_MAP[wId], p, false);
+      } else if (idx === 0 && p.loadout.mainWeapons.length === 0) {
+        data = this._buildWeaponHoverTooltipData(FIST_WEAPON, p, false);
+      } else {
+        data = { iconKey: 'cat_weapon', title: `空主手武器槽 [${idx + 1}]`, titleColor: '#a8967d', subtitle: '按 [Tab] 或 [C] 裝備兵裝', skillLines: ['目前未裝備武器。若全部主手為空，將自動啟用 0 Cost 徒手拳擊。'] };
+      }
+    } else if (tipKey.startsWith('off:')) {
+      const idx = Number(tipKey.split(':')[1]);
+      const oId = p.loadout.offhands[idx];
+      if (oId && WEAPON_MAP[oId]) {
+        data = this._buildWeaponHoverTooltipData(WEAPON_MAP[oId], p, true);
+      } else {
+        data = { iconKey: 'cat_shield', title: `空副手槽 [X${idx + 1}]`, titleColor: '#a8967d', subtitle: '盾牌 / 副手匕首專用', skillLines: ['可裝備盾牌啟用 [F] 完美格擋，或裝備副手匕首強化雙刃連擊。'] };
+      }
+    } else if (tipKey.startsWith('tac:')) {
+      const idx = Number(tipKey.split(':')[1]);
+      const slot = p.tacticalSlots[idx];
+      if (slot && slot.kind === 'gadget' && GADGET_MAP[slot.id]) {
+        const gd = GADGET_MAP[slot.id];
+        data = {
+          iconKey: gd.icon,
+          title: gd.name,
+          titleColor: '#55ffff',
+          subtitle: `戰術道具 · 快捷鍵 [${idx + 4}] / [G] · 0 Cost`,
+          skillLines: [gd.desc],
+          statLines: [
+            { text: `剩餘充能：${slot.charges} / ${slot.maxCharges}` },
+            { text: `冷卻時間：${gd.cd} 秒` }
+          ]
+        };
+      } else if (slot && slot.kind === 'spell' && SPELL_MAP[slot.id]) {
+        const sp = SPELL_MAP[slot.id];
+        data = {
+          iconKey: sp.icon,
+          title: sp.name,
+          titleColor: sp.color || '#d084ff',
+          subtitle: `奧術法術 · 快捷鍵 [${idx + 4}] / [R] · ${sp.cost} Cost`,
+          skillLines: [sp.desc],
+          statLines: [
+            { text: `法術冷卻：${sp.cd} 秒` },
+            ...(sp.manaCost ? [{ text: `-${sp.manaCost} Mana 消耗`, neg: true }] : [])
+          ]
+        };
+      } else {
+        data = { iconKey: 'cat_gadget', title: `空戰術槽 [${idx + 4}]`, titleColor: '#a8967d', subtitle: '法術 / 局內道具共用槽', skillLines: ['升級三選一獲得道具或按 [Tab] 從行囊裝入法術與道具。'] };
+      }
+    } else if (tipKey === 'ab') {
+      const ab = st.activeAbId ? ABILITY_ITEM_MAP[st.activeAbId] : null;
+      if (ab) {
+        data = {
+          iconKey: ab.icon,
+          title: ab.name,
+          titleColor: ab.color || '#55ffff',
+          subtitle: `唯一能力物品 (上限 1 件) · ${ab.cost} Cost`,
+          skillLines: [ab.desc],
+          statLines: [{ text: '✦ 常駐被動生效中' }]
+        };
+      } else {
+        data = { iconKey: 'cat_ability', title: '唯一能力物品槽', titleColor: '#a8967d', subtitle: '上限 1 件', skillLines: ['可於王國商會購買粉末（限近戰）、箭矢（限弓箭）、寶石等能力物品。'] };
+      }
+    } else if (tipKey === 'swap_hands') {
+      data = { iconKey: 'cat_weapon', title: '快速互換主副手 [V]', titleColor: '#f7d983', subtitle: '亦可滾動滑鼠滾輪', skillLines: ['立即將目前啟用的主手與副手武器互相交換位置。'] };
+    } else if (tipKey === 'block_f') {
+      data = { iconKey: 'cat_shield', title: '舉盾格擋 / 完美格擋 [F]', titleColor: '#63b3ed', subtitle: '持盾專用戰技', skillLines: ['普通格擋：減傷 50%（5s CD）。', '完美格擋：於敵人閃光紅圈時按 [F]，100% 免疫傷害、震暈反擊且 0 秒冷卻！'] };
+    } else if (tipKey === 'skill_e') {
+      const w = st.mainWpn;
+      const eAb = getWeaponAbilityList(w).filter(a => a.trigger.includes('E'));
+      data = {
+        iconKey: w.sprite,
+        title: `武器戰技 [E] · ${w.name}`,
+        titleColor: '#f7d983',
+        subtitle: '單按 [E] 或 [雙擊 E] 觸發',
+        skillLines: eAb.length > 0 ? eAb.map(a => `<span class="trig">[${a.trigger}]</span> <b>${a.name}</b> — ${a.desc}`) : ['目前手持武器無主動 [E] 戰技。']
+      };
+    } else if (tipKey === 'toggle_auto') {
+      data = { iconKey: 'eff_sword', title: `自動攻擊 [Y]：${this.game.autoAttack ? '開啟中' : '已關閉'}`, titleColor: '#68d391', subtitle: '點擊或按 [Y] 切換', skillLines: ['開啟時會自動揮擊近戰、自動蓄力射箭或施放法杖攻擊。'] };
+    } else if (tipKey === 'toggle_aim') {
+      data = { iconKey: 'ico_arrow_buff', title: `自動瞄準 [T]：${this.game.autoAim ? '開啟中' : '已關閉'}`, titleColor: '#63b3ed', subtitle: '點擊或按 [T] 切換', skillLines: ['開啟時會自動鎖定距離最近的敵人方向。'] };
+    } else if (tipKey === 'ping_dir') {
+      data = { iconKey: 'ico_ping', title: '團隊方向箭頭標記 [P / 中鍵]', titleColor: '#f7d983', subtitle: '多人合作戰術信標', skillLines: ['向全隊發送螢幕邊緣與戰場方向箭頭標記，指引首領或集合位置。'] };
+    }
+
+    if (!data) {
+      this._hideHotbarTooltip();
+      return;
+    }
+
+    const tip = this.elHotbarTooltip;
+    tip.innerHTML = this._buildOrnateTooltipHtml(data);
+    tip.classList.remove('hidden');
+
+    const rect = slotEl.getBoundingClientRect();
+    const tipRect = tip.getBoundingClientRect();
+    let left = rect.left + rect.width / 2 - tipRect.width / 2;
+    left = Math.max(12, Math.min(window.innerWidth - tipRect.width - 12, left));
+    const top = Math.max(14, rect.top - tipRect.height - 14);
+    tip.style.left = `${Math.round(left)}px`;
+    tip.style.top = `${Math.round(top)}px`;
   }
 
   _switchMetaTab(tabName) {
@@ -1687,6 +1918,7 @@ export class DevasUIController {
       ['buildMenu', 'bld_arrow_turret', '陣地建造選單'],
       ['craftMenu', 'bld_forge', '魔晶鍛造工坊'],
       ['backpack', 'ico_cost', '流派總覽與行囊面板'],
+      ['perksMenu', 'cat_perk', '已解鎖天賦秘典獨立頁'],
       ['manaCharge', 'cat_mana', '長按突破 BaseMana 強行聚魔']
     ];
     container.innerHTML = `
@@ -1713,6 +1945,7 @@ export class DevasUIController {
   // ===================== IN-RUN PANELS ([B], [C], [Tab]) =====================
   togglePanel(panelName) {
     if (!this.game?.running) return;
+    this._hideHotbarTooltip();
     if (this.activeInRunPanel === panelName) {
       this.closeAllPanels();
       return;
@@ -1723,6 +1956,7 @@ export class DevasUIController {
     if (panelName === 'build') this._renderBuildPanel();
     else if (panelName === 'craft') this._renderCraftPanel();
     else if (panelName === 'backpack') this._renderBackpackPanel();
+    else if (panelName === 'perks') this._renderInRunPerksPanel();
   }
 
   closeAllPanels() {
@@ -1798,6 +2032,11 @@ export class DevasUIController {
       `;
 
       this.elPanelContent.querySelector('#btn-close-panel').onclick = () => this.closeAllPanels();
+    const swPerks = this.elPanelContent.querySelector('#btn-switch-to-perks');
+    if (swPerks) swPerks.onclick = () => {
+      this.activeInRunPanel = 'perks';
+      this._renderInRunPerksPanel();
+    };
       this.elPanelContent.querySelectorAll('[data-bld-insp]').forEach(el => el.onclick = () => {
         this.inspectedBuildId = el.dataset.bldInsp;
         this._renderBuildPanel();
@@ -1951,6 +2190,11 @@ export class DevasUIController {
       `;
 
       this.elPanelContent.querySelector('#btn-close-panel').onclick = () => this.closeAllPanels();
+    const swPerks = this.elPanelContent.querySelector('#btn-switch-to-perks');
+    if (swPerks) swPerks.onclick = () => {
+      this.activeInRunPanel = 'perks';
+      this._renderInRunPerksPanel();
+    };
       this.elPanelContent.querySelectorAll('[data-rcp-insp]').forEach(el => el.onclick = () => {
         this.inspectedCraftId = el.dataset.rcpInsp;
         this._renderCraftPanel();
@@ -2065,8 +2309,7 @@ export class DevasUIController {
         ...bp.abilityItems.map((id, idx) => ({ kind: 'ab', idx, item: ABILITY_ITEM_MAP[id] })).filter(x => x.item),
         ...bp.signatures.map((id, idx) => ({ kind: 'sig', idx, item: SIGNATURE_MAP[id] })).filter(x => x.item)
       ];
-      const colPerk = bp.perks.map((id, idx) => ({ kind: 'perk', idx, item: PERK_MAP[id] })).filter(x => x.item);
-      const allEntries = [...colWpn, ...colTac, ...colAb, ...colPerk];
+      const allEntries = [...colWpn, ...colTac, ...colAb];
 
       let selEntry = null;
       if (this.inspectedBp?.kind === 'equipped_weapon' && WEAPON_MAP[this.inspectedBp.weaponId]) {
@@ -2122,7 +2365,10 @@ export class DevasUIController {
             ${ico('cat_weapon', 'md')} [Tab] 戰場流派總覽與無盡行囊
             <span class="pill">HP ${Math.ceil(p.hp)}/${p.maxHp} · DEF ${Math.round(st.def)} (${defRed}%) · STR ${Math.round(st.meleeStr)}/${Math.round(st.bowStr)}/${Math.round(st.wandStr)}</span>
           </h3>
-          <button class="rpg-btn" id="btn-close-panel">✕ 關閉 [Esc]</button>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <button class="rpg-btn gold" id="btn-switch-to-perks">${ico('cat_perk', 'xs')} [K] 已解鎖天賦頁 ▸</button>
+            <button class="rpg-btn" id="btn-close-panel">✕ 關閉 [Esc]</button>
+          </div>
         </div>
 
         <section class="build-overview-banner">
@@ -2160,8 +2406,7 @@ export class DevasUIController {
             ${[
               ['行囊武器與盾牌', colWpn],
               ['戰術道具與法術 [槽 4·5·6]', colTac],
-              ['唯一能力物與招牌遺物', colAb],
-              ['備用天賦 Perks', colPerk]
+              ['唯一能力物與招牌遺物', colAb]
             ].map(([title, list]) => `
               <div class="val-cat-col">
                 <div class="val-cat-hdr">${title}</div>
@@ -2250,6 +2495,11 @@ export class DevasUIController {
     };
 
     this.elPanelContent.querySelector('#btn-close-panel').onclick = () => this.closeAllPanels();
+    const swPerks = this.elPanelContent.querySelector('#btn-switch-to-perks');
+    if (swPerks) swPerks.onclick = () => {
+      this.activeInRunPanel = 'perks';
+      this._renderInRunPerksPanel();
+    };
     this.elPanelContent.querySelector('#btn-bp-swap-hands').onclick = () => {
       g.quickSwapMainAndOffhand(p);
       refresh();
@@ -2435,6 +2685,167 @@ export class DevasUIController {
       } else if (kind === 'perk') {
         this.elPanelContent.querySelector(`[data-bp-eqperk="${idx}"]`)?.click();
       }
+    });
+  }
+
+  // ===================== IN-RUN [K] SEPARATE UNLOCKED PERKS PAGE =====================
+  _renderInRunPerksPanel() {
+    this._withPreservedScroll(() => {
+      const g = this.game;
+      const p = g.localPlayer;
+      g.syncTacticalToLoadout(p);
+      const lo = p.loadout;
+      const bp = p.backpack;
+      const costUsed = computeLoadoutCost(lo);
+      const runMaxCost = this._getInRunMaxCost(p);
+      const costPct = Math.min(100, (costUsed / runMaxCost) * 100);
+
+      // Union of ALL permanently unlocked Meta Perks + any Perks obtained/equipped in this run!
+      const availSet = new Set([
+        ...(this.meta.unlockedPerks || []),
+        ...(lo.perks || []),
+        ...(bp.perks || [])
+      ]);
+      const unlockedPerksList = PERKS.filter(pk => availSet.has(pk.id));
+
+      if (!this.inspectedInRunPerkId || !availSet.has(this.inspectedInRunPerkId)) {
+        this.inspectedInRunPerkId = unlockedPerksList[0]?.id || null;
+      }
+      const selPerk = this.inspectedInRunPerkId ? PERK_MAP[this.inspectedInRunPerkId] : null;
+
+      const cols = [
+        { title: '防禦與生存', items: unlockedPerksList.filter(pk => pk.id.startsWith('shield_') || ['vampire_1', 'vampire_2', 'vampire_3', 'unyielding_heart', 'coward', 'guardian', 'shelter', 'tank', 'defender', 'aether_substance'].includes(pk.id)) },
+        { title: '兵種與攻速', items: unlockedPerksList.filter(pk => pk.id.startsWith('warrior_') || pk.id.startsWith('shooter_') || pk.id.startsWith('mage_') || pk.id.startsWith('quick_aim_') || pk.id.startsWith('ranger_') || ['berserker', 'vikings', 'wanderer', 'cast_off', 'resistor'].includes(pk.id)) },
+        { title: '元素與輔助', items: unlockedPerksList.filter(pk => pk.id.startsWith('magic_string_') || pk.id.startsWith('totem_of_hope_') || pk.id.startsWith('wave_sense_') || ['awakened', 'book_of_wisdom', 'pearl_of_abyss'].includes(pk.id)) }
+      ];
+      // Catch any remaining unlocked perks not matched above
+      const shownIds = new Set(cols.flatMap(c => c.items.map(x => x.id)));
+      const rest = unlockedPerksList.filter(pk => !shownIds.has(pk.id));
+      if (rest.length > 0) cols.push({ title: '其他已解鎖天賦', items: rest });
+
+      const renderPerkTile = (pk) => {
+        const eq = lo.perks.includes(pk.id);
+        const sel = selPerk?.id === pk.id;
+        return `
+          <div class="val-tile ${eq ? 'equipped' : 'owned'} ${sel ? 'active-sel' : ''}"
+               data-irp-insp="${pk.id}" data-irp-toggle="${pk.id}">
+            <span class="val-tile-rarity" style="background:${pk.color || '#e2b857'}"></span>
+            <div class="val-tile-art">${ico(pk.icon || 'cat_perk', 'lg')}</div>
+            <div class="val-tile-foot">
+              <span class="val-status ${eq ? 'eq' : 'own'}">${eq ? '✦ 啟用中' : '可裝備'} · ${pk.cost}C</span>
+              <div class="val-item-name" style="color:${pk.color || 'var(--rpg-ivory)'}">${pk.name}</div>
+            </div>
+          </div>
+        `;
+      };
+
+      const renderSpec = () => {
+        if (!selPerk) {
+          return `<div class="muted" style="text-align:center;padding:28px;">尚未解鎖任何天賦！可於戰前「王國金幣商會」購買永久天賦，或透過升級三選一獲得當局天賦。</div>`;
+        }
+        const eq = lo.perks.includes(selPerk.id);
+        return `
+          <div class="val-spec-showcase">${ico(selPerk.icon || 'cat_perk', 'xl')}</div>
+          <h3 class="val-spec-name" style="color:${selPerk.color || 'var(--rpg-gold-bright)'}">${selPerk.name}</h3>
+          <div class="val-spec-sub">已解鎖天賦 Perk · 負重 ${selPerk.cost} Cost</div>
+          <div class="val-spec-rule"></div>
+          <div style="font-size:13px;line-height:1.55;margin-bottom:10px;">${selPerk.desc}</div>
+          <div class="val-spec-actions">
+            <button class="rpg-btn ${eq ? 'crimson' : 'gold'}" data-irp-act="${selPerk.id}">
+              ${eq ? '✕ 卸下此天賦' : `✦ 裝備此天賦 (+${selPerk.cost} Cost)`}
+            </button>
+          </div>
+        `;
+      };
+
+      this.elPanelContent.innerHTML = `
+        <div class="modal-head">
+          <h3>
+            ${ico('cat_perk', 'md')} [K] 已解鎖天賦秘典 (共 ${unlockedPerksList.length} 項可用)
+            <span class="pill cost">負重 ${costUsed} / ${runMaxCost} Cost</span>
+          </h3>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <button class="rpg-btn" id="btn-switch-to-bp">${ico('cat_weapon', 'xs')} [Tab] 返回行囊與裝備</button>
+            <button class="rpg-btn" id="btn-close-panel">✕ 關閉 [Esc]</button>
+          </div>
+        </div>
+
+        <section class="build-overview-banner" style="padding:9px 14px;">
+          <div class="build-ov-header" style="margin-bottom:6px;">
+            <div class="build-ov-title">${ico('cat_perk', 'sm')} <span>當前已啟用天賦 (${lo.perks.length})</span></div>
+            <div class="cost-gauge-wrap">
+              ${ico('ico_cost', 'xs')}
+              <b style="color:var(--rpg-gold-bright)">負重 Cost: ${costUsed} / ${runMaxCost}</b>
+              <div class="cost-gauge-bar"><div class="cost-gauge-fill" style="width:${costPct}%"></div></div>
+            </div>
+          </div>
+          <div class="ov-perks-row" style="border-top:none;padding-top:2px;">
+            ${lo.perks.map((id, i) => {
+              const pk = PERK_MAP[id];
+              return `<span class="ov-perk-pill" style="border-color:${pk?.color}99" data-irp-insp="${id}" title="${pk?.desc}">
+                ${ico(pk?.icon || 'cat_perk', 'xs')}
+                <span style="color:${pk?.color}">${pk?.name}</span>
+                <small style="color:var(--rpg-gold-bright)">${pk?.cost}C</small>
+                <button class="p-rm" data-irp-rm="${id}">✕</button>
+              </span>`;
+            }).join('') || '<span class="muted">尚未啟用任何天賦（雙擊下方任意已解鎖天賦即可立即裝備）</span>'}
+          </div>
+        </section>
+
+        <div class="val-buy-screen modal-mode">
+          <div class="val-columns-board">
+            ${cols.map(c => `
+              <div class="val-cat-col">
+                <div class="val-cat-hdr">${c.title} (${c.items.length})</div>
+                <div class="val-cat-stack">
+                  ${c.items.length > 0 ? c.items.map(renderPerkTile).join('') : '<div class="muted" style="text-align:center;padding:12px;">尚無已解鎖項目</div>'}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+          <aside class="val-spec-col">${renderSpec()}</aside>
+        </div>
+      `;
+
+      const togglePerkInRun = (perkId) => {
+        const pk = PERK_MAP[perkId];
+        if (!pk) return;
+        const eqIdx = lo.perks.indexOf(perkId);
+        if (eqIdx !== -1) {
+          lo.perks.splice(eqIdx, 1);
+          if (!bp.perks.includes(perkId)) bp.perks.push(perkId);
+        } else {
+          if (!canFitInCost(lo, pk.cost, runMaxCost)) {
+            this.showToast(`超出負重上限 ${runMaxCost} Cost！`);
+            return;
+          }
+          lo.perks.push(perkId);
+          bp.perks = bp.perks.filter(x => x !== perkId);
+        }
+        g.recomputePlayer(p);
+        this._renderInRunPerksPanel();
+      };
+
+      this.elPanelContent.querySelector('#btn-close-panel').onclick = () => this.closeAllPanels();
+      this.elPanelContent.querySelector('#btn-switch-to-bp').onclick = () => {
+        this.activeInRunPanel = 'backpack';
+        this._renderBackpackPanel();
+      };
+      this.elPanelContent.querySelectorAll('[data-irp-insp]').forEach(el => el.onclick = (e) => {
+        if (e.target.closest('button')) return;
+        this.inspectedInRunPerkId = el.dataset.irpInsp;
+        this._renderInRunPerksPanel();
+      });
+      this.elPanelContent.querySelectorAll('[data-irp-toggle]').forEach(el => el.ondblclick = () => {
+        togglePerkInRun(el.dataset.irpToggle);
+      });
+      this.elPanelContent.querySelectorAll('[data-irp-act]').forEach(btn => btn.onclick = () => {
+        togglePerkInRun(btn.dataset.irpAct);
+      });
+      this.elPanelContent.querySelectorAll('[data-irp-rm]').forEach(btn => btn.onclick = (e) => {
+        e.stopPropagation();
+        togglePerkInRun(btn.dataset.irpRm);
+      });
     });
   }
 
@@ -2636,12 +3047,12 @@ export class DevasUIController {
         if (act && w.id === 'soul_scythe') sub = `<span class="hsub">✪${p.scytheStars || 0}</span>`;
         else if (act && w.id === 'staff_of_inferno') sub = `<span class="hsub">${p.orbitFireballs || 0}🔥</span>`;
         else if (act && w.id === 'virtuoso') sub = `<span class="hsub">M${(p.virtuosoMode || 0) + 1}</span>`;
-        return `<div class="hot-slot ${act ? 'active' : ''}" data-hot-act="main:${idx}" title="[${idx + 1}] ${w.name}"><span class="hk">${idx + 1}</span>${ico(spr, 'md')}${sub}</div>`;
+        return `<div class="hot-slot ${act ? 'active' : ''}" data-hot-act="main:${idx}" data-hot-tip="main:${idx}"><span class="hk">${idx + 1}</span>${ico(spr, 'md')}${sub}</div>`;
       }
       if (idx === 0 && p.loadout.mainWeapons.length === 0) {
-        return `<div class="hot-slot active" data-hot-act="main:0" title="[1] 徒手拳擊 (3.0 DMG)"><span class="hk">1</span>${ico('wpn_fist', 'md')}<span class="hsub">3D</span></div>`;
+        return `<div class="hot-slot active" data-hot-act="main:0" data-hot-tip="main:0"><span class="hk">1</span>${ico('wpn_fist', 'md')}<span class="hsub">3D</span></div>`;
       }
-      return `<div class="hot-slot empty" title="空主手 [${idx + 1}]"><span class="hk">${idx + 1}</span></div>`;
+      return `<div class="hot-slot empty" data-hot-tip="main:${idx}"><span class="hk">${idx + 1}</span></div>`;
     }).join('');
 
     const offBoxes = [0, 1].map(idx => {
@@ -2650,9 +3061,9 @@ export class DevasUIController {
         const w = WEAPON_MAP[oId];
         const act = idx === p.activeOffhandIdx;
         const spr = w.id === 'bladed_shield' ? `shd_bladed_${p.bladedShieldElement || 'fire'}` : w.sprite;
-        return `<div class="hot-slot ${act ? 'active' : ''}" data-hot-act="off:${idx}" title="[X] 副手 ${idx + 1}: ${w.name}"><span class="hk">X${idx + 1}</span>${ico(spr, 'md')}</div>`;
+        return `<div class="hot-slot ${act ? 'active' : ''}" data-hot-act="off:${idx}" data-hot-tip="off:${idx}"><span class="hk">X${idx + 1}</span>${ico(spr, 'md')}</div>`;
       }
-      return `<div class="hot-slot empty" title="空副手"><span class="hk">X${idx + 1}</span></div>`;
+      return `<div class="hot-slot empty" data-hot-tip="off:${idx}"><span class="hk">X${idx + 1}</span></div>`;
     }).join('');
 
     const fCd = p.shieldBlockCd > 0 ? `<div class="hcd">${Math.ceil(p.shieldBlockCd)}s</div>` : '';
@@ -2666,7 +3077,7 @@ export class DevasUIController {
         const gd = GADGET_MAP[slot.id];
         const cdHtml = slot.charges <= 0 && slot.cdTimer > 0 ? `<div class="hcd">${Math.ceil(slot.cdTimer)}s</div>` : '';
         return `
-          <div class="hot-slot" style="border-color:var(--rpg-gold)" data-hot-act="tac:${idx}" title="[${hk}/G] ${gd.name}">
+          <div class="hot-slot" style="border-color:var(--rpg-gold)" data-hot-act="tac:${idx}" data-hot-tip="tac:${idx}">
             <span class="hk">${hk}</span>${ico(gd.icon, 'md')}<span class="hsub">x${slot.charges}</span>${cdHtml}
           </div>
         `;
@@ -2676,37 +3087,37 @@ export class DevasUIController {
         const rem = p.spellCds?.[sp.id] || 0;
         const cdHtml = rem > 0 ? `<div class="hcd">${Math.ceil(rem)}s</div>` : '';
         return `
-          <div class="hot-slot" style="border-color:${sp.color}" data-hot-act="tac:${idx}" title="[${hk}/R] ${sp.name}">
+          <div class="hot-slot" style="border-color:${sp.color}" data-hot-act="tac:${idx}" data-hot-tip="tac:${idx}">
             <span class="hk">${hk}</span>${ico(sp.icon, 'md')}${cdHtml}
           </div>
         `;
       }
-      return `<div class="hot-slot empty" data-hot-act="tac:${idx}" title="空槽 [${hk}]"><span class="hk">${hk}</span></div>`;
+      return `<div class="hot-slot empty" data-hot-act="tac:${idx}" data-hot-tip="tac:${idx}"><span class="hk">${hk}</span></div>`;
     }).join('');
 
     const ab = st.activeAbId ? ABILITY_ITEM_MAP[st.activeAbId] : null;
     const abBox = ab
-      ? `<div class="hot-slot active" data-hot-act="noop" title="${ab.name}"><span class="hk">能</span>${ico(ab.icon, 'md')}</div>`
-      : `<div class="hot-slot empty"><span class="hk">能</span></div>`;
+      ? `<div class="hot-slot active" data-hot-act="noop" data-hot-tip="ab"><span class="hk">能</span>${ico(ab.icon, 'md')}</div>`
+      : `<div class="hot-slot empty" data-hot-tip="ab"><span class="hk">能</span></div>`;
 
     const hotbarHtml = `
       ${mainBoxes}
-      <div class="hot-slot" data-hot-act="swap_hands" title="[V] 主副手互換"><span class="hk">V</span><b style="color:var(--rpg-gold-bright);font-size:16px;">⇄</b></div>
+      <div class="hot-slot" data-hot-act="swap_hands" data-hot-tip="swap_hands"><span class="hk">V</span><b style="color:var(--rpg-gold-bright);font-size:16px;">⇄</b></div>
       ${offBoxes}
       <div class="hot-sep"></div>
-      <div class="hot-slot" data-hot-act="block_f" title="[F] 盾牌格擋 / 完美格擋"><span class="hk">F</span>${ico('cat_shield', 'md')}${fCd}</div>
-      <div class="hot-slot" data-hot-act="skill_e" title="[E / 雙擊E] 武器技能"><span class="hk">E</span>${ico('cat_weapon', 'md')}${eCd}</div>
+      <div class="hot-slot" data-hot-act="block_f" data-hot-tip="block_f"><span class="hk">F</span>${ico('cat_shield', 'md')}${fCd}</div>
+      <div class="hot-slot" data-hot-act="skill_e" data-hot-tip="skill_e"><span class="hk">E</span>${ico('cat_weapon', 'md')}${eCd}</div>
       <div class="hot-sep"></div>
       ${tacBoxes}
       ${abBox}
       <div class="hot-sep"></div>
-      <div class="hot-slot ${game.autoAttack ? 'on-toggle' : ''}" data-hot-act="toggle_auto" title="[Y] 自動攻擊">
+      <div class="hot-slot ${game.autoAttack ? 'on-toggle' : ''}" data-hot-act="toggle_auto" data-hot-tip="toggle_auto">
         <span class="hk">Y</span>${ico('eff_sword', 'sm')}<span class="hsub">${game.autoAttack ? 'AUTO' : 'OFF'}</span>
       </div>
-      <div class="hot-slot ${game.autoAim ? 'on-toggle' : ''}" data-hot-act="toggle_aim" title="[T] 自動瞄準">
+      <div class="hot-slot ${game.autoAim ? 'on-toggle' : ''}" data-hot-act="toggle_aim" data-hot-tip="toggle_aim">
         <span class="hk">T</span>${ico('ico_arrow_buff', 'sm')}<span class="hsub">${game.autoAim ? 'AIM' : 'OFF'}</span>
       </div>
-      <div class="hot-slot" data-hot-act="ping_dir" title="[P / 中鍵] 方向箭頭標記">
+      <div class="hot-slot" data-hot-act="ping_dir" data-hot-tip="ping_dir">
         <span class="hk">P</span>${ico('ico_ping', 'sm')}<span class="hsub">標記</span>
       </div>
     `;

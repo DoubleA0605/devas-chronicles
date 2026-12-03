@@ -112,5 +112,6 @@ export const DEFAULT_KEYBINDS = {
   buildMenu: 'KeyB',
   craftMenu: 'KeyC',
   backpack: 'Tab',
+  perksMenu: 'KeyK',
   manaCharge: 'ShiftLeft'
 };

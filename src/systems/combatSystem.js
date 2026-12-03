@@ -8,6 +8,7 @@ import {
 } from '../constants.js';
 import { BLOCK, MS_TO_PX } from '../data/weapons.js';
 import { SPELL_MAP, GADGET_MAP, ULTIMATE_MAP } from '../data/items_perks.js';
+import { bossDebuffDur } from '../engine/elementSystem.js';
 
 export function getEffectiveBowLoadTime(player) {
   const st = player.computed;
@@ -245,13 +246,14 @@ export function performPrimaryAttack(player, aimAngle, game) {
 
     // Fire Odachi (20% chance 4s Burn at 6 HP/s) & Poison Odachi (20% chance 3s Poison at 7% HP/s)
     if (wpn.proc && Math.random() < wpn.proc.chance) {
+      const pDur = bossDebuffDur(m, wpn.proc.duration);
       if (wpn.proc.effect === 'burn') {
-        m.effects.burn = Math.max(m.effects.burn || 0, wpn.proc.duration);
-        m.effects.odachi_burn = wpn.proc.duration;
+        m.effects.burn = Math.max(m.effects.burn || 0, pDur);
+        m.effects.odachi_burn = pDur;
         game.spawnFloatingText(m.x, m.y - 34, '🔥 烈焰觸發 (6 HP/s)!', '#FF4D36');
       } else if (wpn.proc.effect === 'poison') {
-        m.effects.poison = Math.max(m.effects.poison || 0, wpn.proc.duration);
-        m.effects.odachi_poison = wpn.proc.duration;
+        m.effects.poison = Math.max(m.effects.poison || 0, pDur);
+        m.effects.odachi_poison = pDur;
         game.spawnFloatingText(m.x, m.y - 34, '☠️ 劇毒觸發 (7% HP/s)!', '#68D391');
       }
     }
@@ -503,7 +505,7 @@ export function triggerShieldBlockKey(player, game) {
 
   if (parriedMonster) {
     parriedMonster.specialWindup = 0;
-    parriedMonster.effects.stun = 1.6;
+    parriedMonster.effects.stun = bossDebuffDur(parriedMonster, 1.6);
     player.effects.parry_invuln = 0.65;
     // Perfect Parry: 100% Block, 0s CD!
     game.createExplosionRing(player.x, player.y, 130, '#FFD700');
@@ -541,7 +543,7 @@ export function triggerWeaponSkillE(player, aimAngle, game) {
     player.mana -= cost;
     game.createExplosionRing(player.x, player.y, 5 * BLOCK, '#68D391');
     for (const m of game.getMonstersInRadius(player.x, player.y, 5 * BLOCK)) {
-      m.effects.poison = 5.0;
+      m.effects.poison = bossDebuffDur(m, 5.0);
     }
     game.spawnFloatingText(player.x, player.y - 40, '🐍 銜尾蛇的吞噬 (5格劇毒)!', '#68D391', true);
     return;
@@ -718,11 +720,11 @@ export function triggerWeaponSkillE(player, aimAngle, game) {
     const rad = 20 * BLOCK;
     game.createExplosionRing(player.x, player.y, 420, '#9B4DFF');
     for (const m of game.getMonstersInRadius(player.x, player.y, rad)) {
-      m.effects.seal = 10.0;
-      m.effects.glowing = 10.0;
-      m.effects.chaos = 10.0;
-      m.effects.darkness = 5.0;
-      m.effects.freeze = 5.0;
+      m.effects.seal = bossDebuffDur(m, 10.0);
+      m.effects.glowing = bossDebuffDur(m, 10.0);
+      m.effects.chaos = bossDebuffDur(m, 10.0);
+      m.effects.darkness = bossDebuffDur(m, 5.0);
+      m.effects.freeze = bossDebuffDur(m, 5.0);
     }
     game.spawnFloatingText(player.x, player.y - 46, '🐍 諸神黃昏 (20格 封印+混沌+冰凍)!', '#9B4DFF', true);
   } else if (wpn.id === 'jurisdiction_of_selene') {
@@ -820,7 +822,7 @@ export function triggerWeaponDoubleE(player, game) {
         m.effects.waltz_curse_stacks = Math.min(5, (m.effects.waltz_curse_stacks || 0) + 1);
         m.effects.waltz_curse_last_time = nowSec;
       }
-      m.effects.waltz_curse = 120.0;
+      m.effects.waltz_curse = bossDebuffDur(m, 120.0);
       game.spawnFloatingText(m.x, m.y - 32, `🎵 舞疫詛咒 Lv.${m.effects.waltz_curse_stacks}`, '#9B4DFF');
     }
     game.spawnFloatingText(player.x, player.y - 46, '💃 喪狂舞步! (15格元素減益 & 舞疫詛咒)', '#9B4DFF', true);
@@ -950,7 +952,7 @@ export function triggerUltimate(player, game) {
       break;
     case 'ult_all_seeing_eye':
       for (const m of game.getMonstersInRadius(player.x, player.y, 25 * BLOCK)) {
-        m.effects.seal = 15.0;
+        m.effects.seal = bossDebuffDur(m, 15.0);
         m.effects.glowing = 15.0;
       }
       break;
@@ -966,8 +968,8 @@ export function triggerUltimate(player, game) {
     case 'ult_chaos_lockdown':
       game.createExplosionRing(player.x, player.y, 15 * BLOCK, '#805AD5');
       for (const m of game.getMonstersInRadius(player.x, player.y, 15 * BLOCK)) {
-        m.effects.stun = 5.0;
-        m.effects.paralysis = 5.0;
+        m.effects.stun = bossDebuffDur(m, 5.0);
+        m.effects.paralysis = bossDebuffDur(m, 5.0);
       }
       break;
     case 'ult_breeze':
@@ -1099,10 +1101,10 @@ export function activateGadgetObject(player, slot, aimAngle, game) {
       break;
     }
     case 'gdg_acedia':
-      for (const m of game.getMonstersInRadius(player.x, player.y, 15 * BLOCK)) m.effects.acedia = 15.0;
+      for (const m of game.getMonstersInRadius(player.x, player.y, 15 * BLOCK)) m.effects.acedia = bossDebuffDur(m, 15.0);
       break;
     case 'gdg_nihility_gaze':
-      for (const m of game.getMonstersInRadius(player.x, player.y, 10 * BLOCK)) m.effects.chaos = 10.0;
+      for (const m of game.getMonstersInRadius(player.x, player.y, 10 * BLOCK)) m.effects.chaos = bossDebuffDur(m, 10.0);
       break;
     case 'gdg_jump_pad':
       player.x = Math.max(48, Math.min(game.worldPx - 48, player.x + Math.cos(aimAngle) * 260));
@@ -1162,7 +1164,7 @@ export function activateGadgetObject(player, slot, aimAngle, game) {
       game.createExplosionRing(player.x, player.y, 175, '#36D6FF');
       player.extraHealth = Math.max(player.extraHealth || 0, 20);
       for (const m of game.getMonstersInRadius(player.x, player.y, 175)) {
-        m.effects.freeze = 7.0;
+        m.effects.freeze = bossDebuffDur(m, 7.0);
       }
       break;
   }

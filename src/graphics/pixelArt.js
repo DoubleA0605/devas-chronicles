@@ -480,6 +480,14 @@ export function initAllPixelSprites() {
     p(ctx, 12, 11, 3, 3, '#ff4d36');
     p(ctx, 17, 11, 3, 3, '#ff4d36');
   }, 64, true, false);
+  registerProceduralSprite('mob_wave_sensor', (ctx) => {
+    p(ctx, 6, 10, 20, 12, '#2b6cb0');
+    p(ctx, 9, 6, 14, 20, '#3182ce');
+    p(ctx, 4, 13, 24, 6, '#ecc94b');
+    p(ctx, 11, 11, 10, 10, '#fff570');
+    p(ctx, 14, 13, 4, 6, '#1a202c');
+    p(ctx, 15, 14, 2, 2, '#ff4d36');
+  }, 64, true, false);
 
   // 6. EXPANDED 10 DISTINCT BOSSES (96x96 = 32x32 logical grid at scale 3)
   const bossDraws = {
