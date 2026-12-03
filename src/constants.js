@@ -11,8 +11,14 @@ export const MAX_GADGET_SLOTS = 3;
 export const MAX_ABILITY_ITEMS = 1;  // Strictly 1 Ability Item Slot!
 export const MAX_PLAYERS = 5;
 
-// 2x Global Attack & Draw Speed Multiplier (0.5x interval = 2.0x speed!)
+// 2x Global Attack Speed + Archetype Multipliers (3x Melee DMG, 3x Faster Bow LT, 2x Magic DMG, 1.5x Faster Wand ATK SPD!)
 export const ATK_INTERVAL_MULT = 0.5;
+export const MELEE_DMG_MULT = 3.0;
+export const BOW_LT_DIV = 3.0;
+export const BOW_LT_FACTOR = ATK_INTERVAL_MULT / BOW_LT_DIV;
+export const MAGIC_DMG_MULT = 2.0;
+export const WAND_ATK_SPD_DIV = 1.5;
+export const WAND_INTERVAL_FACTOR = ATK_INTERVAL_MULT / WAND_ATK_SPD_DIV;
 
 export const RESONANCE_CAP = {
   legendary: 20,

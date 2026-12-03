@@ -2,7 +2,7 @@
 import {
   TILE_SIZE, WORLD_TILES, WORLD_PX, RUN_DURATION_SEC, BOSS_TIMESTAMPS,
   ELEMENTS, ELEMENT_KEYS, RARITY, MAX_MAIN_WEAPONS, MAX_OFFHANDS,
-  MAX_TACTICAL_SLOTS, MAX_ABILITY_ITEMS, ATK_INTERVAL_MULT, PLAYER_COLORS
+  MAX_TACTICAL_SLOTS, MAX_ABILITY_ITEMS, ATK_INTERVAL_MULT, BOW_LT_FACTOR, MAGIC_DMG_MULT, PLAYER_COLORS
 } from './constants.js';
 import { getSprite, getFlashSprite } from './graphics/pixelArt.js';
 import { WEAPON_MAP, FIST_WEAPON, LEGENDARY_WEAPONS, MYTHIC_WEAPONS, BLOCK } from './data/weapons.js';
@@ -806,7 +806,7 @@ export class DevasGameEngine {
       if (p._orbitHitAcc >= 0.4) {
         p._orbitHitAcc = 0;
         for (const m of this.getMonstersInRadius(p.x, p.y, 92)) {
-          this.applyPlayerAttackToMonster(p, m, 3.5 * (1 + st.wandStr / 100), { fire: 2.5 }, 0.3);
+          this.applyPlayerAttackToMonster(p, m, 3.5 * (1 + st.wandStr / 100) * st.magicDmgMult, { fire: 2.5 }, 0.3);
         }
       }
     }
@@ -909,7 +909,7 @@ export class DevasGameEngine {
     if (st.mainWpn.category === 'bow') {
       const reqLoad = getEffectiveBowLoadTime(p);
       const targetCharge = st.mainWpn.id === 'nightmare'
-        ? Math.max(reqLoad, 1.5 * ATK_INTERVAL_MULT + 0.02)
+        ? Math.max(reqLoad, 1.5 * BOW_LT_FACTOR + 0.01)
         : reqLoad;
       if (this.mouseDownL || this.mouseDownR) {
         p.bowCharge += dt;
@@ -1092,7 +1092,7 @@ export class DevasGameEngine {
               finalRaw *= (1 + Math.min(2.0, m.maxHp / 100));
             }
             if (pr.isWaltzEcho && (m.effects.waltz_curse_stacks || 0) > 0) {
-              finalRaw += m.effects.waltz_curse_stacks * 4.0;
+              finalRaw += m.effects.waltz_curse_stacks * 4.0 * MAGIC_DMG_MULT;
             }
             this.applyPlayerAttackToMonster(pr.ownerPlayer || this.localPlayer, m, finalRaw, pr.em, 0.5);
 
@@ -2634,9 +2634,9 @@ export class DevasGameEngine {
     }
 
     // Bow Charge Bar
-    if (p === this.localPlayer && p.bowCharge > 0.03 && wpn?.category === 'bow') {
+    if (p === this.localPlayer && p.bowCharge > 0.02 && wpn?.category === 'bow') {
       const req = getEffectiveBowLoadTime(p);
-      const pct = Math.min(1, p.bowCharge / Math.max(0.15, req));
+      const pct = Math.min(1, p.bowCharge / Math.max(0.08, req));
       ctx.fillStyle = '#1A202C';
       ctx.fillRect(p.x - 24, p.y + 30, 48, 6);
       ctx.fillStyle = pct >= 0.99 ? '#FFD700' : '#63B3ED';

@@ -1,6 +1,6 @@
 // Devas Fixed-Point Inspired Stat Aggregation, Hyperbolic Defense & Loadout Cost Engine
 // Cross-checked against lore/en_us.json, lore/zh_tw.json & devas_complete_feature_guide.md
-import { ELEMENT_KEYS, MAX_COST, MAX_ABILITY_ITEMS } from '../constants.js';
+import { ELEMENT_KEYS, MAX_COST, MAX_ABILITY_ITEMS, MELEE_DMG_MULT, MAGIC_DMG_MULT } from '../constants.js';
 import { WEAPON_MAP, FIST_WEAPON, BLOCK } from '../data/weapons.js';
 import { PERK_MAP, ABILITY_ITEM_MAP, SPELL_MAP } from '../data/items_perks.js';
 
@@ -90,7 +90,7 @@ export function computePlayerStats(player, allies = [], activeArrays = []) {
   let manaCostMult = 1.0;
   let staminaCostMult = 1.0;
   let dmgFinalMult = 1.0;
-  let magicDmgMult = 1.0;
+  let magicDmgMult = MAGIC_DMG_MULT;
   let atkSpdMult = 1.0;
   let selfGlowing = false;
   let immuneBlind = false;
@@ -530,6 +530,8 @@ export function computePlayerStats(player, allies = [], activeArrays = []) {
     const speedBonusRatio = Math.min(2.0, Math.max(0, (speedPct - 100) / 50));
     baseMeleeDmg *= (1 + speedBonusRatio);
   }
+  // Apply global 3x Melee Damage multiplier!
+  baseMeleeDmg *= MELEE_DMG_MULT;
 
   return {
     mainWpn, offWpn, holdingShield, activeAbId,

@@ -2,7 +2,10 @@
 // Supports LMB, RMB Subtype/Bow/Hive Skills, [F] Shield Block & Perfect Parry,
 // Single [E], Double-Tap [E], and Double-Tap + Hold [E] (Cagebirds)!
 
-import { ELEMENTS, ELEMENT_KEYS, CLASSICAL_ELEMENTS, ATK_INTERVAL_MULT } from '../constants.js';
+import {
+  ELEMENTS, ELEMENT_KEYS, CLASSICAL_ELEMENTS,
+  ATK_INTERVAL_MULT, BOW_LT_FACTOR, MELEE_DMG_MULT, WAND_INTERVAL_FACTOR
+} from '../constants.js';
 import { BLOCK, MS_TO_PX } from '../data/weapons.js';
 import { SPELL_MAP, GADGET_MAP, ULTIMATE_MAP } from '../data/items_perks.js';
 
@@ -11,13 +14,13 @@ export function getEffectiveBowLoadTime(player) {
   const wpn = st.mainWpn;
   const ms = wpn.stats || {};
   const ultDestroyer = player.effects?.ult_destroyer > 0;
-  let reqLoad = (ms.loadTime || 1.2) * st.loadTimeMult * ATK_INTERVAL_MULT;
-  if (st.activeAbId === 'heavy_arrow') reqLoad += 0.4 * ATK_INTERVAL_MULT;
+  let reqLoad = (ms.loadTime || 1.2) * st.loadTimeMult * BOW_LT_FACTOR;
+  if (st.activeAbId === 'heavy_arrow') reqLoad += 0.4 * BOW_LT_FACTOR;
   if (wpn.id === 'destroyer' && !st.destroyerSealed && !ultDestroyer) {
-    reqLoad = Math.max(0.25, reqLoad - 1.0 * ATK_INTERVAL_MULT);
+    reqLoad = Math.max(0.08, reqLoad - 1.0 * BOW_LT_FACTOR);
   }
-  if (ultDestroyer) reqLoad = 2.0 * ATK_INTERVAL_MULT;
-  return Math.max(0.15, reqLoad);
+  if (ultDestroyer) reqLoad = 2.0 * BOW_LT_FACTOR;
+  return Math.max(0.08, reqLoad);
 }
 
 export function performPrimaryAttack(player, aimAngle, game) {
@@ -52,7 +55,7 @@ export function performPrimaryAttack(player, aimAngle, game) {
         return;
       }
       player.mana -= mCost;
-      player.atkCd = ms.atkSpd * st.atkSpdMult * ATK_INTERVAL_MULT;
+      player.atkCd = ms.atkSpd * st.atkSpdMult * WAND_INTERVAL_FACTOR;
       game.spawnProjectile({
         x: player.x, y: player.y,
         vx: Math.cos(aimAngle) * ms.ballSpeed,
@@ -76,7 +79,7 @@ export function performPrimaryAttack(player, aimAngle, game) {
       return;
     }
     player.mana -= mCost;
-    player.atkCd = (ms.atkSpd || 0.65) * st.atkSpdMult * ATK_INTERVAL_MULT;
+    player.atkCd = (ms.atkSpd || 0.65) * st.atkSpdMult * WAND_INTERVAL_FACTOR;
 
     // 2B. Scholar Wand / 6 Elemental Scholar Wands / Rainbow Wand -> Raycast Magic Beam!
     if (wpn.subtype === 'beam') {
@@ -196,13 +199,14 @@ export function performPrimaryAttack(player, aimAngle, game) {
     }
   }
 
-  // 3. MELEE, FIST, SHIELD & HIVE STAFF MELEE SWINGS (2x Attack Speed!)
+  // 3. MELEE, FIST, SHIELD & HIVE STAFF MELEE SWINGS
   const sCost = (ms.weight || 200) * 0.5 * st.staminaCostMult;
   player.stamina = Math.max(0, player.stamina - sCost);
-  player.atkCd = (ms.atkSpd || 0.75) * st.atkSpdMult * ATK_INTERVAL_MULT;
+  const intervalFactor = wpn.category === 'wand' ? WAND_INTERVAL_FACTOR : ATK_INTERVAL_MULT;
+  player.atkCd = (ms.atkSpd || 0.75) * st.atkSpdMult * intervalFactor;
 
   const expectedDmg = st.baseMeleeDmg * (1 + st.meleeStr / 100) * st.dmgFinalMult;
-  const darkBonus = st.darkKnifeStealthBonus ? 2.0 : 0; // Dark Knife Stealthiness: +2 Dark DMG!
+  const darkBonus = st.darkKnifeStealthBonus ? (2.0 * MELEE_DMG_MULT) : 0; // Dark Knife Stealthiness scaled by 3x melee!
   const swingRange = (ms.range || 104) + (st.extraMeleeRange || 0);
 
   game.spawnSlashArc(player.x, player.y, aimAngle, swingRange, resolveSwingColor(wpn, st));
@@ -276,7 +280,7 @@ export function performRightClickSkill(player, aimAngle, game) {
     }
     player.mana -= mCost;
     player.hp -= hpCost;
-    player.subSkillCd = (ms.beeCd || 0.75) * ATK_INTERVAL_MULT;
+    player.subSkillCd = (ms.beeCd || 0.75) * WAND_INTERVAL_FACTOR;
     game.summons.push({
       id: game.nextProjId++,
       kind: 'bee',
@@ -296,7 +300,7 @@ export function performRightClickSkill(player, aimAngle, game) {
   }
 
   const regularDmg = st.baseMeleeDmg * (1 + st.meleeStr / 100) * st.dmgFinalMult;
-  const darkBonus = st.darkKnifeStealthBonus ? 2.0 : 0;
+  const darkBonus = st.darkKnifeStealthBonus ? (2.0 * MELEE_DMG_MULT) : 0;
 
   if (wpn.subtype === 'dagger') {
     // Lore exact: Deal x0.3 of Regular Damage; equipping a SECOND dagger on offhand DOUBLES it to x0.6!
@@ -367,10 +371,10 @@ export function fireBowShot(player, aimAngle, chargeSec, game, isKazeyaibaBow = 
   const ms = wpn.stats || {};
   const ultDestroyer = player.effects.ult_destroyer > 0;
 
-  const reqLoad = isKazeyaibaBow ? (2.0 * st.loadTimeMult * ATK_INTERVAL_MULT) : getEffectiveBowLoadTime(player);
+  const reqLoad = isKazeyaibaBow ? (2.0 * st.loadTimeMult * BOW_LT_FACTOR) : getEffectiveBowLoadTime(player);
 
   const pureHitscan = Boolean(wpn.hitscan || isKazeyaibaBow);
-  const chargeRatio = Math.min(1.0, chargeSec / Math.max(0.15, reqLoad));
+  const chargeRatio = Math.min(1.0, chargeSec / Math.max(0.08, reqLoad));
 
   // Destroyer (and Destroyer Befall): ONLY deals damage when 100% fully charged!
   if (((wpn.id === 'destroyer' && st.destroyerSealed) || ultDestroyer) && chargeRatio < 0.98) {
@@ -410,13 +414,13 @@ export function fireBowShot(player, aimAngle, chargeSec, game, isKazeyaibaBow = 
     speedPx = Math.max(280, speedPx - 0.5 * MS_TO_PX);
   }
 
-  // Nightmare Passives: Full Charge (+1.8 POW, +7.0 Dark EM) & Jumpscare (>1.5x interval: +200% ALL Bow EM, +3 POW, 7 m/s)
+  // Nightmare Passives: Full Charge (+1.8 POW, +7.0 Dark EM) & Jumpscare (scaled to 3x faster LT!)
   if (wpn.id === 'nightmare') {
     if (chargeRatio >= 0.99) {
       basePow += 1.8;
       emOut.dark = (emOut.dark || 0) + 7.0;
     }
-    if (chargeSec >= 1.5 * ATK_INTERVAL_MULT) {
+    if (chargeSec >= 1.5 * BOW_LT_FACTOR) {
       basePow += 3.0;
       for (const ek of ELEMENT_KEYS) emOut[ek] = (emOut[ek] || 0) * 3.0; // +200% ALL Bow EM
       speedPx = 7.0 * MS_TO_PX;
@@ -451,7 +455,7 @@ export function fireBowShot(player, aimAngle, chargeSec, game, isKazeyaibaBow = 
         if (hits >= (isKazeyaibaBow ? 3 : 1)) break;
       }
     }
-    player.atkCd = 0.2 * ATK_INTERVAL_MULT;
+    player.atkCd = 0.2 * BOW_LT_FACTOR;
     return;
   }
 
@@ -470,7 +474,7 @@ export function fireBowShot(player, aimAngle, chargeSec, game, isKazeyaibaBow = 
     ownerPlayer: player,
     breaksResources: true
   });
-  player.atkCd = 0.22 * ATK_INTERVAL_MULT;
+  player.atkCd = 0.22 * BOW_LT_FACTOR;
 }
 
 // [F] Independent Offhand Shield Block & Perfect Parry
@@ -660,7 +664,7 @@ export function triggerWeaponSkillE(player, aimAngle, game) {
     const ly = Math.max(48, Math.min(game.worldPx - 48, player.y + Math.sin(aimAngle) * 135));
     player.x = lx; player.y = ly;
     game.createExplosionRing(lx, ly, 145, '#CBD5E0');
-    const slamDmg = (st.baseMeleeDmg + fallBlocks * 1.0) * (1 + st.meleeStr / 100) * st.dmgFinalMult;
+    const slamDmg = (st.baseMeleeDmg + fallBlocks * 1.0 * MELEE_DMG_MULT) * (1 + st.meleeStr / 100) * st.dmgFinalMult;
     const targets = game.getMonstersInRadius(lx, ly, 145);
     for (const m of targets) {
       game.applyPlayerAttackToMonster(player, m, slamDmg, st.em, 2.0);
@@ -698,7 +702,7 @@ export function triggerWeaponSkillE(player, aimAngle, game) {
     player.x = lx; player.y = ly;
     const rad = 4 * BLOCK;
     game.createExplosionRing(lx, ly, rad, '#FF4D36');
-    const hitDmg = 20.0 * (1 + st.meleeStr / 100) * st.dmgFinalMult;
+    const hitDmg = 20.0 * MELEE_DMG_MULT * (1 + st.meleeStr / 100) * st.dmgFinalMult;
     for (const m of game.getMonstersInRadius(lx, ly, rad)) {
       game.applyPlayerAttackToMonster(player, m, hitDmg, { fire: 10.0 }, 1.8);
     }

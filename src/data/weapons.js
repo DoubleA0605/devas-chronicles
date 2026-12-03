@@ -3,6 +3,8 @@
 // (numbers cross-checked with devas_complete_feature_guide.md §5). All original [Shift] skills -> [E],
 // all original [Double Shift] skills -> [雙擊 E]. 1 block = 64 px. Arrow speed: 1 m/s = 140 px/s.
 
+import { MELEE_DMG_MULT, BOW_LT_FACTOR, MAGIC_DMG_MULT } from '../constants.js';
+
 export const BLOCK = 64;
 export const MS_TO_PX = 140;
 
@@ -572,10 +574,10 @@ export function getWeaponAbilityList(w) {
 export function getWeaponStatLine(w) {
   const s = w.stats || {};
   const parts = [];
-  if (s.dmg) parts.push(`${s.dmg} DMG`);
+  if (s.dmg) parts.push(`${+(s.dmg * MELEE_DMG_MULT).toFixed(1)} DMG`);
   if (s.pow) parts.push(`${s.pow} POW`);
-  if (s.loadTime) parts.push(`${(s.loadTime * 0.5).toFixed(2)}s LT`);
-  if (s.magicDmg) parts.push(`${s.magicDmg} MDMG`);
+  if (s.loadTime) parts.push(`${Math.max(0.08, s.loadTime * BOW_LT_FACTOR).toFixed(2)}s LT`);
+  if (s.magicDmg) parts.push(`${+(s.magicDmg * MAGIC_DMG_MULT).toFixed(1)} MDMG`);
   if (s.hp) parts.push(`${s.hp > 0 ? '+' : ''}${s.hp} HP`);
   if (s.def) parts.push(`+${s.def} DEF`);
   if (s.spd) parts.push(`${s.spd > 0 ? '+' : ''}${s.spd}% SPD`);
