@@ -444,6 +444,7 @@ export class DevasGameEngine {
     this.waveTimer = 1.0;
     this.lastFiveMinTier = 0;
     this._announced10MinSight = false;
+    this.teamWipeTimer = 0;
     this.netSyncTimer = 0;
     this.hostMobSyncTimer = 0;
     this.vfxSyncTimer = 0;
@@ -672,10 +673,22 @@ export class DevasGameEngine {
       this._updateSinglePlayer(p, dt);
     }
 
-    // Check Team Wipe -> Trigger Zero-Loss Settlement!
-    if (this.players.every(p => p.downed)) {
-      this.finishRun(false, '全隊力竭倒下 — 觸發保底撤離結算！');
-      return;
+    // Check Team Wipe -> ONLY end the game when EVERY SINGLE player in the party is downed!
+    if (this.players.length > 0 && this.players.every(p => p.downed)) {
+      if (!this.net.connected) {
+        this.finishRun(false, '全隊力竭倒下 — 觸發保底撤離結算！');
+        return;
+      } else if (this.net.isHost) {
+        // In Co-op, confirm all players are genuinely downed for 1.2s so transient sync never ends the Owner's game early!
+        this.teamWipeTimer = (this.teamWipeTimer || 0) + dt;
+        if (this.teamWipeTimer >= 1.2) {
+          this.net.send({ type: 'team_wipe' });
+          this.finishRun(false, '全隊力竭倒下 — 觸發保底撤離結算！');
+          return;
+        }
+      }
+    } else {
+      this.teamWipeTimer = 0;
     }
 
     updateBuildings(dt, this);
@@ -752,6 +765,7 @@ export class DevasGameEngine {
       elapsedSec: Math.round(this.elapsedSec * 10) / 10,
       kills: this.runKills,
       gold: this.runGoldEarned,
+      res: this.sharedResources,
       mobs: mobList,
       blds: bldList
     });
@@ -785,14 +799,18 @@ export class DevasGameEngine {
     if (p.downed) {
       // Allies within 90px rescue downed teammate
       const rescuer = this.players.find(other => !other.downed && Math.hypot(other.x - p.x, other.y - p.y) <= 90);
-      if (rescuer || this.players.length === 1) {
-        if (this.players.length === 1) return; // solo death ends run above
-        p.reviveProgress = (p.reviveProgress || 0) + dt * 2.5;
+      if (rescuer || (p.reviveProgress || 0) >= 10) {
+        if (rescuer) p.reviveProgress = (p.reviveProgress || 0) + dt * 2.5;
         if (p.reviveProgress >= 10) {
           p.downed = false;
           p.reviveProgress = 0;
           p.hp = Math.round(p.maxHp * 0.5);
           this.spawnFloatingText(p.x, p.y - 40, `${p.name} 已復甦!`, '#68D391', true);
+          if (p.isRemote && this.net?.connected) {
+            this.net.send({ type: 'revive_player', targetId: p.id, by: rescuer?.name || this.localPlayer?.name || '隊友' });
+          } else if (p === this.localPlayer && this.net?.connected) {
+            this._broadcastLocalPlayerState();
+          }
         }
       }
       return;
@@ -1421,6 +1439,22 @@ export class DevasGameEngine {
 
   damagePlayerFromMonster(player, monster, rawDmg, isSpecialFlash = false, emMap = null) {
     if (!player || player.downed) return;
+    // CRITICAL Co-op Authority Rule: Never kill/down a remote player locally on the Host!
+    // Forward damage to that player's own client so their real DEF/Shield/Parry/Starfall resolves it cleanly.
+    if (player.isRemote) {
+      if (this.net?.connected && this.net?.isHost) {
+        this.net.send({
+          type: 'host_damage_player',
+          targetId: player.id,
+          dmg: rawDmg,
+          isSpecialFlash: Boolean(isSpecialFlash),
+          em: emMap || null,
+          isWaveSensor: Boolean(monster?.isWaveSensor),
+          monsterId: monster?.id || null
+        });
+      }
+      return;
+    }
     if (player.effects.parry_invuln > 0) return;
 
     const st = player.computed;
@@ -1497,6 +1531,12 @@ export class DevasGameEngine {
       player.scytheStars = 0; // Soul Scythe resets stars on death!
       player.cageExpanding = false;
       this.spawnFloatingText(player.x, player.y - 42, `${player.name} 倒地!`, '#CC1111', true);
+      if (player === this.localPlayer && this.players.some(other => other !== player && !other.downed)) {
+        this.ui.showToast?.('💀 你已倒地！仍有隊友存活，等待隊友靠近即可救援復活！');
+      }
+      if (player === this.localPlayer && this.net?.connected) {
+        this._broadcastLocalPlayerState();
+      }
     }
   }
 
@@ -1950,6 +1990,7 @@ export class DevasGameEngine {
     this.spawnBurstParticles(sx, sy, '#FFD700', 28);
     this.ui.showToast?.(`🔥 討伐祭壇啟動：召喚「${boss.name}」（擊敗後可繼續征戰）！`);
     if (this.net?.connected && this.net?.isHost) {
+      this.net.send({ type: 'boss_summoned_notice', name: boss.name, x: boss.x, y: boss.y });
       this._broadcastHostMonsters();
     }
     return boss;
@@ -2137,6 +2178,11 @@ export class DevasGameEngine {
       }
       if (typeof msg.kills === 'number') this.runKills = Math.max(this.runKills, msg.kills);
       if (typeof msg.gold === 'number') this.runGoldEarned = Math.max(this.runGoldEarned, msg.gold);
+      if (msg.res && typeof msg.res === 'object') {
+        for (const [k, v] of Object.entries(msg.res)) {
+          this.sharedResources[k] = Math.max(this.sharedResources[k] || 0, v || 0);
+        }
+      }
       const byId = new Map(this.monsters.map(m => [m.id, m]));
       const nextList = [];
       for (const sm of (msg.mobs || [])) {
@@ -2215,15 +2261,37 @@ export class DevasGameEngine {
         this.sharedResources[k] = Math.max(this.sharedResources[k] || 0, v);
       }
     } else if (msg.type === 'place_building' && msg.bld) {
-      if (!this.buildings.some(b => b.tx === msg.bld.tx && b.ty === msg.bld.ty)) {
+      if (!this.buildings.some(b => b.hp > 0 && b.tx === msg.bld.tx && b.ty === msg.bld.ty)) {
         this.buildings.push(msg.bld);
-        // Host authoritatively summons the Altar Boss when ANY teammate places a Boss Altar & broadcasts buildings!
-        if (msg.bld.type === 'boss_altar' && this.net.isHost) {
-          this.summonAltarBoss(msg.bld.x, msg.bld.y);
-        } else if (this.net.isHost) {
+        if (this.net.isHost) {
           this._broadcastHostMonsters();
         }
       }
+    } else if (msg.type === 'request_altar_boss' && this.net.isHost) {
+      // Non-owner placed a Boss Altar -> Host unconditionally summons the Boss & syncs to all players!
+      const ax = typeof msg.x === 'number' ? msg.x : (this.localPlayer?.x || WORLD_PX / 2);
+      const ay = typeof msg.y === 'number' ? msg.y : (this.localPlayer?.y || WORLD_PX / 2);
+      this.summonAltarBoss(ax, ay);
+    } else if (msg.type === 'boss_summoned_notice' && !this.net.isHost) {
+      this.ui.showToast?.(`🔥 討伐祭壇啟動：召喚「${msg.name || '首領'}」（擊敗後可繼續征戰）！`);
+    } else if (msg.type === 'host_damage_player' && msg.targetId === this.localPlayer?.id) {
+      const srcMob = this.monsters.find(m => m.id === msg.monsterId) || {
+        id: msg.monsterId,
+        isWaveSensor: Boolean(msg.isWaveSensor),
+        dead: false
+      };
+      this.damagePlayerFromMonster(this.localPlayer, srcMob, msg.dmg || 0, Boolean(msg.isSpecialFlash), msg.em || null);
+    } else if (msg.type === 'revive_player' && msg.targetId === this.localPlayer?.id) {
+      if (this.localPlayer.downed) {
+        this.localPlayer.downed = false;
+        this.localPlayer.reviveProgress = 0;
+        this.localPlayer.hp = Math.round(this.localPlayer.maxHp * 0.5);
+        this.spawnFloatingText(this.localPlayer.x, this.localPlayer.y - 44, `${msg.by || '隊友'} 救援成功!`, '#68D391', true);
+        this.ui.showToast?.(`💚 隊友「${msg.by || '隊友'}」已將你扶起復活！`);
+        this._broadcastLocalPlayerState();
+      }
+    } else if (msg.type === 'team_wipe' && !this.net.isHost) {
+      this.finishRun(false, '全隊力竭倒下 — 觸發保底撤離結算！');
     } else if (msg.type === 'boss_drop' && msg.weaponId) {
       this._grantSharedBossWeaponToTeam(msg.weaponId);
     }

@@ -100,13 +100,15 @@ export function placeBuilding(tx, ty, buildingId, player, game) {
   game.spawnBurstParticles(cx, cy, '#68D391', 12);
   game.spawnFloatingText(cx, cy - 28, `建造：${bDef.name}`, '#68D391', true);
 
-  // Placing a Boss Altar immediately summons a Boss wave! (Host-authoritative in Co-op so Guest summons don't get wiped by host sync!)
+  // Placing a Boss Altar immediately summons a Boss wave!
+  // Host summons directly; non-host sends explicit request_altar_boss RPC so Host always spawns & syncs it!
   if (buildingId === 'boss_altar') {
     game.selectedBuildId = null;
     if (!game.net?.connected || game.net?.isHost) {
       game.summonAltarBoss(cx, cy);
     } else {
-      game.ui?.showToast?.('⏳ 討伐祭壇已啟動，正在同步房主召喚首領...');
+      game.broadcastNetEvent?.({ type: 'request_altar_boss', x: cx, y: cy });
+      game.ui?.showToast?.('⏳ 討伐祭壇已啟動，正在召喚首領...');
     }
   }
 
