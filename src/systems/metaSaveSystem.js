@@ -107,16 +107,17 @@ export function resetMetaStats(meta) {
   saveMetaSave(meta);
 }
 
-// Fast, rewarding off-game Meta XP curve (Lv.1 -> 55 XP, smooth climb to Lv.100!)
+// Fast, rewarding off-game Meta XP curve up to Max Lv.1000!
 export function getMetaXpRequired(metaLevel) {
-  return 40 + Math.max(1, metaLevel || 1) * 15;
+  const lv = Math.max(1, Math.floor(metaLevel || 1));
+  return lv <= 100 ? (40 + lv * 15) : (1540 + (lv - 100) * 6);
 }
 
 export function addMetaXpAndGold(meta, xpGain, goldGain) {
   meta.gold = Math.max(0, Math.round((meta.gold || 0) + goldGain));
   meta.metaXp = (meta.metaXp || 0) + xpGain;
   let leveledUp = false;
-  while (meta.metaLevel < 100) {
+  while (meta.metaLevel < 1000) {
     const req = getMetaXpRequired(meta.metaLevel);
     if (meta.metaXp >= req) {
       meta.metaXp -= req;

@@ -1223,3 +1223,63 @@ html, body {
 .rpg-tip-stat-line.elem {
   color: #82aaff;
 }
+
+
+/* ===================== COMPACT SQUARE BACKPACK BOXES (ABILITY ITEMS, GADGETS & SPELLS) ===================== */
+.bp-square-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(74px, 1fr));
+  gap: 6px;
+  align-content: start;
+}
+
+.bp-sq-tile {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 8px 4px 5px;
+  background: var(--rpg-card);
+  border: 1.5px solid rgba(198, 162, 92, 0.34);
+  border-radius: 5px;
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform 0.1s ease, border-color 0.12s ease, background 0.12s ease;
+}
+.bp-sq-tile:hover {
+  background: var(--rpg-card-hover);
+  border-color: var(--rpg-gold);
+  transform: translateY(-1px);
+}
+.bp-sq-tile.active-sel {
+  border-color: var(--rpg-gold-bright);
+  background: linear-gradient(160deg, rgba(84, 63, 28, 0.65), rgba(34, 26, 16, 0.94));
+  box-shadow: 0 0 12px rgba(247, 217, 131, 0.32);
+}
+.bp-sq-tag {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  font-size: 9.5px;
+  font-weight: 800;
+  color: var(--rpg-gold-bright);
+  background: rgba(14, 10, 7, 0.85);
+  border: 1px solid rgba(198, 162, 92, 0.38);
+  border-radius: 3px;
+  padding: 0 3px;
+  line-height: 1.35;
+}
+.bp-sq-name {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--rpg-ivory);
+  text-align: center;
+  width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.15;
+}

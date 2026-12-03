@@ -9423,8 +9423,12 @@ function computeLoadoutCost(loadout) {
 }
 
 function getMetaMaxCost(metaLevel) {
-  const lv = Math.max(1, Math.floor(metaLevel || 1));
-  return MAX_COST + (lv >= 50 ? 5 : 0) + (lv >= 100 ? 5 : 0);
+  const lv = Math.max(1, Math.min(1000, Math.floor(metaLevel || 1)));
+  let cost = MAX_COST + (lv >= 50 ? 5 : 0) + (lv >= 100 ? 5 : 0);
+  for (const milestone of [600, 700, 800, 900, 1000]) {
+    if (lv >= milestone) cost += 1;
+  }
+  return cost;
 }
 
 function getEffectiveMaxCost(metaLevel, bonusMaxCost = 0) {
@@ -9449,10 +9453,14 @@ function applyTrueDefense(trueDmg, trueDef = 0) {
   return trueDmg * (100 / (100 + Math.max(0, trueDef)));
 }
 
-// Meta Skill Point Budget: Initial Lv1 = 2 pts, +1 pt every 10 levels, Lv100 = 12 pts
+// Meta Skill Point Budget (Max Lv.1000):
+// Lv.1-100: Initial 2 pts + 1 pt every 10 levels (Lv.100 = 12 pts)
+// Lv.120-580: +1 pt every 20 levels up to Lv.580 (+24 pts -> Lv.580 = 36/36 pts to max all 6 stats!)
 function getMetaSkillPointBudget(metaLevel) {
-  const lv = Math.max(1, Math.min(100, Math.floor(metaLevel || 1)));
-  return 2 + Math.floor(lv / 10);
+  const lv = Math.max(1, Math.min(1000, Math.floor(metaLevel || 1)));
+  const basePts = 2 + Math.floor(Math.min(lv, 100) / 10);
+  const highPts = lv > 100 ? Math.floor((Math.min(lv, 580) - 100) / 20) : 0;
+  return basePts + highPts;
 }
 
 function computePlayerStats(player, allies = [], activeArrays = []) {
@@ -16690,16 +16698,17 @@ function resetMetaStats(meta) {
   saveMetaSave(meta);
 }
 
-// Fast, rewarding off-game Meta XP curve (Lv.1 -> 55 XP, smooth climb to Lv.100!)
+// Fast, rewarding off-game Meta XP curve up to Max Lv.1000!
 function getMetaXpRequired(metaLevel) {
-  return 40 + Math.max(1, metaLevel || 1) * 15;
+  const lv = Math.max(1, Math.floor(metaLevel || 1));
+  return lv <= 100 ? (40 + lv * 15) : (1540 + (lv - 100) * 6);
 }
 
 function addMetaXpAndGold(meta, xpGain, goldGain) {
   meta.gold = Math.max(0, Math.round((meta.gold || 0) + goldGain));
   meta.metaXp = (meta.metaXp || 0) + xpGain;
   let leveledUp = false;
-  while (meta.metaLevel < 100) {
+  while (meta.metaLevel < 1000) {
     const req = getMetaXpRequired(meta.metaLevel);
     if (meta.metaXp >= req) {
       meta.metaXp -= req;
@@ -17276,7 +17285,7 @@ class DevasUIController {
       document.getElementById('meta-header-stats').innerHTML = `
         <span class="pill gold">${ico('ico_gold', 'xs')} <b>${this.meta.gold}</b></span>
         <span class="pill xp">${ico('hud_ult', 'xs')} <b>Lv.${this.meta.metaLevel}</b> <small>(${Math.floor(this.meta.metaXp)}/${reqXp})</small></span>
-        <span class="pill cost ${costUsed >= metaMaxCost ? 'warn' : ''}" title="局外等級 Lv.50 (+5) / Lv.100 (+5) 永久擴容負重">${ico('ico_cost', 'xs')} 負重 <b>${costUsed}/${metaMaxCost}</b></span>
+        <span class="pill cost ${costUsed >= metaMaxCost ? 'warn' : ''}" title="局外等級 Lv.50/100 各 +5 負重，Lv.600/700/800/900/1000 各 +1 負重 (最高 35 Cost)">${ico('ico_cost', 'xs')} 負重 <b>${costUsed}/${metaMaxCost}</b></span>
       `;
 
       const body = document.getElementById('meta-tab-body');
@@ -17952,7 +17961,7 @@ class DevasUIController {
           </div>
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
             ${lo.mainWeapons.length > 0 ? `<button class="rpg-btn" data-act-fist="1" style="padding:3px 9px;font-size:11px;">${ico('wpn_fist', 'xs')} 改用徒手 (0C)</button>` : ''}
-            <div class="cost-gauge-wrap" title="局外 Lv.50 負重 +5、Lv.100 再 +5 (最高 30 Cost)">
+            <div class="cost-gauge-wrap" title="局外 Lv.50/100 各 +5 負重，Lv.600/700/800/900/1000 各 +1 負重 (最高 35 Cost)">
               ${ico('ico_cost', 'xs')}
               <b style="font-size:12.5px;color:var(--rpg-gold-bright)">負重 Cost: ${costUsed} / ${metaMaxCost}</b>
               <div class="cost-gauge-bar"><div class="cost-gauge-fill" style="width:${costPct}%"></div></div>
@@ -18601,9 +18610,12 @@ class DevasUIController {
       ${this._renderFullBuildOverviewBannerHtml()}
       <div class="split-2">
         <div class="panel-card">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-            <h3 style="margin:0;color:var(--rpg-gold-bright);">六維基礎天賦配點</h3>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+            <h3 style="margin:0;color:var(--rpg-gold-bright);">六維基礎天賦配點 (最高 Lv.1000)</h3>
             <span class="pill cost">可用點數 <b>${budget - used} / ${budget}</b></span>
+          </div>
+          <div class="muted" style="font-size:11px;margin-bottom:8px;">
+            Lv.1–100 每 10 級 +1 點 · Lv.120–580 每 20 級 +1 點（Lv.580 滿 36 點） · 負重上限於 Lv.50/100 (+5) 及 Lv.600/700/800/900/1000 (+1) 擴容！
           </div>
           <div class="stat-alloc-list">
             ${SIX_STATS.map(st => {
@@ -19122,15 +19134,13 @@ class DevasUIController {
           `;
         }
         const it = entry.item;
-        const tag = entry.kind === 'gadget' ? `充能 x${entry.gObj.charges}` : `${it.cost || 0}C`;
+        const tag = entry.kind === 'gadget' ? `x${entry.gObj.charges}` : `${it.cost || 0}C`;
         return `
-          <div class="val-tile owned ${isSel ? 'active-sel' : ''}" data-bp-insp="${entry.kind}:${entry.idx}" data-bp-dbl="${entry.kind}:${entry.idx}">
+          <div class="bp-sq-tile ${isSel ? 'active-sel' : ''}" data-bp-insp="${entry.kind}:${entry.idx}" data-bp-dbl="${entry.kind}:${entry.idx}" title="${it.name}">
             <span class="val-tile-rarity" style="background:${it.color || '#e2b857'}"></span>
-            <div class="val-tile-art">${ico(it.icon, 'lg')}</div>
-            <div class="val-tile-foot">
-              <span class="val-status own">${tag}</span>
-              <div class="val-item-name">${it.name}</div>
-            </div>
+            <span class="bp-sq-tag">${tag}</span>
+            ${ico(it.icon, 'md')}
+            <div class="bp-sq-name">${it.name}</div>
           </div>
         `;
       };
@@ -19180,13 +19190,13 @@ class DevasUIController {
         <div class="val-buy-screen modal-mode">
           <div class="val-columns-board">
             ${[
-              ['行囊武器與盾牌', colWpn],
-              ['戰術道具與法術 [槽 4·5·6]', colTac],
-              ['唯一能力物與招牌遺物', colAb]
-            ].map(([title, list]) => `
+              ['行囊武器與盾牌', colWpn, false],
+              ['戰術道具與法術 [槽 4·5·6]', colTac, true],
+              ['唯一能力物與招牌遺物', colAb, true]
+            ].map(([title, list, useSq]) => `
               <div class="val-cat-col">
                 <div class="val-cat-hdr">${title}</div>
-                <div class="val-cat-stack">
+                <div class="${useSq ? 'bp-square-grid' : 'val-cat-stack'}">
                   ${list.length > 0 ? list.map(renderBpTile).join('') : '<div class="muted" style="text-align:center;padding:12px;">空</div>'}
                 </div>
               </div>

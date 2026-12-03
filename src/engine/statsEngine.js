@@ -25,8 +25,12 @@ export function computeLoadoutCost(loadout) {
 }
 
 export function getMetaMaxCost(metaLevel) {
-  const lv = Math.max(1, Math.floor(metaLevel || 1));
-  return MAX_COST + (lv >= 50 ? 5 : 0) + (lv >= 100 ? 5 : 0);
+  const lv = Math.max(1, Math.min(1000, Math.floor(metaLevel || 1)));
+  let cost = MAX_COST + (lv >= 50 ? 5 : 0) + (lv >= 100 ? 5 : 0);
+  for (const milestone of [600, 700, 800, 900, 1000]) {
+    if (lv >= milestone) cost += 1;
+  }
+  return cost;
 }
 
 export function getEffectiveMaxCost(metaLevel, bonusMaxCost = 0) {
@@ -51,10 +55,14 @@ export function applyTrueDefense(trueDmg, trueDef = 0) {
   return trueDmg * (100 / (100 + Math.max(0, trueDef)));
 }
 
-// Meta Skill Point Budget: Initial Lv1 = 2 pts, +1 pt every 10 levels, Lv100 = 12 pts
+// Meta Skill Point Budget (Max Lv.1000):
+// Lv.1-100: Initial 2 pts + 1 pt every 10 levels (Lv.100 = 12 pts)
+// Lv.120-580: +1 pt every 20 levels up to Lv.580 (+24 pts -> Lv.580 = 36/36 pts to max all 6 stats!)
 export function getMetaSkillPointBudget(metaLevel) {
-  const lv = Math.max(1, Math.min(100, Math.floor(metaLevel || 1)));
-  return 2 + Math.floor(lv / 10);
+  const lv = Math.max(1, Math.min(1000, Math.floor(metaLevel || 1)));
+  const basePts = 2 + Math.floor(Math.min(lv, 100) / 10);
+  const highPts = lv > 100 ? Math.floor((Math.min(lv, 580) - 100) / 20) : 0;
+  return basePts + highPts;
 }
 
 export function computePlayerStats(player, allies = [], activeArrays = []) {
