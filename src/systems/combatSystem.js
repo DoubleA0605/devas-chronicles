@@ -184,7 +184,7 @@ export function performPrimaryAttack(player, aimAngle, game) {
       return;
     }
 
-    // 2F. Cagebirds -> Flutter (Water blade, 10.0 Water EM!)
+    // 2F. Cagebirds -> Flutter (Water blade, 10.0 Water EM + extra 3x3 block blast on impact!)
     if (wpn.subtype === 'cagebirds') {
       game.spawnProjectile({
         x: player.x, y: player.y,
@@ -198,6 +198,7 @@ export function performPrimaryAttack(player, aimAngle, game) {
         maxDist: range,
         fromTeam: true,
         ownerPlayer: player,
+        isCagebirdsBlade: true,
         breaksResources: true
       });
       return;
@@ -392,7 +393,7 @@ export function fireBowShot(player, aimAngle, chargeSec, game, isKazeyaibaBow = 
   if (ultDestroyer) basePow = 120.0;
   else if (wpn.id === 'destroyer' && !st.destroyerSealed) basePow = 24.0; // Seal Devour: -80% POW (120 -> 24)
 
-  if (st.activeAbId === 'diamond_arrow' && !(wpn.id === 'destroyer' && st.destroyerSealed)) {
+  if (wpn.category === 'bow' && st.activeAbId === 'diamond_arrow' && !(wpn.id === 'destroyer' && st.destroyerSealed)) {
     const roll2d6 = (1 + Math.floor(Math.random() * 6)) + (1 + Math.floor(Math.random() * 6));
     basePow = basePow * 0.5 + roll2d6;
   }
@@ -413,9 +414,9 @@ export function fireBowShot(player, aimAngle, chargeSec, game, isKazeyaibaBow = 
     speedPx = 10.0 * MS_TO_PX; // fixed 10 m/s
   } else if (wpn.id === 'destroyer' && !st.destroyerSealed) {
     speedPx = 7.0 * MS_TO_PX; // Seal Devour: -3 m/s -> 7 m/s!
-  } else if (st.activeAbId === 'lightweight_arrow') {
+  } else if (wpn.category === 'bow' && st.activeAbId === 'lightweight_arrow') {
     speedPx += 2.0 * MS_TO_PX;
-  } else if (st.activeAbId === 'heavy_arrow') {
+  } else if (wpn.category === 'bow' && st.activeAbId === 'heavy_arrow') {
     speedPx = Math.max(280, speedPx - 0.5 * MS_TO_PX);
   }
 

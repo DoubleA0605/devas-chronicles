@@ -8075,27 +8075,27 @@ const SIGNATURES = [
 
 // Ability Slot Items — Strictly MAX 1 Equipped! Always active when equipped.
 const ABILITY_ITEMS = [
-  { id: 'powder_fire_1', name: '火屬性粉末 I', cost: 1, goldPrice: 100, icon: 'pow_fire', color: '#FF4D36', desc: '+25% 火屬性近戰 EM (+2.0 保底火EM)' },
-  { id: 'powder_water_1', name: '水屬性粉末 I', cost: 1, goldPrice: 100, icon: 'pow_water', color: '#36D6FF', desc: '+25% 水屬性近戰 EM (+2.0 保底水EM)' },
-  { id: 'powder_wind_1', name: '風屬性粉末 I', cost: 1, goldPrice: 100, icon: 'pow_wind', color: '#55FF66', desc: '+25% 風屬性近戰 EM (+2.0 保底風EM)' },
-  { id: 'powder_earth_1', name: '土屬性粉末 I', cost: 1, goldPrice: 100, icon: 'pow_earth', color: '#BA6630', desc: '+25% 土屬性近戰 EM (+2.0 保底土EM)' },
-  { id: 'powder_fire_2', name: '火屬性粉末 II', cost: 3, goldPrice: 280, icon: 'pow_fire', color: '#FF4D36', desc: '+50% 火屬性近戰 EM (+4.0 保底火EM)' },
-  { id: 'powder_water_2', name: '水屬性粉末 II', cost: 3, goldPrice: 280, icon: 'pow_water', color: '#36D6FF', desc: '+50% 水屬性近戰 EM (+4.0 保底水EM)' },
-  { id: 'powder_wind_2', name: '風屬性粉末 II', cost: 3, goldPrice: 280, icon: 'pow_wind', color: '#55FF66', desc: '+50% 風屬性近戰 EM (+4.0 保底風EM)' },
-  { id: 'powder_earth_2', name: '土屬性粉末 II', cost: 3, goldPrice: 280, icon: 'pow_earth', color: '#BA6630', desc: '+50% 土屬性近戰 EM (+4.0 保底土EM)' },
-  { id: 'powder_light_2', name: '光屬性粉末 II', cost: 3, goldPrice: 280, icon: 'pow_light', color: '#FFF570', desc: '+50% 光屬性近戰 EM (+4.0 保底光EM)' },
-  { id: 'powder_dark_2', name: '暗屬性粉末 II', cost: 3, goldPrice: 280, icon: 'pow_dark', color: '#9B4DFF', desc: '+50% 暗屬性近戰 EM (+4.0 保底暗EM)' },
-  { id: 'super_powder', name: '超級粉末', cost: 7, goldPrice: 650, icon: 'pow_super', color: '#FF00E0', desc: '+75% 全近戰屬性 EM，-30 近戰 STR' },
-  { id: 'iron_arrow', name: '鐵箭', cost: 1, goldPrice: 100, icon: 'arr_iron', color: '#FFFFFF', desc: '+5 弓箭 STR' },
-  { id: 'steel_arrow', name: '鋼箭', cost: 2, goldPrice: 200, icon: 'arr_steel', color: '#B84DFF', desc: '+10 弓箭 STR' },
-  { id: 'gold_arrow', name: '鍍金箭', cost: 3, goldPrice: 300, icon: 'arr_gold', color: '#FFAA00', desc: '+20 弓箭 STR' },
-  { id: 'lightweight_arrow', name: '輕型箭', cost: 3, goldPrice: 320, icon: 'arr_lightweight', color: '#55FF55', desc: '+9 弓箭 STR、彈速提升、-20% 蓄力時間' },
-  { id: 'heavy_arrow', name: '重型箭', cost: 3, goldPrice: 320, icon: 'arr_heavy', color: '#B84DFF', desc: '+50 弓箭 STR，蓄力時間 +0.2s' },
-  { id: 'elem_arrow_fire', name: '火屬性箭矢', cost: 3, goldPrice: 320, icon: 'arr_elem', color: '#FF4D36', desc: '+12.5 弓箭 STR 及 +7.0 火屬性弓 EM' },
-  { id: 'elem_arrow_water', name: '水屬性箭矢', cost: 3, goldPrice: 320, icon: 'arr_elem', color: '#36D6FF', desc: '+12.5 弓箭 STR 及 +7.0 水屬性弓 EM' },
-  { id: 'elem_arrow_wind', name: '風屬性箭矢', cost: 3, goldPrice: 320, icon: 'arr_elem', color: '#55FF66', desc: '+12.5 弓箭 STR 及 +7.0 風屬性弓 EM' },
-  { id: 'elem_arrow_earth', name: '土屬性箭矢', cost: 3, goldPrice: 320, icon: 'arr_elem', color: '#BA6630', desc: '+12.5 弓箭 STR 及 +7.0 土屬性弓 EM' },
-  { id: 'diamond_arrow', name: '鑽石箭', cost: 10, goldPrice: 900, icon: 'arr_steel', color: '#36D6FF', desc: '基礎弓箭 POW 減半，每箭隨機追加 +2d6 (2~12) 額外 POW！' },
+  { id: 'powder_fire_1', name: '火屬性粉末 I', cost: 1, goldPrice: 100, icon: 'pow_fire', color: '#FF4D36', desc: '【僅限近戰武器生效】+25% 火屬性近戰 EM (+2.0 保底火EM)' },
+  { id: 'powder_water_1', name: '水屬性粉末 I', cost: 1, goldPrice: 100, icon: 'pow_water', color: '#36D6FF', desc: '【僅限近戰武器生效】+25% 水屬性近戰 EM (+2.0 保底水EM)' },
+  { id: 'powder_wind_1', name: '風屬性粉末 I', cost: 1, goldPrice: 100, icon: 'pow_wind', color: '#55FF66', desc: '【僅限近戰武器生效】+25% 風屬性近戰 EM (+2.0 保底風EM)' },
+  { id: 'powder_earth_1', name: '土屬性粉末 I', cost: 1, goldPrice: 100, icon: 'pow_earth', color: '#BA6630', desc: '【僅限近戰武器生效】+25% 土屬性近戰 EM (+2.0 保底土EM)' },
+  { id: 'powder_fire_2', name: '火屬性粉末 II', cost: 3, goldPrice: 280, icon: 'pow_fire', color: '#FF4D36', desc: '【僅限近戰武器生效】+50% 火屬性近戰 EM (+4.0 保底火EM)' },
+  { id: 'powder_water_2', name: '水屬性粉末 II', cost: 3, goldPrice: 280, icon: 'pow_water', color: '#36D6FF', desc: '【僅限近戰武器生效】+50% 水屬性近戰 EM (+4.0 保底水EM)' },
+  { id: 'powder_wind_2', name: '風屬性粉末 II', cost: 3, goldPrice: 280, icon: 'pow_wind', color: '#55FF66', desc: '【僅限近戰武器生效】+50% 風屬性近戰 EM (+4.0 保底風EM)' },
+  { id: 'powder_earth_2', name: '土屬性粉末 II', cost: 3, goldPrice: 280, icon: 'pow_earth', color: '#BA6630', desc: '【僅限近戰武器生效】+50% 土屬性近戰 EM (+4.0 保底土EM)' },
+  { id: 'powder_light_2', name: '光屬性粉末 II', cost: 3, goldPrice: 280, icon: 'pow_light', color: '#FFF570', desc: '【僅限近戰武器生效】+50% 光屬性近戰 EM (+4.0 保底光EM)' },
+  { id: 'powder_dark_2', name: '暗屬性粉末 II', cost: 3, goldPrice: 280, icon: 'pow_dark', color: '#9B4DFF', desc: '【僅限近戰武器生效】+50% 暗屬性近戰 EM (+4.0 保底暗EM)' },
+  { id: 'super_powder', name: '超級粉末', cost: 7, goldPrice: 650, icon: 'pow_super', color: '#FF00E0', desc: '【僅限近戰武器生效】+75% 全近戰屬性 EM，-30 近戰 STR' },
+  { id: 'iron_arrow', name: '鐵箭', cost: 1, goldPrice: 100, icon: 'arr_iron', color: '#FFFFFF', desc: '【僅限弓箭生效】+5 弓箭 STR' },
+  { id: 'steel_arrow', name: '鋼箭', cost: 2, goldPrice: 200, icon: 'arr_steel', color: '#B84DFF', desc: '【僅限弓箭生效】+10 弓箭 STR' },
+  { id: 'gold_arrow', name: '鍍金箭', cost: 3, goldPrice: 300, icon: 'arr_gold', color: '#FFAA00', desc: '【僅限弓箭生效】+20 弓箭 STR' },
+  { id: 'lightweight_arrow', name: '輕型箭', cost: 3, goldPrice: 320, icon: 'arr_lightweight', color: '#55FF55', desc: '【僅限弓箭生效】+9 弓箭 STR、彈速提升、-20% 蓄力時間' },
+  { id: 'heavy_arrow', name: '重型箭', cost: 3, goldPrice: 320, icon: 'arr_heavy', color: '#B84DFF', desc: '【僅限弓箭生效】+50 弓箭 STR，蓄力時間 +0.2s' },
+  { id: 'elem_arrow_fire', name: '火屬性箭矢', cost: 3, goldPrice: 320, icon: 'arr_elem', color: '#FF4D36', desc: '【僅限弓箭生效】+12.5 弓箭 STR 及 +7.0 火屬性弓 EM' },
+  { id: 'elem_arrow_water', name: '水屬性箭矢', cost: 3, goldPrice: 320, icon: 'arr_elem', color: '#36D6FF', desc: '【僅限弓箭生效】+12.5 弓箭 STR 及 +7.0 水屬性弓 EM' },
+  { id: 'elem_arrow_wind', name: '風屬性箭矢', cost: 3, goldPrice: 320, icon: 'arr_elem', color: '#55FF66', desc: '【僅限弓箭生效】+12.5 弓箭 STR 及 +7.0 風屬性弓 EM' },
+  { id: 'elem_arrow_earth', name: '土屬性箭矢', cost: 3, goldPrice: 320, icon: 'arr_elem', color: '#BA6630', desc: '【僅限弓箭生效】+12.5 弓箭 STR 及 +7.0 土屬性弓 EM' },
+  { id: 'diamond_arrow', name: '鑽石箭', cost: 10, goldPrice: 900, icon: 'arr_steel', color: '#36D6FF', desc: '【僅限弓箭生效】基礎弓箭 POW 減半，每箭隨機追加 +2d6 (2~12) 額外 POW！' },
   { id: 'flint', name: '燧石', cost: 1, goldPrice: 110, icon: 'mat_stone', color: '#A0AEC0', desc: '+1 近戰基礎 DMG' },
   { id: 'whetstone', name: '磨刀石', cost: 4, goldPrice: 400, icon: 'ico_whetstone', color: '#CBD5E0', desc: '+4 近戰 DMG (快攻速武器+2)，-75% 近戰 STR，-100% 近戰 EM' },
   { id: 'ruby', name: '紅寶石', cost: 1, goldPrice: 120, icon: 'ico_ruby', color: '#E0115F', desc: '+15 最大 HP' },
@@ -9064,7 +9064,7 @@ const WEAPONS = [
     lore: '我本可以忍受黑暗。',
     abilities: [
       S('被動', '折翼 Clipped Wings', '被此武器施加冰凍狀態的敵人將獲得一層可疊加的「折翼」標記，持續 10 秒。重新施加冰凍將刷新持續時間並增加 1 層（最多 3 層），並重新觸發所有先前層數的效果；標記結束時所有層數重置。1：水屬性 AFF -50%；2：Mana 回復降低 50%（7 秒；怪物：特殊攻擊充能 -50%）；3：立即扣除 1500 Stamina（怪物：硬直 0.75 秒並打斷蓄力）。'),
-      S('左鍵/自動', '技能：振翅 Flutter', '發射一道水刃。消耗 1000 Mana。'),
+      S('左鍵/自動', '技能：振翅 Flutter', '發射一道水刃，命中敵人時在目標周圍觸發額外 3×3 格水爆，對範圍內所有敵人造成同等傷害與水屬性 EM／折翼效果。消耗 1000 Mana。'),
       S('[雙擊並按住 E]', '若我未曾飛翔 If I Had Never Soared', '以自身為中心展開圓形「牢籠」，對範圍內所有帶有「折翼」標記的目標造成 3.5 倍魔杖傷害，並在施加傷害後移除標記。啟動期間「牢籠」持續消耗魔力並逐漸向外擴張（Mana 停止回復，最大半徑 30 格）。消耗：初始 5000 Mana + 每秒 1000 Mana。')
     ]
   }
@@ -9415,8 +9415,17 @@ function computeLoadoutCost(loadout) {
   return total;
 }
 
-function canFitInCost(loadout, extraCost = 0) {
-  return computeLoadoutCost(loadout) + extraCost <= MAX_COST;
+function getMetaMaxCost(metaLevel) {
+  const lv = Math.max(1, Math.floor(metaLevel || 1));
+  return MAX_COST + (lv >= 50 ? 5 : 0) + (lv >= 100 ? 5 : 0);
+}
+
+function getEffectiveMaxCost(metaLevel, bonusMaxCost = 0) {
+  return getMetaMaxCost(metaLevel) + Math.max(0, Math.floor(bonusMaxCost || 0));
+}
+
+function canFitInCost(loadout, extraCost = 0, maxCost = MAX_COST) {
+  return computeLoadoutCost(loadout) + extraCost <= maxCost;
 }
 
 // Exact Devas Hyperbolic Defense Formula: D(x) = 60*x / (|x| + 40) %
@@ -9596,37 +9605,41 @@ function computePlayerStats(player, allies = [], activeArrays = []) {
     def += 20;
   }
 
-  // Single Equipped Ability Slot Item (Max 1 item allowed, always active!)
+  // Single Equipped Ability Slot Item (Max 1 item allowed: Powders ONLY for Melee, Arrows ONLY for Bow!)
   const abItems = player.loadout.abilityItems || [];
   const activeAbId = abItems.length > 0 ? abItems[0] : null;
+  const isMeleeMain = mainWpn.category === 'melee';
+  const isBowMain = mainWpn.category === 'bow';
   if (activeAbId) {
     switch (activeAbId) {
-      case 'powder_fire_1':  em.fire = em.fire * 1.25 + 2.0; break;
-      case 'powder_water_1': em.water = em.water * 1.25 + 2.0; break;
-      case 'powder_wind_1':  em.wind = em.wind * 1.25 + 2.0; break;
-      case 'powder_earth_1': em.earth = em.earth * 1.25 + 2.0; break;
-      case 'powder_fire_2':  em.fire = em.fire * 1.50 + 4.0; break;
-      case 'powder_water_2': em.water = em.water * 1.50 + 4.0; break;
-      case 'powder_wind_2':  em.wind = em.wind * 1.50 + 4.0; break;
-      case 'powder_earth_2': em.earth = em.earth * 1.50 + 4.0; break;
-      case 'powder_light_2': em.light = em.light * 1.50 + 4.0; break;
-      case 'powder_dark_2':  em.dark = em.dark * 1.50 + 4.0; break;
+      case 'powder_fire_1':  if (isMeleeMain) em.fire = em.fire * 1.25 + 2.0; break;
+      case 'powder_water_1': if (isMeleeMain) em.water = em.water * 1.25 + 2.0; break;
+      case 'powder_wind_1':  if (isMeleeMain) em.wind = em.wind * 1.25 + 2.0; break;
+      case 'powder_earth_1': if (isMeleeMain) em.earth = em.earth * 1.25 + 2.0; break;
+      case 'powder_fire_2':  if (isMeleeMain) em.fire = em.fire * 1.50 + 4.0; break;
+      case 'powder_water_2': if (isMeleeMain) em.water = em.water * 1.50 + 4.0; break;
+      case 'powder_wind_2':  if (isMeleeMain) em.wind = em.wind * 1.50 + 4.0; break;
+      case 'powder_earth_2': if (isMeleeMain) em.earth = em.earth * 1.50 + 4.0; break;
+      case 'powder_light_2': if (isMeleeMain) em.light = em.light * 1.50 + 4.0; break;
+      case 'powder_dark_2':  if (isMeleeMain) em.dark = em.dark * 1.50 + 4.0; break;
       case 'super_powder':
-        for (const ek of ELEMENT_KEYS) em[ek] *= 1.75;
-        meleeStr -= 30;
+        if (isMeleeMain) {
+          for (const ek of ELEMENT_KEYS) em[ek] *= 1.75;
+          meleeStr -= 30;
+        }
         break;
-      case 'iron_arrow': bowStr += 5; break;
-      case 'steel_arrow': bowStr += 10; break;
-      case 'gold_arrow': bowStr += 20; break;
-      case 'lightweight_arrow': bowStr += 9; loadTimeMult *= 0.8; break;
-      case 'heavy_arrow': bowStr += 50; break;
-      case 'elem_arrow_fire':  bowStr += 12.5; em.fire += 7.0; break;
-      case 'elem_arrow_water': bowStr += 12.5; em.water += 7.0; break;
-      case 'elem_arrow_wind':  bowStr += 12.5; em.wind += 7.0; break;
-      case 'elem_arrow_earth': bowStr += 12.5; em.earth += 7.0; break;
+      case 'iron_arrow': if (isBowMain) bowStr += 5; break;
+      case 'steel_arrow': if (isBowMain) bowStr += 10; break;
+      case 'gold_arrow': if (isBowMain) bowStr += 20; break;
+      case 'lightweight_arrow': if (isBowMain) { bowStr += 9; loadTimeMult *= 0.8; } break;
+      case 'heavy_arrow': if (isBowMain) bowStr += 50; break;
+      case 'elem_arrow_fire':  if (isBowMain) { bowStr += 12.5; em.fire += 7.0; } break;
+      case 'elem_arrow_water': if (isBowMain) { bowStr += 12.5; em.water += 7.0; } break;
+      case 'elem_arrow_wind':  if (isBowMain) { bowStr += 12.5; em.wind += 7.0; } break;
+      case 'elem_arrow_earth': if (isBowMain) { bowStr += 12.5; em.earth += 7.0; } break;
       case 'whetstone':
-        meleeStr *= 0.25;
-        if (mainWpn.category === 'melee') {
+        if (isMeleeMain) {
+          meleeStr *= 0.25;
           for (const ek of ELEMENT_KEYS) em[ek] = 0;
         }
         break;
@@ -9939,6 +9952,8 @@ function computePlayerStats(player, allies = [], activeArrays = []) {
 }
 
 __exports.computeLoadoutCost = computeLoadoutCost;
+__exports.getMetaMaxCost = getMetaMaxCost;
+__exports.getEffectiveMaxCost = getEffectiveMaxCost;
 __exports.canFitInCost = canFitInCost;
 __exports.computeDefenseReductionPct = computeDefenseReductionPct;
 __exports.applyHyperbolicDefense = applyHyperbolicDefense;
@@ -9951,7 +9966,7 @@ __exports.computePlayerStats = computePlayerStats;
   __factories["./entities/monster.js"] = function(__exports, __require) {
 // Monster & 10 Distinct Boss Definitions, Multi-Pattern Boss AI, Phase 2 Enrage, Telegraphs & Perfect Parry Flash
 const { createAffinityState, tickEntityElementEffects } = __require("./engine/elementSystem.js");
-const { WORLD_PX } = __require("./constants.js");
+const { WORLD_PX, TILE_SIZE } = __require("./constants.js");
 
 const MONSTER_DEFS = {
   slime_water: {
@@ -10000,75 +10015,75 @@ const MONSTER_DEFS = {
     ranged: false, specialCd: 4.8
   },
 
-  // ===================== ALL 10 DEVAS BOSS TYPES (UPGRADED DMG + 3 DISTINCT PATTERNS + PHASE 2 ENRAGE) =====================
+  // ===================== ALL 10 DEVAS BOSS TYPES (FAST MOVEMENT + BULLET-HELL PATTERNS + PHASE 2 ENRAGE) =====================
   boss_colossus: {
     id: 'boss_colossus', name: '【先鋒首領】晶脈巨像・伊格尼斯', sprite: 'boss_colossus',
     isBoss: true, radius: 38, bossStyle: 'magma_ring',
-    hp: 780, def: 46, dmg: 38, speed: 96, affinityBase: 48, xp: 150, gold: 130,
-    ranged: true, projElement: 'fire', projColor: '#FF4D36', specialCd: 4.1,
+    hp: 780, def: 46, dmg: 38, speed: 132, affinityBase: 48, xp: 150, gold: 130,
+    ranged: true, projElement: 'fire', projColor: '#FF4D36', specialCd: 3.6,
     dropRarity: 'legendary'
   },
   boss_pegasus: {
     id: 'boss_pegasus', name: '【先鋒首領】聖翼天馬・珀伽索斯', sprite: 'boss_pegasus',
     isBoss: true, radius: 38, bossStyle: 'holy_charge',
-    hp: 740, def: 38, dmg: 42, speed: 154, affinityBase: 46, xp: 155, gold: 135,
-    ranged: true, projElement: 'light', projColor: '#FFF570', specialCd: 3.6,
+    hp: 740, def: 38, dmg: 42, speed: 205, affinityBase: 46, xp: 155, gold: 135,
+    ranged: true, projElement: 'light', projColor: '#FFF570', specialCd: 3.2,
     dropRarity: 'legendary'
   },
   boss_hive_queen: {
     id: 'boss_hive_queen', name: '【先鋒首領】劇毒蜂后・維斯帕', sprite: 'boss_hive_queen',
     isBoss: true, radius: 38, bossStyle: 'swarm_queen',
-    hp: 760, def: 40, dmg: 37, speed: 118, affinityBase: 48, xp: 160, gold: 140,
-    ranged: true, projElement: 'earth', projColor: '#ECC94B', specialCd: 3.8,
+    hp: 760, def: 40, dmg: 37, speed: 160, affinityBase: 48, xp: 160, gold: 140,
+    ranged: true, projElement: 'earth', projColor: '#ECC94B', specialCd: 3.4,
     dropRarity: 'legendary'
   },
   boss_selene: {
     id: 'boss_selene', name: '【區域首領】滿月祭司・塞勒涅之影', sprite: 'boss_selene',
     isBoss: true, radius: 38, bossStyle: 'lunar_frost',
-    hp: 1260, def: 54, dmg: 48, speed: 118, affinityBase: 58, xp: 260, gold: 220,
-    ranged: true, projElement: 'water', projColor: '#36D6FF', specialCd: 3.6,
+    hp: 1260, def: 54, dmg: 48, speed: 162, affinityBase: 58, xp: 260, gold: 220,
+    ranged: true, projElement: 'water', projColor: '#36D6FF', specialCd: 3.2,
     dropRarity: 'legendary'
   },
   boss_waltz: {
     id: 'boss_waltz', name: '【區域首領】喪狂舞者・華爾茲魅影', sprite: 'boss_waltz',
     isBoss: true, radius: 38, bossStyle: 'waltz_spiral',
-    hp: 1180, def: 50, dmg: 46, speed: 134, affinityBase: 56, xp: 265, gold: 225,
-    ranged: true, projElement: 'dark', projColor: '#9B4DFF', specialCd: 3.5,
+    hp: 1180, def: 50, dmg: 46, speed: 182, affinityBase: 56, xp: 265, gold: 225,
+    ranged: true, projElement: 'dark', projColor: '#9B4DFF', specialCd: 3.1,
     dropRarity: 'legendary'
   },
   boss_jormungandr: {
     id: 'boss_jormungandr', name: '【區域首領】塵世巨蟒・耶夢加得', sprite: 'boss_jormungandr',
     isBoss: true, radius: 40, bossStyle: 'venom_nova',
-    hp: 1480, def: 60, dmg: 52, speed: 110, affinityBase: 62, xp: 280, gold: 240,
-    ranged: true, projElement: 'earth', projColor: '#68D391', specialCd: 3.7,
+    hp: 1480, def: 60, dmg: 52, speed: 152, affinityBase: 62, xp: 280, gold: 240,
+    ranged: true, projElement: 'earth', projColor: '#68D391', specialCd: 3.3,
     dropRarity: 'legendary'
   },
   boss_muramasa: {
     id: 'boss_muramasa', name: '【災厄領主】鬼神劍豪・妖刀村正', sprite: 'boss_muramasa',
     isBoss: true, radius: 38, bossStyle: 'iaido_slash',
-    hp: 1620, def: 58, dmg: 58, speed: 150, affinityBase: 64, xp: 340, gold: 280,
-    ranged: false, projElement: 'dark', projColor: '#E53E3E', specialCd: 3.2,
+    hp: 1620, def: 58, dmg: 58, speed: 202, affinityBase: 64, xp: 340, gold: 280,
+    ranged: false, projElement: 'dark', projColor: '#E53E3E', specialCd: 2.9,
     dropRarity: 'legendary'
   },
   boss_shamash: {
     id: 'boss_shamash', name: '【災厄領主】烈日審判・沙瑪什化身', sprite: 'boss_shamash',
     isBoss: true, radius: 40, bossStyle: 'solar_judgment',
-    hp: 1700, def: 64, dmg: 56, speed: 114, affinityBase: 66, xp: 350, gold: 290,
-    ranged: true, projElement: 'fire', projColor: '#FFAA00', specialCd: 3.5,
+    hp: 1700, def: 64, dmg: 56, speed: 158, affinityBase: 66, xp: 350, gold: 290,
+    ranged: true, projElement: 'fire', projColor: '#FFAA00', specialCd: 3.1,
     dropRarity: 'legendary'
   },
   boss_destroyer_dragon: {
     id: 'boss_destroyer_dragon', name: '【終局神話首領】災厄魔龍・毀滅者之主', sprite: 'boss_destroyer_dragon',
     isBoss: true, isFinalBoss: true, radius: 44, bossStyle: 'dragon_cataclysm',
-    hp: 2450, def: 68, dmg: 66, speed: 130, affinityBase: 72, xp: 560, gold: 520,
-    ranged: true, projElement: 'dark', projColor: '#CC1111', specialCd: 3.1,
+    hp: 2450, def: 68, dmg: 66, speed: 180, affinityBase: 72, xp: 560, gold: 520,
+    ranged: true, projElement: 'dark', projColor: '#CC1111', specialCd: 2.8,
     dropRarity: 'mythic'
   },
   boss_proto_destroyer: {
     id: 'boss_proto_destroyer', name: '【終局神話首領】原初機神・破滅之弓', sprite: 'boss_proto_destroyer',
     isBoss: true, isFinalBoss: true, radius: 44, bossStyle: 'proto_snipe',
-    hp: 2380, def: 70, dmg: 68, speed: 124, affinityBase: 72, xp: 560, gold: 520,
-    ranged: true, projElement: 'light', projColor: '#FF4D36', specialCd: 3.0,
+    hp: 2380, def: 70, dmg: 68, speed: 172, affinityBase: 72, xp: 560, gold: 520,
+    ranged: true, projElement: 'light', projColor: '#FF4D36', specialCd: 2.7,
     dropRarity: 'mythic'
   }
 };
@@ -10227,7 +10242,7 @@ function updateMonsters(dt, game) {
     // Boss Phase 2 Enrage below 50% HP!
     if (m.isBoss && !m.bossEnraged && m.hp < m.maxHp * 0.50) {
       m.bossEnraged = true;
-      m.speed *= 1.18;
+      m.speed *= 1.24;
       game.createExplosionRing(m.x, m.y, 240, '#FF4D36');
       game.spawnFloatingText(m.x, m.y - m.radius - 28, '🔥 狂暴二階段覺醒!', '#FF4D36', true);
       game.ui?.showToast?.(`🔥 ${m.name} 進入狂暴二階段（攻擊強化・招式升級）！`);
@@ -10287,10 +10302,14 @@ function updateMonsters(dt, game) {
 
     for (const p of game.players) {
       if (p.downed) continue;
-      if (p.computed?.invisible) continue;
 
       const pPerks = new Set(p.loadout?.perks || []);
       const dist = Math.hypot(p.x - m.x, p.y - m.y);
+      // True Sight: All Bosses always see invisible players; regular enemies within a 5x5 block area (±2.5 blocks = ±160px) also spot invisible players!
+      if (p.computed?.invisible && !m.isBoss) {
+        const half5x5 = 2.5 * TILE_SIZE;
+        if (Math.abs(p.x - m.x) > half5x5 || Math.abs(p.y - m.y) > half5x5) continue;
+      }
       if (pPerks.has('defender') && dist <= 960) m.effects.darkness = Math.max(m.effects.darkness || 0, 1.0);
       if (p.loadout?.signature === 'sig_nihility') m.effects.darkness = Math.max(m.effects.darkness || 0, 1.0);
       if (pPerks.has('wave_sense_1') && dist <= 448) m.effects.glowing = Math.max(m.effects.glowing || 0, 1.0);
@@ -10390,22 +10409,22 @@ function updateMonsters(dt, game) {
         if (!target.isDecoy) {
           game.damagePlayerFromMonster(target, m, m.dmg * enrDmgMult, false, m.projElement ? { [m.projElement]: 4.0 } : null);
         }
-      } else if (m.ranged && dist <= 520) {
-        m.atkCd = m.isBoss ? 1.15 : 1.9;
+      } else if (m.ranged && dist <= 560) {
+        m.atkCd = m.isBoss ? 0.88 : 1.9;
         const scatter = blinded ? (Math.random() - 0.5) * 0.85 : (Math.random() - 0.5) * 0.06;
         const shotAng = ang + scatter;
-        const shots = m.isBoss ? (m.bossEnraged ? 5 : 3) : 1;
+        const shots = m.isBoss ? (m.bossEnraged ? 7 : 5) : 1;
         for (let i = 0; i < shots; i++) {
-          const spread = shots === 1 ? 0 : (i - Math.floor(shots / 2)) * 0.19;
+          const spread = shots === 1 ? 0 : (i - Math.floor(shots / 2)) * 0.15;
           game.spawnProjectile({
             x: m.x, y: m.y,
-            vx: Math.cos(shotAng + spread) * (m.isBoss ? 430 : 300),
-            vy: Math.sin(shotAng + spread) * (m.isBoss ? 430 : 300),
+            vx: Math.cos(shotAng + spread) * (m.isBoss ? 460 : 300),
+            vy: Math.sin(shotAng + spread) * (m.isBoss ? 460 : 300),
             dmg: m.dmg * 0.92 * enrDmgMult,
             em: m.projElement ? { [m.projElement]: 5.0 } : null,
             color: m.projColor,
             radius: m.isBoss ? 10 : 6,
-            maxDist: 560,
+            maxDist: 620,
             fromTeam: false,
             sourceMonster: m,
             isSpecialFlash: false
@@ -10467,23 +10486,27 @@ function executeMonsterSpecialAttack(m, target, game, blinded) {
     });
   };
 
-  // ===================== 10 BOSS DISTINCT MULTI-PATTERN ARSENAL =====================
+  // ===================== 10 BOSS DISTINCT MULTI-PATTERN BULLET-HELL ARSENAL =====================
   if (style === 'magma_ring') {
     if (patternIdx === 0) {
-      // 🌋 Magma Quake Slam + 12/16-way molten ring
-      m.vx += Math.cos(ang) * 380; m.vy += Math.sin(ang) * 380;
+      // 🌋 Magma Quake Slam + 18/24-way double molten ring
+      m.vx += Math.cos(ang) * 440; m.vy += Math.sin(ang) * 440;
       dealAoeSlam(m.x, m.y, tele.radius || 235, 1.9, '#FF4D36', { fire: 8.0 });
-      const n = enr ? 16 : 12;
-      for (let i = 0; i < n; i++) spawnShot((Math.PI * 2 * i) / n, 360, 1.25, 11, 560, '#FF4D36', { fire: 6.5 });
+      const n = enr ? 24 : 18;
+      for (let i = 0; i < n; i++) {
+        const a = (Math.PI * 2 * i) / n;
+        spawnShot(a, i % 2 === 0 ? 410 : 300, 1.25, 11, 600, '#FF4D36', { fire: 6.5 });
+      }
     } else if (patternIdx === 1) {
-      // 🔥 Cross Flame Beams
+      // 🔥 Cross Flame Beams + 12 molten sparks
       const angles = tele.angles || [0, Math.PI / 2, Math.PI, Math.PI * 1.5];
       for (const a of angles) fireBossBeam(m, a, 580, 1.75, '#FF4D36', { fire: 9.0 }, game);
+      for (let i = 0; i < (enr ? 16 : 12); i++) spawnShot(ang + (Math.PI * 2 * i) / (enr ? 16 : 12), 370, 1.15, 9, 540, '#FF7733', { fire: 5.5 });
     } else {
-      // ☄️ Double-wave Crystal Meteor Fan
-      for (let i = -3; i <= 3; i++) {
-        spawnShot(ang + i * 0.17, 470, 1.3, 11, 600, '#FF7733', { fire: 6.0 });
-        spawnShot(ang + i * 0.17 + 0.08, 310, 1.15, 9, 540, '#FFAA00', { earth: 5.0 });
+      // ☄️ Triple-wave Crystal Meteor Fan
+      for (let i = -4; i <= 4; i++) {
+        spawnShot(ang + i * 0.14, 510, 1.3, 11, 640, '#FF7733', { fire: 6.0 });
+        spawnShot(ang + i * 0.14 + 0.07, 350, 1.15, 9, 580, '#FFAA00', { earth: 5.0 });
       }
     }
     return;
@@ -10491,27 +10514,32 @@ function executeMonsterSpecialAttack(m, target, game, blinded) {
 
   if (style === 'holy_charge') {
     if (patternIdx === 0) {
-      // ⚡ High-speed Holy Lance Dash + piercing beam trail
-      m.vx += Math.cos(ang) * 920; m.vy += Math.sin(ang) * 920;
-      fireBossBeam(m, ang, 440, 1.85, '#FFF570', { light: 8.5 }, game);
-      dealAoeSlam(m.x + Math.cos(ang) * 90, m.y + Math.sin(ang) * 90, 150, 1.65, '#FFF570', { light: 7.0 });
+      // ⚡ High-speed Holy Lance Dash + piercing beam trail + 10 radial sparks
+      m.vx += Math.cos(ang) * 980; m.vy += Math.sin(ang) * 980;
+      fireBossBeam(m, ang, 460, 1.85, '#FFF570', { light: 8.5 }, game);
+      dealAoeSlam(m.x + Math.cos(ang) * 90, m.y + Math.sin(ang) * 90, 155, 1.65, '#FFF570', { light: 7.0 });
+      for (let i = 0; i < (enr ? 14 : 10); i++) spawnShot(ang + (Math.PI * 2 * i) / (enr ? 14 : 10), 420, 1.15, 9, 540, '#FFF570', { light: 5.5 });
     } else if (patternIdx === 1) {
-      // ✨ Radiant Cross Judgment
+      // ✨ Radiant Cross Judgment + 14 light orbs
       const angles = tele.angles || [ang, ang + Math.PI / 2, ang + Math.PI, ang + Math.PI * 1.5];
-      for (const a of angles) fireBossBeam(m, a, 560, 1.7, '#FFF570', { light: 8.0 }, game);
-      for (let i = 0; i < 8; i++) spawnShot(ang + Math.PI / 8 + (Math.PI * 2 * i) / 8, 390, 1.2, 9, 520, '#FFF570', { light: 5.5 });
+      for (const a of angles) fireBossBeam(m, a, 580, 1.7, '#FFF570', { light: 8.0 }, game);
+      const n = enr ? 16 : 12;
+      for (let i = 0; i < n; i++) spawnShot(ang + Math.PI / n + (Math.PI * 2 * i) / n, 420, 1.2, 9, 560, '#FFF570', { light: 5.5 });
     } else {
-      // 🌟 Feather Barrage + nimble backstep
-      m.vx -= Math.cos(ang) * 420; m.vy -= Math.sin(ang) * 420;
-      const half = enr ? 4 : 3;
-      for (let i = -half; i <= half; i++) spawnShot(ang + i * 0.16, 540, 1.3, 10, 620, '#FFF570', { light: 6.5, wind: 4.0 });
+      // 🌟 Feather Barrage + double fan
+      m.vx -= Math.cos(ang) * 440; m.vy -= Math.sin(ang) * 440;
+      const half = enr ? 6 : 5;
+      for (let i = -half; i <= half; i++) {
+        spawnShot(ang + i * 0.12, 570, 1.3, 10, 660, '#FFF570', { light: 6.5, wind: 4.0 });
+        if (i % 2 === 0) spawnShot(ang + i * 0.12 + 0.06, 400, 1.15, 9, 580, '#55FF66', { wind: 5.0 });
+      }
     }
     return;
   }
 
   if (style === 'swarm_queen') {
     if (patternIdx === 0) {
-      // 🐝 Royal Swarm Call + 8-way venom ring
+      // 🐝 Royal Swarm Call + 14-way venom ring
       const summonCount = enr ? 3 : 2;
       for (let s = 0; s < summonCount && game.monsters.length < 95; s++) {
         const sa = ang + (s - 1) * 0.9;
@@ -10521,39 +10549,44 @@ function executeMonsterSpecialAttack(m, target, game, blinded) {
           game.elapsedSec, game.players.length
         ));
       }
-      dealAoeSlam(m.x, m.y, 170, 1.5, '#ECC94B', { earth: 7.0 });
-      for (let i = 0; i < 8; i++) spawnShot((Math.PI * 2 * i) / 8, 390, 1.25, 10, 540, '#ECC94B', { earth: 6.5 });
+      dealAoeSlam(m.x, m.y, 175, 1.5, '#ECC94B', { earth: 7.0 });
+      const n = enr ? 18 : 14;
+      for (let i = 0; i < n; i++) spawnShot((Math.PI * 2 * i) / n, 410, 1.25, 10, 580, '#ECC94B', { earth: 6.5 });
     } else if (patternIdx === 1) {
-      // ☠️ Dual Offset Venom Spiral
-      const n = enr ? 12 : 10;
+      // ☠️ Dense Dual Offset Venom Spiral
+      const n = enr ? 18 : 14;
       for (let i = 0; i < n; i++) {
         const a = ang + (Math.PI * 2 * i) / n;
-        spawnShot(a, 460, 1.25, 9, 580, '#68D391', { earth: 7.0 });
-        spawnShot(a + Math.PI / n, 310, 1.15, 9, 520, '#ECC94B', { earth: 6.0 });
+        spawnShot(a, 490, 1.25, 9, 620, '#68D391', { earth: 7.0 });
+        spawnShot(a + Math.PI / n, 330, 1.15, 9, 560, '#ECC94B', { earth: 6.0 });
       }
     } else {
-      // 🕸️ Focused Acid Sniper Burst
-      for (let i = -2; i <= 2; i++) spawnShot(ang + i * 0.11, 590, 1.45, 10, 640, '#68D391', { earth: 8.0 });
+      // 🕸️ Focused Acid 9-Needle Sniper Volley
+      for (let i = -4; i <= 4; i++) {
+        spawnShot(ang + i * 0.09, 610 - Math.abs(i) * 18, 1.4, 10, 680, '#68D391', { earth: 8.0 });
+      }
     }
     return;
   }
 
   if (style === 'lunar_frost') {
     if (patternIdx === 0) {
-      // 🌙 Crescent Frost Nova
+      // 🌙 Crescent Frost Nova (18/22-way)
       dealAoeSlam(m.x, m.y, tele.radius || 225, 1.8, '#36D6FF', { water: 9.0 });
-      const n = enr ? 14 : 12;
-      for (let i = 0; i < n; i++) spawnShot((Math.PI * 2 * i) / n, 380, 1.25, 10, 560, '#36D6FF', { water: 7.0 });
+      const n = enr ? 22 : 18;
+      for (let i = 0; i < n; i++) spawnShot((Math.PI * 2 * i) / n, i % 2 === 0 ? 430 : 320, 1.25, 10, 600, '#36D6FF', { water: 7.0 });
     } else if (patternIdx === 1) {
-      // ❄️ Lunar Mirror Triple/Penta Beams
+      // ❄️ Lunar Mirror Beams + 10 frost shards
       const angles = tele.angles || [ang - 0.24, ang, ang + 0.24];
-      for (const a of angles) fireBossBeam(m, a, 600, 1.75, '#36D6FF', { water: 9.0 }, game);
+      for (const a of angles) fireBossBeam(m, a, 620, 1.75, '#36D6FF', { water: 9.0 }, game);
+      for (let i = -3; i <= 3; i++) spawnShot(ang + i * 0.16, 460, 1.2, 9, 580, '#63B3ED', { water: 6.5 });
     } else {
-      // 🌊 Tidal Double Helix
-      for (let i = 0; i < 10; i++) {
-        const a = ang + (Math.PI * 2 * i) / 10;
-        spawnShot(a, 430, 1.25, 10, 580, '#63B3ED', { water: 6.5 });
-        spawnShot(a + 0.2, 300, 1.15, 9, 540, '#FFF570', { light: 5.5 });
+      // 🌊 Tidal Double Helix (16/20 pairs)
+      const n = enr ? 18 : 14;
+      for (let i = 0; i < n; i++) {
+        const a = ang + (Math.PI * 2 * i) / n;
+        spawnShot(a, 460, 1.25, 10, 620, '#63B3ED', { water: 6.5 });
+        spawnShot(a + 0.18, 320, 1.15, 9, 560, '#FFF570', { light: 5.5 });
       }
     }
     return;
@@ -10561,48 +10594,50 @@ function executeMonsterSpecialAttack(m, target, game, blinded) {
 
   if (style === 'waltz_spiral') {
     if (patternIdx === 0) {
-      // 🎻 Rotating Frenzied Dark Spiral
+      // 🎻 Rotating Frenzied Dark Double Spiral
       const offset = (m.bossPatternIdx * 0.55);
-      const n = enr ? 14 : 12;
+      const n = enr ? 22 : 18;
       for (let i = 0; i < n; i++) {
         const a = offset + (Math.PI * 2 * i) / n;
-        spawnShot(a, 400, 1.3, 11, 600, '#9B4DFF', { dark: 7.5 });
+        spawnShot(a, i % 2 === 0 ? 450 : 330, 1.3, 11, 640, '#9B4DFF', { dark: 7.5 });
       }
     } else if (patternIdx === 1) {
-      // 👻 Phantom Blink Behind Target + Dark Ring!
+      // 👻 Phantom Blink Behind Target + 14-way Dark Ring!
       if (target) {
         const bx = Math.max(80, Math.min(WORLD_PX - 80, target.x + Math.cos(ang) * 120));
         const by = Math.max(80, Math.min(WORLD_PX - 80, target.y + Math.sin(ang) * 120));
         game.spawnLightningArc(m.x, m.y, bx, by, '#9B4DFF');
         m.x = bx; m.y = by;
       }
-      dealAoeSlam(m.x, m.y, 190, 1.85, '#9B4DFF', { dark: 8.5 });
-      for (let i = 0; i < 8; i++) spawnShot((Math.PI * 2 * i) / 8, 420, 1.25, 10, 520, '#B794F4', { dark: 6.5 });
+      dealAoeSlam(m.x, m.y, 195, 1.85, '#9B4DFF', { dark: 8.5 });
+      const n = enr ? 16 : 12;
+      for (let i = 0; i < n; i++) spawnShot((Math.PI * 2 * i) / n, 440, 1.25, 10, 560, '#B794F4', { dark: 6.5 });
     } else {
-      // 🎼 Requiem Heavy Piercing Echo Waves
-      for (let i = -2; i <= 2; i++) spawnShot(ang + i * 0.18, 490, 1.5, 15, 680, '#9B4DFF', { dark: 9.0 });
+      // 🎼 Requiem Heavy Piercing Echo Waves (7 waves + 8 flanking orbs)
+      for (let i = -3; i <= 3; i++) spawnShot(ang + i * 0.14, 520, 1.5, 15, 700, '#9B4DFF', { dark: 9.0 });
+      for (let i = -3; i <= 3; i++) spawnShot(ang + i * 0.14 + 0.07, 360, 1.2, 10, 600, '#B794F4', { dark: 6.5 });
     }
     return;
   }
 
   if (style === 'venom_nova') {
     if (patternIdx === 0) {
-      // 🐍 World-Serpent Venom Nova
+      // 🐍 World-Serpent Venom Nova (20/26-way!)
       dealAoeSlam(m.x, m.y, tele.radius || 250, 1.9, '#68D391', { earth: 9.0, dark: 5.0 });
-      const n = enr ? 16 : 14;
-      for (let i = 0; i < n; i++) spawnShot((Math.PI * 2 * i) / n, 370, 1.25, 11, 580, '#68D391', { earth: 7.5 });
+      const n = enr ? 26 : 20;
+      for (let i = 0; i < n; i++) spawnShot((Math.PI * 2 * i) / n, i % 2 === 0 ? 430 : 310, 1.25, 11, 620, '#68D391', { earth: 7.5 });
     } else if (patternIdx === 1) {
-      // 🌿 Serpent Fang Lunge
-      m.vx += Math.cos(ang) * 760; m.vy += Math.sin(ang) * 760;
+      // 🌿 Serpent Fang Lunge + 9-way fang volley
+      m.vx += Math.cos(ang) * 820; m.vy += Math.sin(ang) * 820;
       dealAoeSlam(m.x + Math.cos(ang) * 80, m.y + Math.sin(ang) * 80, 175, 1.8, '#68D391', { earth: 8.0 });
-      for (let i = -2; i <= 2; i++) spawnShot(ang + i * 0.14, 560, 1.4, 11, 620, '#9AE6B4', { earth: 7.0 });
+      for (let i = -4; i <= 4; i++) spawnShot(ang + i * 0.11, 580, 1.4, 11, 660, '#9AE6B4', { earth: 7.0 });
     } else {
-      // ☠️ Ragnarok Tri-Element Breath
+      // ☠️ Ragnarok Tri-Element Breath (13-way double depth!)
       const elems = ['earth', 'dark', 'water'];
       const cols = ['#68D391', '#9B4DFF', '#36D6FF'];
-      for (let i = -4; i <= 4; i++) {
+      for (let i = -6; i <= 6; i++) {
         const ei = Math.abs(i) % 3;
-        spawnShot(ang + i * 0.16, 440 + (4 - Math.abs(i)) * 22, 1.35, 11, 600, cols[ei], { [elems[ei]]: 7.5 });
+        spawnShot(ang + i * 0.12, 480 + (6 - Math.abs(i)) * 18, 1.35, 11, 640, cols[ei], { [elems[ei]]: 7.5 });
       }
     }
     return;
@@ -10610,16 +10645,18 @@ function executeMonsterSpecialAttack(m, target, game, blinded) {
 
   if (style === 'iaido_slash') {
     if (patternIdx === 0) {
-      // ⚔️ Iaido Flash Dash + Crimson Blade Beam!
-      m.vx += Math.cos(ang) * 960; m.vy += Math.sin(ang) * 960;
-      fireBossBeam(m, ang, 520, 1.95, '#E53E3E', { dark: 9.0 }, game);
+      // ⚔️ Iaido Flash Dash + Crimson Blade Beam + 10 slash waves!
+      m.vx += Math.cos(ang) * 1020; m.vy += Math.sin(ang) * 1020;
+      fireBossBeam(m, ang, 540, 1.95, '#E53E3E', { dark: 9.0 }, game);
       dealAoeSlam(m.x + Math.cos(ang) * 95, m.y + Math.sin(ang) * 95, 165, 1.75, '#E53E3E', { dark: 7.5 });
+      for (let i = -3; i <= 3; i++) spawnShot(ang + i * 0.16, 520, 1.3, 11, 600, '#E53E3E', { dark: 7.0 });
     } else if (patternIdx === 1) {
-      // 🩸 Blood Moon Triple Crescent Waves + Blood Ring
-      for (let i = -1; i <= 1; i++) spawnShot(ang + i * 0.22, 580, 1.55, 15, 650, '#E53E3E', { dark: 8.5 });
-      for (let i = 0; i < 8; i++) spawnShot((Math.PI * 2 * i) / 8, 390, 1.2, 10, 520, '#FC8181', { fire: 6.0 });
+      // 🩸 Blood Moon 5-Crescent Waves + 14-way Blood Ring
+      for (let i = -2; i <= 2; i++) spawnShot(ang + i * 0.17, 600, 1.55, 15, 680, '#E53E3E', { dark: 8.5 });
+      const n = enr ? 18 : 14;
+      for (let i = 0; i < n; i++) spawnShot((Math.PI * 2 * i) / n, 410, 1.2, 10, 560, '#FC8181', { fire: 6.0 });
     } else {
-      // 👹 Demon Blink Flurry (360° Blade Storm)
+      // 👹 Demon Blink Flurry (360° 18/22-Blade Storm)
       if (target) {
         const bx = Math.max(80, Math.min(WORLD_PX - 80, target.x - Math.cos(ang) * 90));
         const by = Math.max(80, Math.min(WORLD_PX - 80, target.y - Math.sin(ang) * 90));
@@ -10627,73 +10664,80 @@ function executeMonsterSpecialAttack(m, target, game, blinded) {
         m.x = bx; m.y = by;
       }
       dealAoeSlam(m.x, m.y, tele.radius || 215, 1.9, '#E53E3E', { dark: 9.0 });
-      const n = enr ? 14 : 12;
-      for (let i = 0; i < n; i++) spawnShot((Math.PI * 2 * i) / n, 480, 1.3, 10, 540, '#E53E3E', { dark: 6.5 });
+      const n = enr ? 22 : 18;
+      for (let i = 0; i < n; i++) spawnShot((Math.PI * 2 * i) / n, i % 2 === 0 ? 520 : 380, 1.3, 10, 580, '#E53E3E', { dark: 6.5 });
     }
     return;
   }
 
   if (style === 'solar_judgment') {
     if (patternIdx === 0) {
-      // ☀️ Solar Judgment 6/8-Way Laser Beams
+      // ☀️ Solar Judgment 6/8-Way Laser Beams + 12 golden flares
       const angles = tele.angles || Array.from({ length: 6 }, (_, i) => ang + (Math.PI * 2 * i) / 6);
-      for (const a of angles) fireBossBeam(m, a, 640, 1.85, '#FFAA00', { fire: 8.5, light: 6.0 }, game);
+      for (const a of angles) fireBossBeam(m, a, 660, 1.85, '#FFAA00', { fire: 8.5, light: 6.0 }, game);
+      const n = enr ? 16 : 12;
+      for (let i = 0; i < n; i++) spawnShot(ang + (Math.PI * 2 * i) / n, 400, 1.2, 10, 580, '#FFF570', { light: 6.5 });
     } else if (patternIdx === 1) {
-      // 🔥 Corona Dual Concentric Rings
-      const n = enr ? 12 : 10;
+      // 🔥 Corona Dual Concentric Rings (16/20 pairs!)
+      const n = enr ? 18 : 14;
       for (let i = 0; i < n; i++) {
         const a = (Math.PI * 2 * i) / n;
-        spawnShot(a, 490, 1.3, 11, 620, '#FFAA00', { fire: 7.5 });
-        spawnShot(a + Math.PI / n, 320, 1.2, 10, 560, '#FF4D36', { light: 6.5 });
+        spawnShot(a, 520, 1.3, 11, 660, '#FFAA00', { fire: 7.5 });
+        spawnShot(a + Math.PI / n, 340, 1.2, 10, 600, '#FF4D36', { light: 6.5 });
       }
     } else {
-      // ⚖️ Solar Hammer Leaping Slam + 6 Flame Lances
-      m.vx += Math.cos(ang) * 620; m.vy += Math.sin(ang) * 620;
+      // ⚖️ Solar Hammer Leaping Slam + 9 Flame Lances
+      m.vx += Math.cos(ang) * 680; m.vy += Math.sin(ang) * 680;
       dealAoeSlam(m.x, m.y, tele.radius || 240, 1.95, '#FFAA00', { fire: 9.5 });
-      for (let i = -2; i <= 2; i++) spawnShot(ang + i * 0.16, 540, 1.4, 11, 640, '#FFF570', { fire: 7.0, light: 7.0 });
+      for (let i = -4; i <= 4; i++) spawnShot(ang + i * 0.13, 560, 1.4, 11, 660, '#FFF570', { fire: 7.0, light: 7.0 });
     }
     return;
   }
 
   if (style === 'dragon_cataclysm') {
     if (patternIdx === 0) {
-      // 🐉 Cataclysmic 3-Beam Dragon Breath + Flanking Dark Fireballs
+      // 🐉 Cataclysmic 3-Beam Dragon Breath + 11 Flanking Dark Fireballs
       const angles = tele.angles || [ang - 0.16, ang, ang + 0.16];
-      for (const a of angles) fireBossBeam(m, a, 700, 1.9, '#CC1111', { dark: 9.5, fire: 7.0 }, game);
-      for (let i = -3; i <= 3; i += 2) spawnShot(ang + i * 0.24, 480, 1.35, 12, 660, '#9B4DFF', { dark: 7.5 });
+      for (const a of angles) fireBossBeam(m, a, 720, 1.9, '#CC1111', { dark: 9.5, fire: 7.0 }, game);
+      for (let i = -5; i <= 5; i++) spawnShot(ang + i * 0.16, 510 - Math.abs(i) * 16, 1.35, 12, 700, i % 2 === 0 ? '#CC1111' : '#9B4DFF', { dark: 7.5 });
     } else if (patternIdx === 1) {
-      // 💀 Apocalypse 16-Way Alternating Bullet Curtain
-      const n = enr ? 20 : 16;
+      // 💀 Apocalypse 24/32-Way Alternating Bullet Curtain!
+      const n = enr ? 32 : 24;
       for (let i = 0; i < n; i++) {
         const a = ang + (Math.PI * 2 * i) / n;
         const fast = i % 2 === 0;
-        spawnShot(a, fast ? 510 : 340, 1.35, fast ? 12 : 10, 660, fast ? '#CC1111' : '#9B4DFF', fast ? { fire: 8.0 } : { dark: 8.0 });
+        spawnShot(a, fast ? 540 : 350, 1.35, fast ? 12 : 10, 700, fast ? '#CC1111' : '#9B4DFF', fast ? { fire: 8.0 } : { dark: 8.0 });
       }
     } else {
-      // 🔥 Dragon Dive Slam
-      m.vx += Math.cos(ang) * 760; m.vy += Math.sin(ang) * 760;
+      // 🔥 Dragon Dive Slam + 18-way shockwave
+      m.vx += Math.cos(ang) * 840; m.vy += Math.sin(ang) * 840;
       dealAoeSlam(m.x, m.y, tele.radius || 270, 2.0, '#CC1111', { dark: 9.0, fire: 9.0 });
-      for (let i = 0; i < 10; i++) spawnShot((Math.PI * 2 * i) / 10, 440, 1.3, 11, 600, '#FF4D36', { fire: 7.0 });
+      const n = enr ? 22 : 16;
+      for (let i = 0; i < n; i++) spawnShot((Math.PI * 2 * i) / n, 460, 1.3, 11, 640, '#FF4D36', { fire: 7.0 });
     }
     return;
   }
 
   if (style === 'proto_snipe') {
     if (patternIdx === 0) {
-      // 🎯 Proto-Destroyer Railgun Beam + 5-Arrow 700px/s Sniper Fan!
+      // 🎯 Proto-Destroyer Railgun Beam + 9-Arrow 720px/s Sniper Fan!
       const angles = tele.angles || [ang];
-      for (const a of angles) fireBossBeam(m, a, 840, 2.0, '#FF4D36', { light: 9.5 }, game);
-      for (let i = -2; i <= 2; i++) spawnShot(ang + i * 0.13, 700, 1.55, 11, 800, '#CC1111', { light: 8.0 });
+      for (const a of angles) fireBossBeam(m, a, 860, 2.0, '#FF4D36', { light: 9.5 }, game);
+      for (let i = -4; i <= 4; i++) spawnShot(ang + i * 0.09, 720, 1.55, 11, 840, '#CC1111', { light: 8.0 });
     } else if (patternIdx === 1) {
-      // 💠 Orbital 8/10-Way Beam Matrix + Ring Orbs
+      // 💠 Orbital 8/10-Way Beam Matrix + 16 Ring Orbs
       const angles = tele.angles || Array.from({ length: 8 }, (_, i) => ang + (Math.PI * 2 * i) / 8);
-      for (const a of angles) fireBossBeam(m, a, 660, 1.8, '#FFF570', { light: 8.5 }, game);
-      for (let i = 0; i < 8; i++) spawnShot(ang + Math.PI / 8 + (Math.PI * 2 * i) / 8, 430, 1.25, 10, 620, '#FF4D36', { fire: 7.0 });
+      for (const a of angles) fireBossBeam(m, a, 680, 1.8, '#FFF570', { light: 8.5 }, game);
+      const n = enr ? 20 : 16;
+      for (let i = 0; i < n; i++) spawnShot(ang + Math.PI / n + (Math.PI * 2 * i) / n, 460, 1.25, 10, 660, '#FF4D36', { fire: 7.0 });
     } else {
-      // 🚀 Full Salvo Overdrive (11-arrow dense volley + shockwave)
-      dealAoeSlam(m.x, m.y, 190, 1.65, '#FF4D36', { light: 7.0 });
-      const half = enr ? 6 : 5;
-      for (let i = -half; i <= half; i++) spawnShot(ang + i * 0.11, 610, 1.4, 11, 740, i % 2 === 0 ? '#FF4D36' : '#FFF570', { light: 7.5 });
+      // 🚀 Full Salvo Overdrive (15/19-arrow double-layer volley + shockwave!)
+      dealAoeSlam(m.x, m.y, 195, 1.65, '#FF4D36', { light: 7.0 });
+      const half = enr ? 8 : 6;
+      for (let i = -half; i <= half; i++) {
+        spawnShot(ang + i * 0.09, 640, 1.4, 11, 780, i % 2 === 0 ? '#FF4D36' : '#FFF570', { light: 7.5 });
+        if (i % 2 === 0) spawnShot(ang + i * 0.09 + 0.045, 450, 1.25, 10, 700, '#CC1111', { fire: 6.5 });
+      }
     }
     return;
   }
@@ -10714,7 +10758,7 @@ const { getSprite, getFlashSprite } = __require("./graphics/pixelArt.js");
 const { WEAPON_MAP, FIST_WEAPON, LEGENDARY_WEAPONS, MYTHIC_WEAPONS, BLOCK } = __require("./data/weapons.js");
 const { PERKS, PERK_MAP, SIGNATURES, SIGNATURE_MAP, GADGETS, GADGET_MAP, SPELL_MAP, ABILITY_ITEM_MAP, ULTIMATE_MAP } = __require("./data/items_perks.js");
 const { BUILDING_MAP } = __require("./data/recipes_buildings.js");
-const { computePlayerStats, applyHyperbolicDefense, applyTrueDefense, canFitInCost } = __require("./engine/statsEngine.js");
+const { computePlayerStats, applyHyperbolicDefense, applyTrueDefense, canFitInCost, getEffectiveMaxCost } = __require("./engine/statsEngine.js");
 const { createAffinityState, applyElementalMastery, tickEntityElementEffects, getEffectiveMaxAffinity } = __require("./engine/elementSystem.js");
 const { WorldMap } = __require("./world/worldMap.js");
 const { createMonsterEntity, updateMonsters, ALL_BOSS_IDS } = __require("./entities/monster.js");
@@ -11131,6 +11175,7 @@ class DevasGameEngine {
     this.netSyncTimer = 0;
     this.hostMobSyncTimer = 0;
     this.pendingLevelUps = 0;
+    this.pendingLevelUpLevels = [];
     this.currentCardChoices = null;
 
     this.running = true;
@@ -11146,12 +11191,10 @@ class DevasGameEngine {
   }
 
   _createPlayerObject(id, name, colorIdx, x, y, loadout) {
-    // Also place any unlocked but unequipped Meta weapons/perks/spells/abilityItems into Unlimited Backpack so player can swap freely!
+    // Unchosen unlocked weapons do NOT clutter the in-run backpack; players can craft any unlocked weapon for FREE in [C] Forge!
     const startSpells = (loadout.spells || []).slice(0, MAX_TACTICAL_SLOTS);
     const startAbility = (loadout.abilityItems || []).slice(0, MAX_ABILITY_ITEMS);
-    const bpWeapons = (this.meta.unlockedWeapons || []).filter(
-      w => !(loadout.mainWeapons || []).includes(w) && !(loadout.offhands || []).includes(w)
-    );
+    const bpWeapons = [];
     const bpPerks = (this.meta.unlockedPerks || []).filter(pk => !(loadout.perks || []).includes(pk));
     const bpSpells = (this.meta.unlockedSpells || []).filter(s => !startSpells.includes(s));
     const bpAbility = (this.meta.unlockedAbilityItems || []).filter(a => !startAbility.includes(a));
@@ -11167,6 +11210,7 @@ class DevasGameEngine {
       level: 1,
       xp: 0,
       xpReq: 28,
+      bonusMaxCost: 0,
       metaStats: { ...this.meta.metaStats },
       tempStats: { health: 0, defense: 0, strength: 0, mana: 0, stamina: 0, speed: 0 },
       ultimateId: this.meta.selectedUltimate || 'ult_rampage',
@@ -11228,6 +11272,10 @@ class DevasGameEngine {
     };
     this.recomputePlayer(p, true);
     return p;
+  }
+
+  getPlayerMaxCost(player) {
+    return getEffectiveMaxCost(this.meta?.metaLevel || 1, player?.bonusMaxCost || 0);
   }
 
   syncTacticalToLoadout(player) {
@@ -11735,6 +11783,7 @@ class DevasGameEngine {
       isSpecialFlash: Boolean(opts.isSpecialFlash),
       bonusHpPctScale: Boolean(opts.bonusHpPctScale),
       isWaltzEcho: Boolean(opts.isWaltzEcho),
+      isCagebirdsBlade: Boolean(opts.isCagebirdsBlade),
       leavesInfernoEmber: Boolean(opts.leavesInfernoEmber),
       virtuosoMode: opts.virtuosoMode ?? null,
       breaksResources: Boolean(opts.breaksResources),
@@ -11803,6 +11852,19 @@ class DevasGameEngine {
               finalRaw += m.effects.waltz_curse_stacks * 4.0 * MAGIC_DMG_MULT;
             }
             this.applyPlayerAttackToMonster(pr.ownerPlayer || this.localPlayer, m, finalRaw, pr.em, 0.5);
+
+            // Cagebirds Normal Attack (Flutter): extra 3x3 block blast (half-width = 1.5 * BLOCK = 96px) applying same DMG & EM/Clipped Wings to all enemies in range!
+            if (pr.isCagebirdsBlade) {
+              const half3x3 = 1.5 * BLOCK;
+              this.createExplosionRing(m.x, m.y, half3x3, '#36D6FF');
+              this.spawnBurstParticles(m.x, m.y, '#36D6FF', 10);
+              for (const sub of this.monsters) {
+                if (sub.dead) continue;
+                if (Math.abs(sub.x - m.x) <= half3x3 + sub.radius && Math.abs(sub.y - m.y) <= half3x3 + sub.radius) {
+                  this.applyPlayerAttackToMonster(pr.ownerPlayer || this.localPlayer, sub, finalRaw, pr.em, 0.25);
+                }
+              }
+            }
 
             // Virtuoso musical AoE effects (Lore exact: Nocturne 4-block -5% SPD 3s, Aria 5-block bounce, Requiem 3-block 100% slow 3s + 1s Blindness)
             if (pr.virtuosoMode !== null) {
@@ -12269,6 +12331,7 @@ class DevasGameEngine {
       this.recomputePlayer(p);
       this.healPlayer(p, 8, true);
       this.pendingLevelUps += 1;
+      this.pendingLevelUpLevels.push(p.level);
     }
     if (this.pendingLevelUps > 0 && !this.currentCardChoices) {
       this._presentNextLevelUpCards();
@@ -12278,6 +12341,7 @@ class DevasGameEngine {
   _presentNextLevelUpCards() {
     if (this.pendingLevelUps <= 0) return;
     this.pendingLevelUps -= 1;
+    const modalLevel = this.pendingLevelUpLevels.shift() ?? this.localPlayer.level;
     this.pausedForModal = true;
 
     const p = this.localPlayer;
@@ -12358,10 +12422,25 @@ class DevasGameEngine {
       }
     }
 
-    // Pick 3 distinct cards
-    const shuffled = pool.sort(() => Math.random() - 0.5).slice(0, 3);
-    this.currentCardChoices = shuffled;
-    this.ui.showLevelUpModal?.(shuffled, p.level);
+    // Pick 3 distinct cards (Every 10 levels when level > 50, guarantee a +3 Max Cost milestone card!)
+    const shuffled = pool.sort(() => Math.random() - 0.5);
+    let finalCards;
+    if (modalLevel > 50 && modalLevel % 10 === 0) {
+      const maxCostCard = {
+        kind: 'max_cost',
+        amount: 3,
+        icon: 'ico_cost',
+        title: '負重擴容 (+3 Max Cost)',
+        badge: `Lv.${modalLevel} 里程碑金卡`,
+        color: '#FFD700',
+        desc: '本局裝備負重上限立即 +3 Max Cost，可同時裝備更多高階神兵與天賦！'
+      };
+      finalCards = [maxCostCard, ...shuffled.slice(0, 2)];
+    } else {
+      finalCards = shuffled.slice(0, 3);
+    }
+    this.currentCardChoices = finalCards;
+    this.ui.showLevelUpModal?.(finalCards, modalLevel);
   }
 
   selectLevelUpCard(idx) {
@@ -12369,10 +12448,14 @@ class DevasGameEngine {
     const p = this.localPlayer;
     if (!card || !p) return;
 
-    if (card.kind === 'perk') {
+    if (card.kind === 'max_cost') {
+      const addAmt = card.amount || 3;
+      p.bonusMaxCost = (p.bonusMaxCost || 0) + addAmt;
+      this.spawnFloatingText(p.x, p.y - 44, `負重上限 +${addAmt} Max Cost！(目前上限 ${this.getPlayerMaxCost(p)})`, '#FFD700', true);
+    } else if (card.kind === 'perk') {
       const pk = PERK_MAP[card.id];
-      // Put in Backpack (or auto-equip if fits Cost, while always controllable in Backpack!)
-      if (pk && canFitInCost(p.loadout, pk.cost)) {
+      // Put in Backpack (or auto-equip if fits effective Max Cost, while always controllable in Backpack!)
+      if (pk && canFitInCost(p.loadout, pk.cost, this.getPlayerMaxCost(p))) {
         p.loadout.perks.push(pk.id);
         this.spawnFloatingText(p.x, p.y - 40, `裝備 Perk：${pk.name}`, pk.color, true);
       } else if (pk) {
@@ -14751,10 +14834,12 @@ function updateBuildings(dt, game) {
 }
 
 function executeCraftingRecipe(recipe, player, game) {
-  if (recipe.requiresForge && !isNearArcaneForge(player, game.buildings)) {
+  const isMetaUnlocked = recipe.type === 'weapon' && (game.meta?.unlockedWeapons || []).includes(recipe.weaponId);
+
+  if (!isMetaUnlocked && recipe.requiresForge && !isNearArcaneForge(player, game.buildings)) {
     return { ok: false, msg: '需靠近已建造的「奧術鍛造台」才可鍛造精良/史詩裝備！' };
   }
-  if (!hasResources(game.sharedResources, recipe.cost)) {
+  if (!isMetaUnlocked && !hasResources(game.sharedResources, recipe.cost)) {
     return { ok: false, msg: '共享隊伍素材或屬性魔晶不足！' };
   }
 
@@ -14771,22 +14856,25 @@ function executeCraftingRecipe(recipe, player, game) {
       return { ok: false, msg: `本局已擁有「${wDef.name}」（固定屬性不重複鍛造）！` };
     }
 
-    spendResources(game.sharedResources, recipe.cost);
+    if (!isMetaUnlocked) {
+      spendResources(game.sharedResources, recipe.cost);
+      // Unlock for permanent extraction (<= Epic always extracted even on wipe!)
+      game.unlockWeaponForExtraction(wId);
+    }
 
-    // Unlock for permanent extraction (<= Epic always extracted even on wipe!)
-    game.unlockWeaponForExtraction(wId);
+    const maxCost = game.getPlayerMaxCost ? game.getPlayerMaxCost(player) : 20;
 
-    // Auto-equip if slot & Cost 20 permit; otherwise store in Unlimited In-Run Backpack!
+    // Auto-equip if slot & effective Max Cost permit; otherwise store in Unlimited In-Run Backpack!
     let equippedWhere = '局內背包';
     if (wDef.category === 'shield') {
-      if (player.loadout.offhands.length < MAX_OFFHANDS && canFitInCost(player.loadout, wDef.cost)) {
+      if (player.loadout.offhands.length < MAX_OFFHANDS && canFitInCost(player.loadout, wDef.cost, maxCost)) {
         player.loadout.offhands.push(wId);
         equippedWhere = '副手裝備欄';
       } else {
         player.backpack.weapons.push(wId);
       }
     } else {
-      if (player.loadout.mainWeapons.length < MAX_MAIN_WEAPONS && canFitInCost(player.loadout, wDef.cost)) {
+      if (player.loadout.mainWeapons.length < MAX_MAIN_WEAPONS && canFitInCost(player.loadout, wDef.cost, maxCost)) {
         player.loadout.mainWeapons.push(wId);
         equippedWhere = '主武器快捷欄';
       } else {
@@ -14795,9 +14883,14 @@ function executeCraftingRecipe(recipe, player, game) {
     }
 
     game.recomputePlayer(player);
-    game.spawnFloatingText(player.x, player.y - 40, `鍛造成功：${wDef.name}!`, '#FFAA00', true);
+    game.spawnFloatingText(player.x, player.y - 40, `${isMetaUnlocked ? '免素材重鑄' : '鍛造成功'}：${wDef.name}!`, '#FFAA00', true);
     game.spawnBurstParticles(player.x, player.y, '#FFAA00', 18);
-    return { ok: true, msg: `成功鍛造「${wDef.name}」→ 已放入${equippedWhere}（並登錄永久帶出）！` };
+    return {
+      ok: true,
+      msg: isMetaUnlocked
+        ? `✨ 已免素材重鑄已解鎖武器「${wDef.name}」→ 放入${equippedWhere}！`
+        : `成功鍛造「${wDef.name}」→ 已放入${equippedWhere}（並登錄永久帶出）！`
+    };
   }
 
   // Field Consumables
@@ -15013,7 +15106,7 @@ function performPrimaryAttack(player, aimAngle, game) {
       return;
     }
 
-    // 2F. Cagebirds -> Flutter (Water blade, 10.0 Water EM!)
+    // 2F. Cagebirds -> Flutter (Water blade, 10.0 Water EM + extra 3x3 block blast on impact!)
     if (wpn.subtype === 'cagebirds') {
       game.spawnProjectile({
         x: player.x, y: player.y,
@@ -15027,6 +15120,7 @@ function performPrimaryAttack(player, aimAngle, game) {
         maxDist: range,
         fromTeam: true,
         ownerPlayer: player,
+        isCagebirdsBlade: true,
         breaksResources: true
       });
       return;
@@ -15221,7 +15315,7 @@ function fireBowShot(player, aimAngle, chargeSec, game, isKazeyaibaBow = false) 
   if (ultDestroyer) basePow = 120.0;
   else if (wpn.id === 'destroyer' && !st.destroyerSealed) basePow = 24.0; // Seal Devour: -80% POW (120 -> 24)
 
-  if (st.activeAbId === 'diamond_arrow' && !(wpn.id === 'destroyer' && st.destroyerSealed)) {
+  if (wpn.category === 'bow' && st.activeAbId === 'diamond_arrow' && !(wpn.id === 'destroyer' && st.destroyerSealed)) {
     const roll2d6 = (1 + Math.floor(Math.random() * 6)) + (1 + Math.floor(Math.random() * 6));
     basePow = basePow * 0.5 + roll2d6;
   }
@@ -15242,9 +15336,9 @@ function fireBowShot(player, aimAngle, chargeSec, game, isKazeyaibaBow = false) 
     speedPx = 10.0 * MS_TO_PX; // fixed 10 m/s
   } else if (wpn.id === 'destroyer' && !st.destroyerSealed) {
     speedPx = 7.0 * MS_TO_PX; // Seal Devour: -3 m/s -> 7 m/s!
-  } else if (st.activeAbId === 'lightweight_arrow') {
+  } else if (wpn.category === 'bow' && st.activeAbId === 'lightweight_arrow') {
     speedPx += 2.0 * MS_TO_PX;
-  } else if (st.activeAbId === 'heavy_arrow') {
+  } else if (wpn.category === 'bow' && st.activeAbId === 'heavy_arrow') {
     speedPx = Math.max(280, speedPx - 0.5 * MS_TO_PX);
   }
 
@@ -16072,7 +16166,7 @@ __exports.pointToSegmentDist = pointToSegmentDist;
 // Meta-Progression Save System (LocalStorage): Six-Stats, Resonance (5/10), Gold Shop, Presets & Keybinds
 const { DEFAULT_KEYBINDS, RESONANCE_CAP, RESONANCE_OVERFLOW_GOLD, MAX_COST, MAX_ABILITY_ITEMS, MAX_TACTICAL_SLOTS } = __require("./constants.js");
 const { WEAPONS, WEAPON_MAP } = __require("./data/weapons.js");
-const { computeLoadoutCost, getMetaSkillPointBudget } = __require("./engine/statsEngine.js");
+const { computeLoadoutCost, getMetaSkillPointBudget, getMetaMaxCost } = __require("./engine/statsEngine.js");
 
 const SAVE_KEY = 'devas_web_chronicles_save_v1';
 
@@ -16252,11 +16346,12 @@ function validateStartingLoadout(meta) {
   lo.spells = (lo.spells || []).filter(id => meta.unlockedSpells.includes(id)).slice(0, MAX_TACTICAL_SLOTS);
   lo.abilityItems = (lo.abilityItems || []).filter(id => meta.unlockedAbilityItems.includes(id)).slice(0, MAX_ABILITY_ITEMS);
   lo.perks = (lo.perks || []).filter(id => meta.unlockedPerks.includes(id));
-  while (computeLoadoutCost(lo) > MAX_COST && lo.perks.length > 0) lo.perks.pop();
-  while (computeLoadoutCost(lo) > MAX_COST && lo.abilityItems.length > 0) lo.abilityItems.pop();
-  while (computeLoadoutCost(lo) > MAX_COST && lo.spells.length > 0) lo.spells.pop();
-  while (computeLoadoutCost(lo) > MAX_COST && lo.offhands.length > 0) lo.offhands.pop();
-  while (computeLoadoutCost(lo) > MAX_COST && lo.mainWeapons.length > 0) lo.mainWeapons.pop();
+  const maxCost = getMetaMaxCost(meta.metaLevel);
+  while (computeLoadoutCost(lo) > maxCost && lo.perks.length > 0) lo.perks.pop();
+  while (computeLoadoutCost(lo) > maxCost && lo.abilityItems.length > 0) lo.abilityItems.pop();
+  while (computeLoadoutCost(lo) > maxCost && lo.spells.length > 0) lo.spells.pop();
+  while (computeLoadoutCost(lo) > maxCost && lo.offhands.length > 0) lo.offhands.pop();
+  while (computeLoadoutCost(lo) > maxCost && lo.mainWeapons.length > 0) lo.mainWeapons.pop();
 }
 
 __exports.createDefaultMetaSave = createDefaultMetaSave;
@@ -16286,7 +16381,7 @@ const { getIconUrl } = __require("./graphics/pixelArt.js");
 const { WEAPONS, WEAPON_MAP, FIST_WEAPON, getWeaponAbilityList } = __require("./data/weapons.js");
 const { PERKS, PERK_MAP, SIGNATURES, SIGNATURE_MAP, ABILITY_ITEMS, ABILITY_ITEM_MAP, SPELLS, SPELL_MAP, GADGET_MAP, ULTIMATES, ULTIMATE_MAP } = __require("./data/items_perks.js");
 const { BUILDINGS, BUILDING_MAP, CRAFTING_RECIPES } = __require("./data/recipes_buildings.js");
-const { computeLoadoutCost, canFitInCost, getMetaSkillPointBudget, computePlayerStats, computeDefenseReductionPct } = __require("./engine/statsEngine.js");
+const { computeLoadoutCost, canFitInCost, getMetaSkillPointBudget, computePlayerStats, computeDefenseReductionPct, getMetaMaxCost, getEffectiveMaxCost } = __require("./engine/statsEngine.js");
 const { saveMetaSave, getAllocatedMetaPoints, allocateMetaStat, resetMetaStats, validateStartingLoadout, getMetaXpRequired } = __require("./systems/metaSaveSystem.js");
 const { hasResources, isNearArcaneForge, executeCraftingRecipe } = __require("./systems/buildCraftSystem.js");
 const { triggerShieldBlockKey, triggerWeaponSkillE, triggerTacticalSlot } = __require("./systems/combatSystem.js");
@@ -16331,6 +16426,14 @@ class DevasUIController {
 
   attachGame(game) {
     this.game = game;
+  }
+
+  _getMetaMaxCost() {
+    return getMetaMaxCost(this.meta?.metaLevel || 1);
+  }
+
+  _getInRunMaxCost(player) {
+    return getEffectiveMaxCost(this.meta?.metaLevel || 1, player?.bonusMaxCost || 0);
   }
 
   _withPreservedScroll(fn) {
@@ -16517,10 +16620,11 @@ class DevasUIController {
       this._updateLobbyRosterUi();
       const reqXp = getMetaXpRequired(this.meta.metaLevel);
       const costUsed = computeLoadoutCost(this.meta.startingLoadout);
+      const metaMaxCost = this._getMetaMaxCost();
       document.getElementById('meta-header-stats').innerHTML = `
         <span class="pill gold">${ico('ico_gold', 'xs')} <b>${this.meta.gold}</b></span>
         <span class="pill xp">${ico('hud_ult', 'xs')} <b>Lv.${this.meta.metaLevel}</b> <small>(${Math.floor(this.meta.metaXp)}/${reqXp})</small></span>
-        <span class="pill cost ${costUsed >= MAX_COST ? 'warn' : ''}">${ico('ico_cost', 'xs')} 負重 <b>${costUsed}/${MAX_COST}</b></span>
+        <span class="pill cost ${costUsed >= metaMaxCost ? 'warn' : ''}" title="局外等級 Lv.50 (+5) / Lv.100 (+5) 永久擴容負重">${ico('ico_cost', 'xs')} 負重 <b>${costUsed}/${metaMaxCost}</b></span>
       `;
 
       const body = document.getElementById('meta-tab-body');
@@ -16777,7 +16881,7 @@ class DevasUIController {
           <div class="lobby-launch-deck">
             <div>
               <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:7px;">
-                <span style="font-size:12.5px;font-weight:800;color:var(--rpg-gold-bright);">當前出戰流派速覽 · 負重 ${costUsed}/${MAX_COST} Cost</span>
+                <span style="font-size:12.5px;font-weight:800;color:var(--rpg-gold-bright);">當前出戰流派速覽 · 負重 ${costUsed}/${this._getMetaMaxCost()} Cost</span>
                 <button class="rpg-btn" id="btn-lobby-edit-build" style="padding:3px 9px;font-size:11px;">編輯完整流派 ▸</button>
               </div>
               <div class="lobby-build-strip">${buildSummaryChips}</div>
@@ -17060,7 +17164,8 @@ class DevasUIController {
   _renderFullBuildOverviewBannerHtml() {
     const lo = this.meta.startingLoadout;
     const costUsed = computeLoadoutCost(lo);
-    const costPct = Math.min(100, (costUsed / MAX_COST) * 100);
+    const metaMaxCost = this._getMetaMaxCost();
+    const costPct = Math.min(100, (costUsed / metaMaxCost) * 100);
     const ult = ULTIMATE_MAP[this.meta.selectedUltimate] || ULTIMATES[0];
 
     const mainCards = [0, 1, 2].map(idx => {
@@ -17195,9 +17300,9 @@ class DevasUIController {
           </div>
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
             ${lo.mainWeapons.length > 0 ? `<button class="rpg-btn" data-act-fist="1" style="padding:3px 9px;font-size:11px;">${ico('wpn_fist', 'xs')} 改用徒手 (0C)</button>` : ''}
-            <div class="cost-gauge-wrap">
+            <div class="cost-gauge-wrap" title="局外 Lv.50 負重 +5、Lv.100 再 +5 (最高 30 Cost)">
               ${ico('ico_cost', 'xs')}
-              <b style="font-size:12.5px;color:var(--rpg-gold-bright)">負重 Cost: ${costUsed} / ${MAX_COST}</b>
+              <b style="font-size:12.5px;color:var(--rpg-gold-bright)">負重 Cost: ${costUsed} / ${metaMaxCost}</b>
               <div class="cost-gauge-bar"><div class="cost-gauge-fill" style="width:${costPct}%"></div></div>
             </div>
           </div>
@@ -17747,9 +17852,10 @@ class DevasUIController {
   _equipMetaMain(wId) {
     const lo = this.meta.startingLoadout;
     const w = WEAPON_MAP[wId];
+    const maxCost = this._getMetaMaxCost();
     if (!w) return;
     if (lo.mainWeapons.length >= MAX_MAIN_WEAPONS) return this.showToast('主手槽已滿 (3/3)！');
-    if (!canFitInCost(lo, w.cost)) return this.showToast(`超出負重上限 ${MAX_COST} Cost！`);
+    if (!canFitInCost(lo, w.cost, maxCost)) return this.showToast(`超出負重上限 ${maxCost} Cost！`);
     lo.mainWeapons.push(w.id);
     saveMetaSave(this.meta); this.renderMetaHub();
   }
@@ -17757,15 +17863,17 @@ class DevasUIController {
   _equipMetaOffhand(wId) {
     const lo = this.meta.startingLoadout;
     const w = WEAPON_MAP[wId];
+    const maxCost = this._getMetaMaxCost();
     if (!w || !w.offhandCapable) return;
     if (lo.offhands.length >= MAX_OFFHANDS) return this.showToast('副手槽已滿 (2/2)！');
-    if (!canFitInCost(lo, w.cost)) return this.showToast(`超出負重上限 ${MAX_COST} Cost！`);
+    if (!canFitInCost(lo, w.cost, maxCost)) return this.showToast(`超出負重上限 ${maxCost} Cost！`);
     lo.offhands.push(w.id);
     saveMetaSave(this.meta); this.renderMetaHub();
   }
 
   _toggleMetaExtra(kind, id, forceEquip = null) {
     const lo = this.meta.startingLoadout;
+    const maxCost = this._getMetaMaxCost();
     const map = kind === 'spell' ? SPELL_MAP : kind === 'ab' ? ABILITY_ITEM_MAP : PERK_MAP;
     const item = map[id];
     if (!item) return;
@@ -17776,8 +17884,8 @@ class DevasUIController {
         lo.abilityItems = [];
       } else {
         const prevCost = lo.abilityItems[0] ? (ABILITY_ITEM_MAP[lo.abilityItems[0]]?.cost || 0) : 0;
-        if (computeLoadoutCost(lo) - prevCost + item.cost > MAX_COST) {
-          return this.showToast(`超出負重上限 ${MAX_COST} Cost！`);
+        if (computeLoadoutCost(lo) - prevCost + item.cost > maxCost) {
+          return this.showToast(`超出負重上限 ${maxCost} Cost！`);
         }
         lo.abilityItems = [id];
       }
@@ -17787,7 +17895,7 @@ class DevasUIController {
         lo.spells = lo.spells.filter(x => x !== id);
       } else if (!has) {
         if (lo.spells.length >= MAX_TACTICAL_SLOTS) return this.showToast('戰術法術/道具槽最多 3 格！');
-        if (!canFitInCost(lo, item.cost)) return this.showToast(`超出負重上限 ${MAX_COST} Cost！`);
+        if (!canFitInCost(lo, item.cost, maxCost)) return this.showToast(`超出負重上限 ${maxCost} Cost！`);
         lo.spells.push(id);
       }
     } else {
@@ -17795,7 +17903,7 @@ class DevasUIController {
       if (has && forceEquip !== true) {
         lo.perks = lo.perks.filter(x => x !== id);
       } else if (!has) {
-        if (!canFitInCost(lo, item.cost)) return this.showToast(`超出負重上限 ${MAX_COST} Cost！`);
+        if (!canFitInCost(lo, item.cost, maxCost)) return this.showToast(`超出負重上限 ${maxCost} Cost！`);
         lo.perks.push(id);
       }
     }
@@ -17815,13 +17923,14 @@ class DevasUIController {
     unlockedList.push(item.id);
 
     const lo = this.meta.startingLoadout;
-    if (sub === 'perk' && canFitInCost(lo, item.cost)) {
+    const maxCost = this._getMetaMaxCost();
+    if (sub === 'perk' && canFitInCost(lo, item.cost, maxCost)) {
       lo.perks.push(item.id);
-    } else if (sub === 'spell' && lo.spells.length < MAX_TACTICAL_SLOTS && canFitInCost(lo, item.cost)) {
+    } else if (sub === 'spell' && lo.spells.length < MAX_TACTICAL_SLOTS && canFitInCost(lo, item.cost, maxCost)) {
       lo.spells.push(item.id);
     } else if (sub === 'ab') {
       const prevCost = lo.abilityItems[0] ? (ABILITY_ITEM_MAP[lo.abilityItems[0]]?.cost || 0) : 0;
-      if (computeLoadoutCost(lo) - prevCost + item.cost <= MAX_COST) {
+      if (computeLoadoutCost(lo) - prevCost + item.cost <= maxCost) {
         lo.abilityItems = [item.id];
       }
     }
@@ -18063,9 +18172,30 @@ class DevasUIController {
       const g = this.game;
       const p = g.localPlayer;
       const nearForge = isNearArcaneForge(p, g.buildings);
-      const selRcp = CRAFTING_RECIPES.find(r => r.id === this.inspectedCraftId) || CRAFTING_RECIPES[0];
+      const unlockedSet = new Set(this.meta.unlockedWeapons || []);
+      const existingWpnIds = new Set(CRAFTING_RECIPES.filter(r => r.type === 'weapon').map(r => r.weaponId));
+
+      // Dynamic 0-cost recipes for ALL unlocked weapons not already in CRAFTING_RECIPES (Legendary, Mythic & Starter weapons!)
+      const unlockedExtraRecipes = WEAPONS
+        .filter(w => unlockedSet.has(w.id) && !existingWpnIds.has(w.id))
+        .sort((a, b) => {
+          const order = { mythic: 0, legendary: 1, epic: 2, rare: 3, uncommon: 4, common: 5 };
+          return (order[a.rarity] ?? 9) - (order[b.rarity] ?? 9);
+        })
+        .map(w => ({
+          id: `unlocked_${w.id}`,
+          type: 'weapon',
+          weaponId: w.id,
+          name: w.name,
+          requiresForge: false,
+          cost: {}
+        }));
+
+      const allRecipes = [...CRAFTING_RECIPES, ...unlockedExtraRecipes];
+      const selRcp = allRecipes.find(r => r.id === this.inspectedCraftId) || allRecipes[0];
 
       const cols = [
+        ...(unlockedExtraRecipes.length > 0 ? [{ title: '✨ 已解鎖神兵 (免素材)', items: unlockedExtraRecipes }] : []),
         { title: '戰地煉金補給', items: CRAFTING_RECIPES.filter(r => r.type === 'consumable') },
         { title: '基礎行軍鍛造', items: CRAFTING_RECIPES.filter(r => r.type === 'weapon' && !r.requiresForge) },
         { title: '精良奧術兵裝', items: CRAFTING_RECIPES.filter(r => r.type === 'weapon' && r.requiresForge && WEAPON_MAP[r.weaponId]?.rarity === 'rare') },
@@ -18074,8 +18204,9 @@ class DevasUIController {
       ];
 
       const renderTile = (rcp) => {
-        const affordable = hasResources(g.sharedResources, rcp.cost);
-        const forgeOk = !rcp.requiresForge || nearForge;
+        const isFreeUnlocked = rcp.type === 'weapon' && unlockedSet.has(rcp.weaponId);
+        const affordable = isFreeUnlocked || hasResources(g.sharedResources, rcp.cost);
+        const forgeOk = isFreeUnlocked || !rcp.requiresForge || nearForge;
         const act = rcp.id === selRcp.id;
         if (rcp.type === 'consumable') {
           return `
@@ -18098,18 +18229,19 @@ class DevasUIController {
             <span class="val-tile-rarity" style="background:${rCol}"></span>
             <div class="val-tile-art">${ico(w.sprite, 'lg')}</div>
             <div class="val-tile-foot">
-              <span class="val-status ${owned ? 'eq' : (affordable && forgeOk) ? 'own' : 'lock'}">
-                ${owned ? '✦ 已擁有' : (!forgeOk ? '需奧術鍛台' : affordable ? `可鍛造 · ${w.cost}C` : `${w.cost}C`)}
+              <span class="val-status ${owned ? 'eq' : isFreeUnlocked ? 'own' : (affordable && forgeOk) ? 'own' : 'lock'}">
+                ${owned ? '✦ 本局已持有' : isFreeUnlocked ? `✦ 免素材 · ${w.cost}C` : (!forgeOk ? '需奧術鍛台' : affordable ? `可鍛造 · ${w.cost}C` : `${w.cost}C`)}
               </span>
-              <div class="val-item-name">${w.name}</div>
+              <div class="val-item-name" style="${isFreeUnlocked ? `color:${rCol}` : ''}">${w.name}</div>
             </div>
           </div>
         `;
       };
 
       const renderSpec = () => {
-        const affordable = hasResources(g.sharedResources, selRcp.cost);
-        const forgeOk = !selRcp.requiresForge || nearForge;
+        const isFreeUnlocked = selRcp.type === 'weapon' && unlockedSet.has(selRcp.weaponId);
+        const affordable = isFreeUnlocked || hasResources(g.sharedResources, selRcp.cost);
+        const forgeOk = isFreeUnlocked || !selRcp.requiresForge || nearForge;
         if (selRcp.type === 'consumable') {
           return `
             <div class="val-spec-showcase">${ico(selRcp.icon || 'gdg_large_hp', 'xl')}</div>
@@ -18131,7 +18263,9 @@ class DevasUIController {
           <h3 class="val-spec-name" style="color:${w.nameColor || RARITY[w.rarity].color}">${w.name}</h3>
           <div class="val-spec-sub">${w.en} · ${RARITY[w.rarity].name}</div>
           <div class="val-spec-rule"></div>
-          ${this._formatMatChips(selRcp.cost, g.sharedResources)}
+          ${isFreeUnlocked
+            ? `<div class="pill cost" style="margin-bottom:6px;display:inline-flex;">✨ 已永久解鎖 · 免素材 0 資源直接重鑄</div>`
+            : this._formatMatChips(selRcp.cost, g.sharedResources)}
           <div class="val-spec-table">
             ${rows.map(([k, v]) => `<div class="val-spec-row"><span>${k}</span><b>${v}</b></div>`).join('')}
           </div>
@@ -18139,7 +18273,7 @@ class DevasUIController {
             ${owned
               ? `<button class="rpg-btn gold" disabled>✦ 已收錄於當前流派或行囊</button>`
               : `<button class="rpg-btn ${(affordable && forgeOk) ? 'gold' : ''}" data-do-craft="${selRcp.id}">
-                  ${!forgeOk ? '需靠近奧術鍛造台 [B]' : (affordable ? '⚒️ 鍛造並登錄永久帶出' : '素材或魔晶不足')}
+                  ${isFreeUnlocked ? '✨ 免素材重鑄此武器 (0 消耗)' : !forgeOk ? '需靠近奧術鍛造台 [B]' : (affordable ? '⚒️ 鍛造並登錄永久帶出' : '素材或魔晶不足')}
                  </button>`}
           </div>
           <div class="val-spec-abilities">
@@ -18154,7 +18288,7 @@ class DevasUIController {
             ${ico('bld_forge', 'md')} [C] 奧術魔晶鍛造工坊
             ${nearForge
               ? `<span class="pill cost">✓ 已連接奧術鍛造台</span>`
-              : `<span class="pill warn">未靠近奧術鍛造台 (按 [B] 建造解鎖精良與史詩兵裝)</span>`}
+              : `<span class="pill warn">未靠近鍛台（已解鎖武器隨時免素材重鑄）</span>`}
           </h3>
           <button class="rpg-btn" id="btn-close-panel">✕ 關閉 [Esc]</button>
         </div>
@@ -18177,7 +18311,7 @@ class DevasUIController {
         this._renderCraftPanel();
       });
       const doCraft = (id) => {
-        const rcp = CRAFTING_RECIPES.find(r => r.id === id);
+        const rcp = allRecipes.find(r => r.id === id);
         if (!rcp) return;
         const res = executeCraftingRecipe(rcp, p, g);
         this.showToast(res.msg);
@@ -18198,7 +18332,8 @@ class DevasUIController {
       const bp = p.backpack;
       const st = p.computed;
       const costUsed = computeLoadoutCost(lo);
-      const costPct = Math.min(100, (costUsed / MAX_COST) * 100);
+      const runMaxCost = this._getInRunMaxCost(p);
+      const costPct = Math.min(100, (costUsed / runMaxCost) * 100);
       const defRed = computeDefenseReductionPct(st.def).toFixed(1);
 
       const mainCards = [0, 1, 2].map(idx => {
@@ -18288,10 +18423,23 @@ class DevasUIController {
       const colPerk = bp.perks.map((id, idx) => ({ kind: 'perk', idx, item: PERK_MAP[id] })).filter(x => x.item);
       const allEntries = [...colWpn, ...colTac, ...colAb, ...colPerk];
 
-      if (!this.inspectedBp || !allEntries.some(e => e.kind === this.inspectedBp.kind && e.idx === this.inspectedBp.idx)) {
-        this.inspectedBp = allEntries[0] ? { kind: allEntries[0].kind, idx: allEntries[0].idx } : null;
+      let selEntry = null;
+      if (this.inspectedBp?.kind === 'equipped_weapon' && WEAPON_MAP[this.inspectedBp.weaponId]) {
+        selEntry = { kind: 'equipped_weapon', item: WEAPON_MAP[this.inspectedBp.weaponId] };
+      } else {
+        if (!this.inspectedBp || !allEntries.some(e => e.kind === this.inspectedBp.kind && e.idx === this.inspectedBp.idx)) {
+          if (allEntries[0]) {
+            this.inspectedBp = { kind: allEntries[0].kind, idx: allEntries[0].idx };
+          } else if (lo.mainWeapons[p.activeMainIdx] && WEAPON_MAP[lo.mainWeapons[p.activeMainIdx]]) {
+            this.inspectedBp = { kind: 'equipped_weapon', weaponId: lo.mainWeapons[p.activeMainIdx] };
+          } else {
+            this.inspectedBp = null;
+          }
+        }
+        selEntry = this.inspectedBp?.kind === 'equipped_weapon'
+          ? { kind: 'equipped_weapon', item: WEAPON_MAP[this.inspectedBp.weaponId] }
+          : (allEntries.find(e => e.kind === this.inspectedBp?.kind && e.idx === this.inspectedBp?.idx) || null);
       }
-      const selEntry = allEntries.find(e => e.kind === this.inspectedBp?.kind && e.idx === this.inspectedBp?.idx) || null;
 
       const renderBpTile = (entry) => {
         const isSel = selEntry && selEntry.kind === entry.kind && selEntry.idx === entry.idx;
@@ -18337,7 +18485,7 @@ class DevasUIController {
             <div class="build-ov-title">${ico('cat_weapon', 'sm')} <span>當前啟用流派裝備</span></div>
             <div class="cost-gauge-wrap">
               ${ico('ico_cost', 'xs')}
-              <b style="color:var(--rpg-gold-bright)">負重 Cost: ${costUsed} / ${MAX_COST}</b>
+              <b style="color:var(--rpg-gold-bright)">負重 Cost: ${costUsed} / ${runMaxCost}</b>
               <div class="cost-gauge-bar"><div class="cost-gauge-fill" style="width:${costPct}%"></div></div>
             </div>
           </div>
@@ -18391,20 +18539,29 @@ class DevasUIController {
 
   _renderBpSpecHtml(entry) {
     if (!entry) {
-      return `<div class="muted" style="text-align:center;padding:24px;">點選行囊中的裝備即可檢視詳情或替換上陣（卸下全部主手武器時自動啟用 0 Cost 徒手拳擊）</div>`;
+      return `<div class="muted" style="text-align:center;padding:24px;">點選行囊或上方已裝備的武器即可檢視數值與完整武器技能（卸下全部主手武器時自動啟用 0 Cost 徒手拳擊；已解鎖武器可按 [C] 免素材重鑄）</div>`;
     }
-    if (entry.kind === 'weapon') {
+    if (entry.kind === 'weapon' || entry.kind === 'equipped_weapon') {
       const w = entry.item;
       const rows = this._formatWeaponSpecRows(w);
+      const abList = getWeaponAbilityList(w);
       return `
         <div class="val-spec-showcase">${ico(w.sprite, 'xl')}</div>
         <h3 class="val-spec-name" style="color:${w.nameColor || RARITY[w.rarity].color}">${w.name}</h3>
-        <div class="val-spec-sub">${w.en} · ${w.cost} Cost</div>
+        <div class="val-spec-sub">${w.en} · ${RARITY[w.rarity].name} · ${w.cost} Cost</div>
         <div class="val-spec-rule"></div>
         <div class="val-spec-table">${rows.map(([k, v]) => `<div class="val-spec-row"><span>${k}</span><b>${v}</b></div>`).join('')}</div>
-        <div class="val-spec-actions">
-          <button class="rpg-btn gold" data-bp-eqmain="${entry.idx}">裝備至主手</button>
-          ${w.offhandCapable ? `<button class="rpg-btn" data-bp-eqoff="${entry.idx}">裝備至副手</button>` : ''}
+        ${entry.kind === 'weapon' ? `
+          <div class="val-spec-actions">
+            <button class="rpg-btn gold" data-bp-eqmain="${entry.idx}">裝備至主手</button>
+            ${w.offhandCapable ? `<button class="rpg-btn" data-bp-eqoff="${entry.idx}">裝備至副手</button>` : ''}
+          </div>
+        ` : `<div class="pill cost" style="margin:8px 0;display:inline-flex;">✦ 當前已裝備於流派</div>`}
+        ${w.lore ? `<div class="muted" style="font-style:italic;margin:6px 0 4px;">「${w.lore}」</div>` : ''}
+        <div class="val-spec-abilities">
+          ${abList.length > 0
+            ? abList.map(a => `<div class="val-spec-ab"><span class="ab-trig">【${a.trigger}】${a.name}</span><div>${a.desc}</div></div>`).join('')
+            : '<div class="muted">無額外特殊技能</div>'}
         </div>
       `;
     }
@@ -18456,11 +18613,15 @@ class DevasUIController {
     this.elPanelContent.querySelectorAll('[data-bp-sel-main]').forEach(el => el.onclick = (e) => {
       if (e.target.closest('button')) return;
       p.activeMainIdx = Number(el.dataset.bpSelMain);
+      const wId = lo.mainWeapons[p.activeMainIdx];
+      if (wId) this.inspectedBp = { kind: 'equipped_weapon', weaponId: wId };
       refresh();
     });
     this.elPanelContent.querySelectorAll('[data-bp-sel-off]').forEach(el => el.onclick = (e) => {
       if (e.target.closest('button')) return;
       p.activeOffhandIdx = Number(el.dataset.bpSelOff);
+      const oId = lo.offhands[p.activeOffhandIdx];
+      if (oId) this.inspectedBp = { kind: 'equipped_weapon', weaponId: oId };
       refresh();
     });
     this.elPanelContent.querySelectorAll('[data-bp-tac-target]').forEach(el => el.onclick = (e) => {
@@ -18510,6 +18671,8 @@ class DevasUIController {
       this._renderBackpackPanel();
     });
 
+    const runMaxCost = this._getInRunMaxCost(p);
+
     const equipTacIntoSlot = (kind, bpIdx, slotIdx) => {
       const existing = p.tacticalSlots[slotIdx];
       const freedCost = existing?.kind === 'spell' ? (SPELL_MAP[existing.id]?.cost || 0) : 0;
@@ -18517,8 +18680,8 @@ class DevasUIController {
         const sId = bp.spells[bpIdx];
         const sp = SPELL_MAP[sId];
         if (!sp) return;
-        if (computeLoadoutCost(lo) - freedCost + sp.cost > MAX_COST) {
-          return this.showToast(`超出負重上限 ${MAX_COST} Cost！`);
+        if (computeLoadoutCost(lo) - freedCost + sp.cost > runMaxCost) {
+          return this.showToast(`超出負重上限 ${runMaxCost} Cost！`);
         }
         bp.spells.splice(bpIdx, 1);
         p.tacticalSlots[slotIdx] = { kind: 'spell', id: sId };
@@ -18546,11 +18709,11 @@ class DevasUIController {
         const curIdx = Math.min(p.activeMainIdx, 2);
         const oldId = lo.mainWeapons[curIdx];
         const oldCost = WEAPON_MAP[oldId]?.cost || 0;
-        if (computeLoadoutCost(lo) - oldCost + w.cost > MAX_COST) return this.showToast(`超出負重上限 ${MAX_COST} Cost！`);
+        if (computeLoadoutCost(lo) - oldCost + w.cost > runMaxCost) return this.showToast(`超出負重上限 ${runMaxCost} Cost！`);
         lo.mainWeapons[curIdx] = w.id;
         bp.weapons.splice(idx, 1, oldId);
       } else {
-        if (!canFitInCost(lo, w.cost)) return this.showToast(`超出負重上限 ${MAX_COST} Cost！`);
+        if (!canFitInCost(lo, w.cost, runMaxCost)) return this.showToast(`超出負重上限 ${runMaxCost} Cost！`);
         lo.mainWeapons.push(w.id);
         bp.weapons.splice(idx, 1);
       }
@@ -18565,11 +18728,11 @@ class DevasUIController {
         const curIdx = Math.min(p.activeOffhandIdx, 1);
         const oldId = lo.offhands[curIdx];
         const oldCost = WEAPON_MAP[oldId]?.cost || 0;
-        if (computeLoadoutCost(lo) - oldCost + w.cost > MAX_COST) return this.showToast(`超出負重上限 ${MAX_COST} Cost！`);
+        if (computeLoadoutCost(lo) - oldCost + w.cost > runMaxCost) return this.showToast(`超出負重上限 ${runMaxCost} Cost！`);
         lo.offhands[curIdx] = w.id;
         bp.weapons.splice(idx, 1, oldId);
       } else {
-        if (!canFitInCost(lo, w.cost)) return this.showToast(`超出負重上限 ${MAX_COST} Cost！`);
+        if (!canFitInCost(lo, w.cost, runMaxCost)) return this.showToast(`超出負重上限 ${runMaxCost} Cost！`);
         lo.offhands.push(w.id);
         bp.weapons.splice(idx, 1);
       }
@@ -18582,7 +18745,7 @@ class DevasUIController {
       if (!ab) return;
       const oldId = lo.abilityItems[0] || null;
       const oldCost = oldId ? (ABILITY_ITEM_MAP[oldId]?.cost || 0) : 0;
-      if (computeLoadoutCost(lo) - oldCost + ab.cost > MAX_COST) return this.showToast(`超出負重上限 ${MAX_COST} Cost！`);
+      if (computeLoadoutCost(lo) - oldCost + ab.cost > runMaxCost) return this.showToast(`超出負重上限 ${runMaxCost} Cost！`);
       bp.abilityItems.splice(idx, 1);
       if (oldId) bp.abilityItems.push(oldId);
       lo.abilityItems = [ab.id];
@@ -18601,7 +18764,7 @@ class DevasUIController {
       const idx = Number(b.dataset.bpEqperk);
       const pk = PERK_MAP[bp.perks[idx]];
       if (!pk) return;
-      if (!canFitInCost(lo, pk.cost)) return this.showToast(`超出負重上限 ${MAX_COST} Cost！`);
+      if (!canFitInCost(lo, pk.cost, runMaxCost)) return this.showToast(`超出負重上限 ${runMaxCost} Cost！`);
       lo.perks.push(pk.id);
       bp.perks.splice(idx, 1);
       refresh();

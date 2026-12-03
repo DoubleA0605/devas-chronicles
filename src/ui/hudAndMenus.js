@@ -21,7 +21,8 @@ import {
 import { BUILDINGS, BUILDING_MAP, CRAFTING_RECIPES } from '../data/recipes_buildings.js';
 import {
   computeLoadoutCost, canFitInCost, getMetaSkillPointBudget,
-  computePlayerStats, computeDefenseReductionPct
+  computePlayerStats, computeDefenseReductionPct,
+  getMetaMaxCost, getEffectiveMaxCost
 } from '../engine/statsEngine.js';
 import {
   saveMetaSave, getAllocatedMetaPoints, allocateMetaStat, resetMetaStats,
@@ -70,6 +71,14 @@ export class DevasUIController {
 
   attachGame(game) {
     this.game = game;
+  }
+
+  _getMetaMaxCost() {
+    return getMetaMaxCost(this.meta?.metaLevel || 1);
+  }
+
+  _getInRunMaxCost(player) {
+    return getEffectiveMaxCost(this.meta?.metaLevel || 1, player?.bonusMaxCost || 0);
   }
 
   _withPreservedScroll(fn) {
@@ -256,10 +265,11 @@ export class DevasUIController {
       this._updateLobbyRosterUi();
       const reqXp = getMetaXpRequired(this.meta.metaLevel);
       const costUsed = computeLoadoutCost(this.meta.startingLoadout);
+      const metaMaxCost = this._getMetaMaxCost();
       document.getElementById('meta-header-stats').innerHTML = `
         <span class="pill gold">${ico('ico_gold', 'xs')} <b>${this.meta.gold}</b></span>
         <span class="pill xp">${ico('hud_ult', 'xs')} <b>Lv.${this.meta.metaLevel}</b> <small>(${Math.floor(this.meta.metaXp)}/${reqXp})</small></span>
-        <span class="pill cost ${costUsed >= MAX_COST ? 'warn' : ''}">${ico('ico_cost', 'xs')} 負重 <b>${costUsed}/${MAX_COST}</b></span>
+        <span class="pill cost ${costUsed >= metaMaxCost ? 'warn' : ''}" title="局外等級 Lv.50 (+5) / Lv.100 (+5) 永久擴容負重">${ico('ico_cost', 'xs')} 負重 <b>${costUsed}/${metaMaxCost}</b></span>
       `;
 
       const body = document.getElementById('meta-tab-body');
@@ -516,7 +526,7 @@ export class DevasUIController {
           <div class="lobby-launch-deck">
             <div>
               <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:7px;">
-                <span style="font-size:12.5px;font-weight:800;color:var(--rpg-gold-bright);">當前出戰流派速覽 · 負重 ${costUsed}/${MAX_COST} Cost</span>
+                <span style="font-size:12.5px;font-weight:800;color:var(--rpg-gold-bright);">當前出戰流派速覽 · 負重 ${costUsed}/${this._getMetaMaxCost()} Cost</span>
                 <button class="rpg-btn" id="btn-lobby-edit-build" style="padding:3px 9px;font-size:11px;">編輯完整流派 ▸</button>
               </div>
               <div class="lobby-build-strip">${buildSummaryChips}</div>
@@ -799,7 +809,8 @@ export class DevasUIController {
   _renderFullBuildOverviewBannerHtml() {
     const lo = this.meta.startingLoadout;
     const costUsed = computeLoadoutCost(lo);
-    const costPct = Math.min(100, (costUsed / MAX_COST) * 100);
+    const metaMaxCost = this._getMetaMaxCost();
+    const costPct = Math.min(100, (costUsed / metaMaxCost) * 100);
     const ult = ULTIMATE_MAP[this.meta.selectedUltimate] || ULTIMATES[0];
 
     const mainCards = [0, 1, 2].map(idx => {
@@ -934,9 +945,9 @@ export class DevasUIController {
           </div>
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
             ${lo.mainWeapons.length > 0 ? `<button class="rpg-btn" data-act-fist="1" style="padding:3px 9px;font-size:11px;">${ico('wpn_fist', 'xs')} 改用徒手 (0C)</button>` : ''}
-            <div class="cost-gauge-wrap">
+            <div class="cost-gauge-wrap" title="局外 Lv.50 負重 +5、Lv.100 再 +5 (最高 30 Cost)">
               ${ico('ico_cost', 'xs')}
-              <b style="font-size:12.5px;color:var(--rpg-gold-bright)">負重 Cost: ${costUsed} / ${MAX_COST}</b>
+              <b style="font-size:12.5px;color:var(--rpg-gold-bright)">負重 Cost: ${costUsed} / ${metaMaxCost}</b>
               <div class="cost-gauge-bar"><div class="cost-gauge-fill" style="width:${costPct}%"></div></div>
             </div>
           </div>
@@ -1486,9 +1497,10 @@ export class DevasUIController {
   _equipMetaMain(wId) {
     const lo = this.meta.startingLoadout;
     const w = WEAPON_MAP[wId];
+    const maxCost = this._getMetaMaxCost();
     if (!w) return;
     if (lo.mainWeapons.length >= MAX_MAIN_WEAPONS) return this.showToast('主手槽已滿 (3/3)！');
-    if (!canFitInCost(lo, w.cost)) return this.showToast(`超出負重上限 ${MAX_COST} Cost！`);
+    if (!canFitInCost(lo, w.cost, maxCost)) return this.showToast(`超出負重上限 ${maxCost} Cost！`);
     lo.mainWeapons.push(w.id);
     saveMetaSave(this.meta); this.renderMetaHub();
   }
@@ -1496,15 +1508,17 @@ export class DevasUIController {
   _equipMetaOffhand(wId) {
     const lo = this.meta.startingLoadout;
     const w = WEAPON_MAP[wId];
+    const maxCost = this._getMetaMaxCost();
     if (!w || !w.offhandCapable) return;
     if (lo.offhands.length >= MAX_OFFHANDS) return this.showToast('副手槽已滿 (2/2)！');
-    if (!canFitInCost(lo, w.cost)) return this.showToast(`超出負重上限 ${MAX_COST} Cost！`);
+    if (!canFitInCost(lo, w.cost, maxCost)) return this.showToast(`超出負重上限 ${maxCost} Cost！`);
     lo.offhands.push(w.id);
     saveMetaSave(this.meta); this.renderMetaHub();
   }
 
   _toggleMetaExtra(kind, id, forceEquip = null) {
     const lo = this.meta.startingLoadout;
+    const maxCost = this._getMetaMaxCost();
     const map = kind === 'spell' ? SPELL_MAP : kind === 'ab' ? ABILITY_ITEM_MAP : PERK_MAP;
     const item = map[id];
     if (!item) return;
@@ -1515,8 +1529,8 @@ export class DevasUIController {
         lo.abilityItems = [];
       } else {
         const prevCost = lo.abilityItems[0] ? (ABILITY_ITEM_MAP[lo.abilityItems[0]]?.cost || 0) : 0;
-        if (computeLoadoutCost(lo) - prevCost + item.cost > MAX_COST) {
-          return this.showToast(`超出負重上限 ${MAX_COST} Cost！`);
+        if (computeLoadoutCost(lo) - prevCost + item.cost > maxCost) {
+          return this.showToast(`超出負重上限 ${maxCost} Cost！`);
         }
         lo.abilityItems = [id];
       }
@@ -1526,7 +1540,7 @@ export class DevasUIController {
         lo.spells = lo.spells.filter(x => x !== id);
       } else if (!has) {
         if (lo.spells.length >= MAX_TACTICAL_SLOTS) return this.showToast('戰術法術/道具槽最多 3 格！');
-        if (!canFitInCost(lo, item.cost)) return this.showToast(`超出負重上限 ${MAX_COST} Cost！`);
+        if (!canFitInCost(lo, item.cost, maxCost)) return this.showToast(`超出負重上限 ${maxCost} Cost！`);
         lo.spells.push(id);
       }
     } else {
@@ -1534,7 +1548,7 @@ export class DevasUIController {
       if (has && forceEquip !== true) {
         lo.perks = lo.perks.filter(x => x !== id);
       } else if (!has) {
-        if (!canFitInCost(lo, item.cost)) return this.showToast(`超出負重上限 ${MAX_COST} Cost！`);
+        if (!canFitInCost(lo, item.cost, maxCost)) return this.showToast(`超出負重上限 ${maxCost} Cost！`);
         lo.perks.push(id);
       }
     }
@@ -1554,13 +1568,14 @@ export class DevasUIController {
     unlockedList.push(item.id);
 
     const lo = this.meta.startingLoadout;
-    if (sub === 'perk' && canFitInCost(lo, item.cost)) {
+    const maxCost = this._getMetaMaxCost();
+    if (sub === 'perk' && canFitInCost(lo, item.cost, maxCost)) {
       lo.perks.push(item.id);
-    } else if (sub === 'spell' && lo.spells.length < MAX_TACTICAL_SLOTS && canFitInCost(lo, item.cost)) {
+    } else if (sub === 'spell' && lo.spells.length < MAX_TACTICAL_SLOTS && canFitInCost(lo, item.cost, maxCost)) {
       lo.spells.push(item.id);
     } else if (sub === 'ab') {
       const prevCost = lo.abilityItems[0] ? (ABILITY_ITEM_MAP[lo.abilityItems[0]]?.cost || 0) : 0;
-      if (computeLoadoutCost(lo) - prevCost + item.cost <= MAX_COST) {
+      if (computeLoadoutCost(lo) - prevCost + item.cost <= maxCost) {
         lo.abilityItems = [item.id];
       }
     }
@@ -1802,9 +1817,30 @@ export class DevasUIController {
       const g = this.game;
       const p = g.localPlayer;
       const nearForge = isNearArcaneForge(p, g.buildings);
-      const selRcp = CRAFTING_RECIPES.find(r => r.id === this.inspectedCraftId) || CRAFTING_RECIPES[0];
+      const unlockedSet = new Set(this.meta.unlockedWeapons || []);
+      const existingWpnIds = new Set(CRAFTING_RECIPES.filter(r => r.type === 'weapon').map(r => r.weaponId));
+
+      // Dynamic 0-cost recipes for ALL unlocked weapons not already in CRAFTING_RECIPES (Legendary, Mythic & Starter weapons!)
+      const unlockedExtraRecipes = WEAPONS
+        .filter(w => unlockedSet.has(w.id) && !existingWpnIds.has(w.id))
+        .sort((a, b) => {
+          const order = { mythic: 0, legendary: 1, epic: 2, rare: 3, uncommon: 4, common: 5 };
+          return (order[a.rarity] ?? 9) - (order[b.rarity] ?? 9);
+        })
+        .map(w => ({
+          id: `unlocked_${w.id}`,
+          type: 'weapon',
+          weaponId: w.id,
+          name: w.name,
+          requiresForge: false,
+          cost: {}
+        }));
+
+      const allRecipes = [...CRAFTING_RECIPES, ...unlockedExtraRecipes];
+      const selRcp = allRecipes.find(r => r.id === this.inspectedCraftId) || allRecipes[0];
 
       const cols = [
+        ...(unlockedExtraRecipes.length > 0 ? [{ title: '✨ 已解鎖神兵 (免素材)', items: unlockedExtraRecipes }] : []),
         { title: '戰地煉金補給', items: CRAFTING_RECIPES.filter(r => r.type === 'consumable') },
         { title: '基礎行軍鍛造', items: CRAFTING_RECIPES.filter(r => r.type === 'weapon' && !r.requiresForge) },
         { title: '精良奧術兵裝', items: CRAFTING_RECIPES.filter(r => r.type === 'weapon' && r.requiresForge && WEAPON_MAP[r.weaponId]?.rarity === 'rare') },
@@ -1813,8 +1849,9 @@ export class DevasUIController {
       ];
 
       const renderTile = (rcp) => {
-        const affordable = hasResources(g.sharedResources, rcp.cost);
-        const forgeOk = !rcp.requiresForge || nearForge;
+        const isFreeUnlocked = rcp.type === 'weapon' && unlockedSet.has(rcp.weaponId);
+        const affordable = isFreeUnlocked || hasResources(g.sharedResources, rcp.cost);
+        const forgeOk = isFreeUnlocked || !rcp.requiresForge || nearForge;
         const act = rcp.id === selRcp.id;
         if (rcp.type === 'consumable') {
           return `
@@ -1837,18 +1874,19 @@ export class DevasUIController {
             <span class="val-tile-rarity" style="background:${rCol}"></span>
             <div class="val-tile-art">${ico(w.sprite, 'lg')}</div>
             <div class="val-tile-foot">
-              <span class="val-status ${owned ? 'eq' : (affordable && forgeOk) ? 'own' : 'lock'}">
-                ${owned ? '✦ 已擁有' : (!forgeOk ? '需奧術鍛台' : affordable ? `可鍛造 · ${w.cost}C` : `${w.cost}C`)}
+              <span class="val-status ${owned ? 'eq' : isFreeUnlocked ? 'own' : (affordable && forgeOk) ? 'own' : 'lock'}">
+                ${owned ? '✦ 本局已持有' : isFreeUnlocked ? `✦ 免素材 · ${w.cost}C` : (!forgeOk ? '需奧術鍛台' : affordable ? `可鍛造 · ${w.cost}C` : `${w.cost}C`)}
               </span>
-              <div class="val-item-name">${w.name}</div>
+              <div class="val-item-name" style="${isFreeUnlocked ? `color:${rCol}` : ''}">${w.name}</div>
             </div>
           </div>
         `;
       };
 
       const renderSpec = () => {
-        const affordable = hasResources(g.sharedResources, selRcp.cost);
-        const forgeOk = !selRcp.requiresForge || nearForge;
+        const isFreeUnlocked = selRcp.type === 'weapon' && unlockedSet.has(selRcp.weaponId);
+        const affordable = isFreeUnlocked || hasResources(g.sharedResources, selRcp.cost);
+        const forgeOk = isFreeUnlocked || !selRcp.requiresForge || nearForge;
         if (selRcp.type === 'consumable') {
           return `
             <div class="val-spec-showcase">${ico(selRcp.icon || 'gdg_large_hp', 'xl')}</div>
@@ -1870,7 +1908,9 @@ export class DevasUIController {
           <h3 class="val-spec-name" style="color:${w.nameColor || RARITY[w.rarity].color}">${w.name}</h3>
           <div class="val-spec-sub">${w.en} · ${RARITY[w.rarity].name}</div>
           <div class="val-spec-rule"></div>
-          ${this._formatMatChips(selRcp.cost, g.sharedResources)}
+          ${isFreeUnlocked
+            ? `<div class="pill cost" style="margin-bottom:6px;display:inline-flex;">✨ 已永久解鎖 · 免素材 0 資源直接重鑄</div>`
+            : this._formatMatChips(selRcp.cost, g.sharedResources)}
           <div class="val-spec-table">
             ${rows.map(([k, v]) => `<div class="val-spec-row"><span>${k}</span><b>${v}</b></div>`).join('')}
           </div>
@@ -1878,7 +1918,7 @@ export class DevasUIController {
             ${owned
               ? `<button class="rpg-btn gold" disabled>✦ 已收錄於當前流派或行囊</button>`
               : `<button class="rpg-btn ${(affordable && forgeOk) ? 'gold' : ''}" data-do-craft="${selRcp.id}">
-                  ${!forgeOk ? '需靠近奧術鍛造台 [B]' : (affordable ? '⚒️ 鍛造並登錄永久帶出' : '素材或魔晶不足')}
+                  ${isFreeUnlocked ? '✨ 免素材重鑄此武器 (0 消耗)' : !forgeOk ? '需靠近奧術鍛造台 [B]' : (affordable ? '⚒️ 鍛造並登錄永久帶出' : '素材或魔晶不足')}
                  </button>`}
           </div>
           <div class="val-spec-abilities">
@@ -1893,7 +1933,7 @@ export class DevasUIController {
             ${ico('bld_forge', 'md')} [C] 奧術魔晶鍛造工坊
             ${nearForge
               ? `<span class="pill cost">✓ 已連接奧術鍛造台</span>`
-              : `<span class="pill warn">未靠近奧術鍛造台 (按 [B] 建造解鎖精良與史詩兵裝)</span>`}
+              : `<span class="pill warn">未靠近鍛台（已解鎖武器隨時免素材重鑄）</span>`}
           </h3>
           <button class="rpg-btn" id="btn-close-panel">✕ 關閉 [Esc]</button>
         </div>
@@ -1916,7 +1956,7 @@ export class DevasUIController {
         this._renderCraftPanel();
       });
       const doCraft = (id) => {
-        const rcp = CRAFTING_RECIPES.find(r => r.id === id);
+        const rcp = allRecipes.find(r => r.id === id);
         if (!rcp) return;
         const res = executeCraftingRecipe(rcp, p, g);
         this.showToast(res.msg);
@@ -1937,7 +1977,8 @@ export class DevasUIController {
       const bp = p.backpack;
       const st = p.computed;
       const costUsed = computeLoadoutCost(lo);
-      const costPct = Math.min(100, (costUsed / MAX_COST) * 100);
+      const runMaxCost = this._getInRunMaxCost(p);
+      const costPct = Math.min(100, (costUsed / runMaxCost) * 100);
       const defRed = computeDefenseReductionPct(st.def).toFixed(1);
 
       const mainCards = [0, 1, 2].map(idx => {
@@ -2027,10 +2068,23 @@ export class DevasUIController {
       const colPerk = bp.perks.map((id, idx) => ({ kind: 'perk', idx, item: PERK_MAP[id] })).filter(x => x.item);
       const allEntries = [...colWpn, ...colTac, ...colAb, ...colPerk];
 
-      if (!this.inspectedBp || !allEntries.some(e => e.kind === this.inspectedBp.kind && e.idx === this.inspectedBp.idx)) {
-        this.inspectedBp = allEntries[0] ? { kind: allEntries[0].kind, idx: allEntries[0].idx } : null;
+      let selEntry = null;
+      if (this.inspectedBp?.kind === 'equipped_weapon' && WEAPON_MAP[this.inspectedBp.weaponId]) {
+        selEntry = { kind: 'equipped_weapon', item: WEAPON_MAP[this.inspectedBp.weaponId] };
+      } else {
+        if (!this.inspectedBp || !allEntries.some(e => e.kind === this.inspectedBp.kind && e.idx === this.inspectedBp.idx)) {
+          if (allEntries[0]) {
+            this.inspectedBp = { kind: allEntries[0].kind, idx: allEntries[0].idx };
+          } else if (lo.mainWeapons[p.activeMainIdx] && WEAPON_MAP[lo.mainWeapons[p.activeMainIdx]]) {
+            this.inspectedBp = { kind: 'equipped_weapon', weaponId: lo.mainWeapons[p.activeMainIdx] };
+          } else {
+            this.inspectedBp = null;
+          }
+        }
+        selEntry = this.inspectedBp?.kind === 'equipped_weapon'
+          ? { kind: 'equipped_weapon', item: WEAPON_MAP[this.inspectedBp.weaponId] }
+          : (allEntries.find(e => e.kind === this.inspectedBp?.kind && e.idx === this.inspectedBp?.idx) || null);
       }
-      const selEntry = allEntries.find(e => e.kind === this.inspectedBp?.kind && e.idx === this.inspectedBp?.idx) || null;
 
       const renderBpTile = (entry) => {
         const isSel = selEntry && selEntry.kind === entry.kind && selEntry.idx === entry.idx;
@@ -2076,7 +2130,7 @@ export class DevasUIController {
             <div class="build-ov-title">${ico('cat_weapon', 'sm')} <span>當前啟用流派裝備</span></div>
             <div class="cost-gauge-wrap">
               ${ico('ico_cost', 'xs')}
-              <b style="color:var(--rpg-gold-bright)">負重 Cost: ${costUsed} / ${MAX_COST}</b>
+              <b style="color:var(--rpg-gold-bright)">負重 Cost: ${costUsed} / ${runMaxCost}</b>
               <div class="cost-gauge-bar"><div class="cost-gauge-fill" style="width:${costPct}%"></div></div>
             </div>
           </div>
@@ -2130,20 +2184,29 @@ export class DevasUIController {
 
   _renderBpSpecHtml(entry) {
     if (!entry) {
-      return `<div class="muted" style="text-align:center;padding:24px;">點選行囊中的裝備即可檢視詳情或替換上陣（卸下全部主手武器時自動啟用 0 Cost 徒手拳擊）</div>`;
+      return `<div class="muted" style="text-align:center;padding:24px;">點選行囊或上方已裝備的武器即可檢視數值與完整武器技能（卸下全部主手武器時自動啟用 0 Cost 徒手拳擊；已解鎖武器可按 [C] 免素材重鑄）</div>`;
     }
-    if (entry.kind === 'weapon') {
+    if (entry.kind === 'weapon' || entry.kind === 'equipped_weapon') {
       const w = entry.item;
       const rows = this._formatWeaponSpecRows(w);
+      const abList = getWeaponAbilityList(w);
       return `
         <div class="val-spec-showcase">${ico(w.sprite, 'xl')}</div>
         <h3 class="val-spec-name" style="color:${w.nameColor || RARITY[w.rarity].color}">${w.name}</h3>
-        <div class="val-spec-sub">${w.en} · ${w.cost} Cost</div>
+        <div class="val-spec-sub">${w.en} · ${RARITY[w.rarity].name} · ${w.cost} Cost</div>
         <div class="val-spec-rule"></div>
         <div class="val-spec-table">${rows.map(([k, v]) => `<div class="val-spec-row"><span>${k}</span><b>${v}</b></div>`).join('')}</div>
-        <div class="val-spec-actions">
-          <button class="rpg-btn gold" data-bp-eqmain="${entry.idx}">裝備至主手</button>
-          ${w.offhandCapable ? `<button class="rpg-btn" data-bp-eqoff="${entry.idx}">裝備至副手</button>` : ''}
+        ${entry.kind === 'weapon' ? `
+          <div class="val-spec-actions">
+            <button class="rpg-btn gold" data-bp-eqmain="${entry.idx}">裝備至主手</button>
+            ${w.offhandCapable ? `<button class="rpg-btn" data-bp-eqoff="${entry.idx}">裝備至副手</button>` : ''}
+          </div>
+        ` : `<div class="pill cost" style="margin:8px 0;display:inline-flex;">✦ 當前已裝備於流派</div>`}
+        ${w.lore ? `<div class="muted" style="font-style:italic;margin:6px 0 4px;">「${w.lore}」</div>` : ''}
+        <div class="val-spec-abilities">
+          ${abList.length > 0
+            ? abList.map(a => `<div class="val-spec-ab"><span class="ab-trig">【${a.trigger}】${a.name}</span><div>${a.desc}</div></div>`).join('')
+            : '<div class="muted">無額外特殊技能</div>'}
         </div>
       `;
     }
@@ -2195,11 +2258,15 @@ export class DevasUIController {
     this.elPanelContent.querySelectorAll('[data-bp-sel-main]').forEach(el => el.onclick = (e) => {
       if (e.target.closest('button')) return;
       p.activeMainIdx = Number(el.dataset.bpSelMain);
+      const wId = lo.mainWeapons[p.activeMainIdx];
+      if (wId) this.inspectedBp = { kind: 'equipped_weapon', weaponId: wId };
       refresh();
     });
     this.elPanelContent.querySelectorAll('[data-bp-sel-off]').forEach(el => el.onclick = (e) => {
       if (e.target.closest('button')) return;
       p.activeOffhandIdx = Number(el.dataset.bpSelOff);
+      const oId = lo.offhands[p.activeOffhandIdx];
+      if (oId) this.inspectedBp = { kind: 'equipped_weapon', weaponId: oId };
       refresh();
     });
     this.elPanelContent.querySelectorAll('[data-bp-tac-target]').forEach(el => el.onclick = (e) => {
@@ -2249,6 +2316,8 @@ export class DevasUIController {
       this._renderBackpackPanel();
     });
 
+    const runMaxCost = this._getInRunMaxCost(p);
+
     const equipTacIntoSlot = (kind, bpIdx, slotIdx) => {
       const existing = p.tacticalSlots[slotIdx];
       const freedCost = existing?.kind === 'spell' ? (SPELL_MAP[existing.id]?.cost || 0) : 0;
@@ -2256,8 +2325,8 @@ export class DevasUIController {
         const sId = bp.spells[bpIdx];
         const sp = SPELL_MAP[sId];
         if (!sp) return;
-        if (computeLoadoutCost(lo) - freedCost + sp.cost > MAX_COST) {
-          return this.showToast(`超出負重上限 ${MAX_COST} Cost！`);
+        if (computeLoadoutCost(lo) - freedCost + sp.cost > runMaxCost) {
+          return this.showToast(`超出負重上限 ${runMaxCost} Cost！`);
         }
         bp.spells.splice(bpIdx, 1);
         p.tacticalSlots[slotIdx] = { kind: 'spell', id: sId };
@@ -2285,11 +2354,11 @@ export class DevasUIController {
         const curIdx = Math.min(p.activeMainIdx, 2);
         const oldId = lo.mainWeapons[curIdx];
         const oldCost = WEAPON_MAP[oldId]?.cost || 0;
-        if (computeLoadoutCost(lo) - oldCost + w.cost > MAX_COST) return this.showToast(`超出負重上限 ${MAX_COST} Cost！`);
+        if (computeLoadoutCost(lo) - oldCost + w.cost > runMaxCost) return this.showToast(`超出負重上限 ${runMaxCost} Cost！`);
         lo.mainWeapons[curIdx] = w.id;
         bp.weapons.splice(idx, 1, oldId);
       } else {
-        if (!canFitInCost(lo, w.cost)) return this.showToast(`超出負重上限 ${MAX_COST} Cost！`);
+        if (!canFitInCost(lo, w.cost, runMaxCost)) return this.showToast(`超出負重上限 ${runMaxCost} Cost！`);
         lo.mainWeapons.push(w.id);
         bp.weapons.splice(idx, 1);
       }
@@ -2304,11 +2373,11 @@ export class DevasUIController {
         const curIdx = Math.min(p.activeOffhandIdx, 1);
         const oldId = lo.offhands[curIdx];
         const oldCost = WEAPON_MAP[oldId]?.cost || 0;
-        if (computeLoadoutCost(lo) - oldCost + w.cost > MAX_COST) return this.showToast(`超出負重上限 ${MAX_COST} Cost！`);
+        if (computeLoadoutCost(lo) - oldCost + w.cost > runMaxCost) return this.showToast(`超出負重上限 ${runMaxCost} Cost！`);
         lo.offhands[curIdx] = w.id;
         bp.weapons.splice(idx, 1, oldId);
       } else {
-        if (!canFitInCost(lo, w.cost)) return this.showToast(`超出負重上限 ${MAX_COST} Cost！`);
+        if (!canFitInCost(lo, w.cost, runMaxCost)) return this.showToast(`超出負重上限 ${runMaxCost} Cost！`);
         lo.offhands.push(w.id);
         bp.weapons.splice(idx, 1);
       }
@@ -2321,7 +2390,7 @@ export class DevasUIController {
       if (!ab) return;
       const oldId = lo.abilityItems[0] || null;
       const oldCost = oldId ? (ABILITY_ITEM_MAP[oldId]?.cost || 0) : 0;
-      if (computeLoadoutCost(lo) - oldCost + ab.cost > MAX_COST) return this.showToast(`超出負重上限 ${MAX_COST} Cost！`);
+      if (computeLoadoutCost(lo) - oldCost + ab.cost > runMaxCost) return this.showToast(`超出負重上限 ${runMaxCost} Cost！`);
       bp.abilityItems.splice(idx, 1);
       if (oldId) bp.abilityItems.push(oldId);
       lo.abilityItems = [ab.id];
@@ -2340,7 +2409,7 @@ export class DevasUIController {
       const idx = Number(b.dataset.bpEqperk);
       const pk = PERK_MAP[bp.perks[idx]];
       if (!pk) return;
-      if (!canFitInCost(lo, pk.cost)) return this.showToast(`超出負重上限 ${MAX_COST} Cost！`);
+      if (!canFitInCost(lo, pk.cost, runMaxCost)) return this.showToast(`超出負重上限 ${runMaxCost} Cost！`);
       lo.perks.push(pk.id);
       bp.perks.splice(idx, 1);
       refresh();

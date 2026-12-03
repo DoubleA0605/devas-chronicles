@@ -12,7 +12,7 @@ import {
 } from './data/items_perks.js';
 import { BUILDING_MAP } from './data/recipes_buildings.js';
 import {
-  computePlayerStats, applyHyperbolicDefense, applyTrueDefense, canFitInCost
+  computePlayerStats, applyHyperbolicDefense, applyTrueDefense, canFitInCost, getEffectiveMaxCost
 } from './engine/statsEngine.js';
 import {
   createAffinityState, applyElementalMastery, tickEntityElementEffects, getEffectiveMaxAffinity
@@ -440,6 +440,7 @@ export class DevasGameEngine {
     this.netSyncTimer = 0;
     this.hostMobSyncTimer = 0;
     this.pendingLevelUps = 0;
+    this.pendingLevelUpLevels = [];
     this.currentCardChoices = null;
 
     this.running = true;
@@ -455,12 +456,10 @@ export class DevasGameEngine {
   }
 
   _createPlayerObject(id, name, colorIdx, x, y, loadout) {
-    // Also place any unlocked but unequipped Meta weapons/perks/spells/abilityItems into Unlimited Backpack so player can swap freely!
+    // Unchosen unlocked weapons do NOT clutter the in-run backpack; players can craft any unlocked weapon for FREE in [C] Forge!
     const startSpells = (loadout.spells || []).slice(0, MAX_TACTICAL_SLOTS);
     const startAbility = (loadout.abilityItems || []).slice(0, MAX_ABILITY_ITEMS);
-    const bpWeapons = (this.meta.unlockedWeapons || []).filter(
-      w => !(loadout.mainWeapons || []).includes(w) && !(loadout.offhands || []).includes(w)
-    );
+    const bpWeapons = [];
     const bpPerks = (this.meta.unlockedPerks || []).filter(pk => !(loadout.perks || []).includes(pk));
     const bpSpells = (this.meta.unlockedSpells || []).filter(s => !startSpells.includes(s));
     const bpAbility = (this.meta.unlockedAbilityItems || []).filter(a => !startAbility.includes(a));
@@ -476,6 +475,7 @@ export class DevasGameEngine {
       level: 1,
       xp: 0,
       xpReq: 28,
+      bonusMaxCost: 0,
       metaStats: { ...this.meta.metaStats },
       tempStats: { health: 0, defense: 0, strength: 0, mana: 0, stamina: 0, speed: 0 },
       ultimateId: this.meta.selectedUltimate || 'ult_rampage',
@@ -537,6 +537,10 @@ export class DevasGameEngine {
     };
     this.recomputePlayer(p, true);
     return p;
+  }
+
+  getPlayerMaxCost(player) {
+    return getEffectiveMaxCost(this.meta?.metaLevel || 1, player?.bonusMaxCost || 0);
   }
 
   syncTacticalToLoadout(player) {
@@ -1044,6 +1048,7 @@ export class DevasGameEngine {
       isSpecialFlash: Boolean(opts.isSpecialFlash),
       bonusHpPctScale: Boolean(opts.bonusHpPctScale),
       isWaltzEcho: Boolean(opts.isWaltzEcho),
+      isCagebirdsBlade: Boolean(opts.isCagebirdsBlade),
       leavesInfernoEmber: Boolean(opts.leavesInfernoEmber),
       virtuosoMode: opts.virtuosoMode ?? null,
       breaksResources: Boolean(opts.breaksResources),
@@ -1112,6 +1117,19 @@ export class DevasGameEngine {
               finalRaw += m.effects.waltz_curse_stacks * 4.0 * MAGIC_DMG_MULT;
             }
             this.applyPlayerAttackToMonster(pr.ownerPlayer || this.localPlayer, m, finalRaw, pr.em, 0.5);
+
+            // Cagebirds Normal Attack (Flutter): extra 3x3 block blast (half-width = 1.5 * BLOCK = 96px) applying same DMG & EM/Clipped Wings to all enemies in range!
+            if (pr.isCagebirdsBlade) {
+              const half3x3 = 1.5 * BLOCK;
+              this.createExplosionRing(m.x, m.y, half3x3, '#36D6FF');
+              this.spawnBurstParticles(m.x, m.y, '#36D6FF', 10);
+              for (const sub of this.monsters) {
+                if (sub.dead) continue;
+                if (Math.abs(sub.x - m.x) <= half3x3 + sub.radius && Math.abs(sub.y - m.y) <= half3x3 + sub.radius) {
+                  this.applyPlayerAttackToMonster(pr.ownerPlayer || this.localPlayer, sub, finalRaw, pr.em, 0.25);
+                }
+              }
+            }
 
             // Virtuoso musical AoE effects (Lore exact: Nocturne 4-block -5% SPD 3s, Aria 5-block bounce, Requiem 3-block 100% slow 3s + 1s Blindness)
             if (pr.virtuosoMode !== null) {
@@ -1578,6 +1596,7 @@ export class DevasGameEngine {
       this.recomputePlayer(p);
       this.healPlayer(p, 8, true);
       this.pendingLevelUps += 1;
+      this.pendingLevelUpLevels.push(p.level);
     }
     if (this.pendingLevelUps > 0 && !this.currentCardChoices) {
       this._presentNextLevelUpCards();
@@ -1587,6 +1606,7 @@ export class DevasGameEngine {
   _presentNextLevelUpCards() {
     if (this.pendingLevelUps <= 0) return;
     this.pendingLevelUps -= 1;
+    const modalLevel = this.pendingLevelUpLevels.shift() ?? this.localPlayer.level;
     this.pausedForModal = true;
 
     const p = this.localPlayer;
@@ -1667,10 +1687,25 @@ export class DevasGameEngine {
       }
     }
 
-    // Pick 3 distinct cards
-    const shuffled = pool.sort(() => Math.random() - 0.5).slice(0, 3);
-    this.currentCardChoices = shuffled;
-    this.ui.showLevelUpModal?.(shuffled, p.level);
+    // Pick 3 distinct cards (Every 10 levels when level > 50, guarantee a +3 Max Cost milestone card!)
+    const shuffled = pool.sort(() => Math.random() - 0.5);
+    let finalCards;
+    if (modalLevel > 50 && modalLevel % 10 === 0) {
+      const maxCostCard = {
+        kind: 'max_cost',
+        amount: 3,
+        icon: 'ico_cost',
+        title: '負重擴容 (+3 Max Cost)',
+        badge: `Lv.${modalLevel} 里程碑金卡`,
+        color: '#FFD700',
+        desc: '本局裝備負重上限立即 +3 Max Cost，可同時裝備更多高階神兵與天賦！'
+      };
+      finalCards = [maxCostCard, ...shuffled.slice(0, 2)];
+    } else {
+      finalCards = shuffled.slice(0, 3);
+    }
+    this.currentCardChoices = finalCards;
+    this.ui.showLevelUpModal?.(finalCards, modalLevel);
   }
 
   selectLevelUpCard(idx) {
@@ -1678,10 +1713,14 @@ export class DevasGameEngine {
     const p = this.localPlayer;
     if (!card || !p) return;
 
-    if (card.kind === 'perk') {
+    if (card.kind === 'max_cost') {
+      const addAmt = card.amount || 3;
+      p.bonusMaxCost = (p.bonusMaxCost || 0) + addAmt;
+      this.spawnFloatingText(p.x, p.y - 44, `負重上限 +${addAmt} Max Cost！(目前上限 ${this.getPlayerMaxCost(p)})`, '#FFD700', true);
+    } else if (card.kind === 'perk') {
       const pk = PERK_MAP[card.id];
-      // Put in Backpack (or auto-equip if fits Cost, while always controllable in Backpack!)
-      if (pk && canFitInCost(p.loadout, pk.cost)) {
+      // Put in Backpack (or auto-equip if fits effective Max Cost, while always controllable in Backpack!)
+      if (pk && canFitInCost(p.loadout, pk.cost, this.getPlayerMaxCost(p))) {
         p.loadout.perks.push(pk.id);
         this.spawnFloatingText(p.x, p.y - 40, `裝備 Perk：${pk.name}`, pk.color, true);
       } else if (pk) {

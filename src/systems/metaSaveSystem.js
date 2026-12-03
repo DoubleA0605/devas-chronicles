@@ -4,7 +4,7 @@ import {
   MAX_COST, MAX_ABILITY_ITEMS, MAX_TACTICAL_SLOTS
 } from '../constants.js';
 import { WEAPONS, WEAPON_MAP } from '../data/weapons.js';
-import { computeLoadoutCost, getMetaSkillPointBudget } from '../engine/statsEngine.js';
+import { computeLoadoutCost, getMetaSkillPointBudget, getMetaMaxCost } from '../engine/statsEngine.js';
 
 const SAVE_KEY = 'devas_web_chronicles_save_v1';
 
@@ -184,9 +184,10 @@ export function validateStartingLoadout(meta) {
   lo.spells = (lo.spells || []).filter(id => meta.unlockedSpells.includes(id)).slice(0, MAX_TACTICAL_SLOTS);
   lo.abilityItems = (lo.abilityItems || []).filter(id => meta.unlockedAbilityItems.includes(id)).slice(0, MAX_ABILITY_ITEMS);
   lo.perks = (lo.perks || []).filter(id => meta.unlockedPerks.includes(id));
-  while (computeLoadoutCost(lo) > MAX_COST && lo.perks.length > 0) lo.perks.pop();
-  while (computeLoadoutCost(lo) > MAX_COST && lo.abilityItems.length > 0) lo.abilityItems.pop();
-  while (computeLoadoutCost(lo) > MAX_COST && lo.spells.length > 0) lo.spells.pop();
-  while (computeLoadoutCost(lo) > MAX_COST && lo.offhands.length > 0) lo.offhands.pop();
-  while (computeLoadoutCost(lo) > MAX_COST && lo.mainWeapons.length > 0) lo.mainWeapons.pop();
+  const maxCost = getMetaMaxCost(meta.metaLevel);
+  while (computeLoadoutCost(lo) > maxCost && lo.perks.length > 0) lo.perks.pop();
+  while (computeLoadoutCost(lo) > maxCost && lo.abilityItems.length > 0) lo.abilityItems.pop();
+  while (computeLoadoutCost(lo) > maxCost && lo.spells.length > 0) lo.spells.pop();
+  while (computeLoadoutCost(lo) > maxCost && lo.offhands.length > 0) lo.offhands.pop();
+  while (computeLoadoutCost(lo) > maxCost && lo.mainWeapons.length > 0) lo.mainWeapons.pop();
 }

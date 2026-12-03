@@ -204,10 +204,12 @@ export function updateBuildings(dt, game) {
 }
 
 export function executeCraftingRecipe(recipe, player, game) {
-  if (recipe.requiresForge && !isNearArcaneForge(player, game.buildings)) {
+  const isMetaUnlocked = recipe.type === 'weapon' && (game.meta?.unlockedWeapons || []).includes(recipe.weaponId);
+
+  if (!isMetaUnlocked && recipe.requiresForge && !isNearArcaneForge(player, game.buildings)) {
     return { ok: false, msg: '需靠近已建造的「奧術鍛造台」才可鍛造精良/史詩裝備！' };
   }
-  if (!hasResources(game.sharedResources, recipe.cost)) {
+  if (!isMetaUnlocked && !hasResources(game.sharedResources, recipe.cost)) {
     return { ok: false, msg: '共享隊伍素材或屬性魔晶不足！' };
   }
 
@@ -224,22 +226,25 @@ export function executeCraftingRecipe(recipe, player, game) {
       return { ok: false, msg: `本局已擁有「${wDef.name}」（固定屬性不重複鍛造）！` };
     }
 
-    spendResources(game.sharedResources, recipe.cost);
+    if (!isMetaUnlocked) {
+      spendResources(game.sharedResources, recipe.cost);
+      // Unlock for permanent extraction (<= Epic always extracted even on wipe!)
+      game.unlockWeaponForExtraction(wId);
+    }
 
-    // Unlock for permanent extraction (<= Epic always extracted even on wipe!)
-    game.unlockWeaponForExtraction(wId);
+    const maxCost = game.getPlayerMaxCost ? game.getPlayerMaxCost(player) : 20;
 
-    // Auto-equip if slot & Cost 20 permit; otherwise store in Unlimited In-Run Backpack!
+    // Auto-equip if slot & effective Max Cost permit; otherwise store in Unlimited In-Run Backpack!
     let equippedWhere = '局內背包';
     if (wDef.category === 'shield') {
-      if (player.loadout.offhands.length < MAX_OFFHANDS && canFitInCost(player.loadout, wDef.cost)) {
+      if (player.loadout.offhands.length < MAX_OFFHANDS && canFitInCost(player.loadout, wDef.cost, maxCost)) {
         player.loadout.offhands.push(wId);
         equippedWhere = '副手裝備欄';
       } else {
         player.backpack.weapons.push(wId);
       }
     } else {
-      if (player.loadout.mainWeapons.length < MAX_MAIN_WEAPONS && canFitInCost(player.loadout, wDef.cost)) {
+      if (player.loadout.mainWeapons.length < MAX_MAIN_WEAPONS && canFitInCost(player.loadout, wDef.cost, maxCost)) {
         player.loadout.mainWeapons.push(wId);
         equippedWhere = '主武器快捷欄';
       } else {
@@ -248,9 +253,14 @@ export function executeCraftingRecipe(recipe, player, game) {
     }
 
     game.recomputePlayer(player);
-    game.spawnFloatingText(player.x, player.y - 40, `鍛造成功：${wDef.name}!`, '#FFAA00', true);
+    game.spawnFloatingText(player.x, player.y - 40, `${isMetaUnlocked ? '免素材重鑄' : '鍛造成功'}：${wDef.name}!`, '#FFAA00', true);
     game.spawnBurstParticles(player.x, player.y, '#FFAA00', 18);
-    return { ok: true, msg: `成功鍛造「${wDef.name}」→ 已放入${equippedWhere}（並登錄永久帶出）！` };
+    return {
+      ok: true,
+      msg: isMetaUnlocked
+        ? `✨ 已免素材重鑄已解鎖武器「${wDef.name}」→ 放入${equippedWhere}！`
+        : `成功鍛造「${wDef.name}」→ 已放入${equippedWhere}（並登錄永久帶出）！`
+    };
   }
 
   // Field Consumables

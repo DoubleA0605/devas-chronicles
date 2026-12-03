@@ -24,8 +24,17 @@ export function computeLoadoutCost(loadout) {
   return total;
 }
 
-export function canFitInCost(loadout, extraCost = 0) {
-  return computeLoadoutCost(loadout) + extraCost <= MAX_COST;
+export function getMetaMaxCost(metaLevel) {
+  const lv = Math.max(1, Math.floor(metaLevel || 1));
+  return MAX_COST + (lv >= 50 ? 5 : 0) + (lv >= 100 ? 5 : 0);
+}
+
+export function getEffectiveMaxCost(metaLevel, bonusMaxCost = 0) {
+  return getMetaMaxCost(metaLevel) + Math.max(0, Math.floor(bonusMaxCost || 0));
+}
+
+export function canFitInCost(loadout, extraCost = 0, maxCost = MAX_COST) {
+  return computeLoadoutCost(loadout) + extraCost <= maxCost;
 }
 
 // Exact Devas Hyperbolic Defense Formula: D(x) = 60*x / (|x| + 40) %
@@ -205,37 +214,41 @@ export function computePlayerStats(player, allies = [], activeArrays = []) {
     def += 20;
   }
 
-  // Single Equipped Ability Slot Item (Max 1 item allowed, always active!)
+  // Single Equipped Ability Slot Item (Max 1 item allowed: Powders ONLY for Melee, Arrows ONLY for Bow!)
   const abItems = player.loadout.abilityItems || [];
   const activeAbId = abItems.length > 0 ? abItems[0] : null;
+  const isMeleeMain = mainWpn.category === 'melee';
+  const isBowMain = mainWpn.category === 'bow';
   if (activeAbId) {
     switch (activeAbId) {
-      case 'powder_fire_1':  em.fire = em.fire * 1.25 + 2.0; break;
-      case 'powder_water_1': em.water = em.water * 1.25 + 2.0; break;
-      case 'powder_wind_1':  em.wind = em.wind * 1.25 + 2.0; break;
-      case 'powder_earth_1': em.earth = em.earth * 1.25 + 2.0; break;
-      case 'powder_fire_2':  em.fire = em.fire * 1.50 + 4.0; break;
-      case 'powder_water_2': em.water = em.water * 1.50 + 4.0; break;
-      case 'powder_wind_2':  em.wind = em.wind * 1.50 + 4.0; break;
-      case 'powder_earth_2': em.earth = em.earth * 1.50 + 4.0; break;
-      case 'powder_light_2': em.light = em.light * 1.50 + 4.0; break;
-      case 'powder_dark_2':  em.dark = em.dark * 1.50 + 4.0; break;
+      case 'powder_fire_1':  if (isMeleeMain) em.fire = em.fire * 1.25 + 2.0; break;
+      case 'powder_water_1': if (isMeleeMain) em.water = em.water * 1.25 + 2.0; break;
+      case 'powder_wind_1':  if (isMeleeMain) em.wind = em.wind * 1.25 + 2.0; break;
+      case 'powder_earth_1': if (isMeleeMain) em.earth = em.earth * 1.25 + 2.0; break;
+      case 'powder_fire_2':  if (isMeleeMain) em.fire = em.fire * 1.50 + 4.0; break;
+      case 'powder_water_2': if (isMeleeMain) em.water = em.water * 1.50 + 4.0; break;
+      case 'powder_wind_2':  if (isMeleeMain) em.wind = em.wind * 1.50 + 4.0; break;
+      case 'powder_earth_2': if (isMeleeMain) em.earth = em.earth * 1.50 + 4.0; break;
+      case 'powder_light_2': if (isMeleeMain) em.light = em.light * 1.50 + 4.0; break;
+      case 'powder_dark_2':  if (isMeleeMain) em.dark = em.dark * 1.50 + 4.0; break;
       case 'super_powder':
-        for (const ek of ELEMENT_KEYS) em[ek] *= 1.75;
-        meleeStr -= 30;
+        if (isMeleeMain) {
+          for (const ek of ELEMENT_KEYS) em[ek] *= 1.75;
+          meleeStr -= 30;
+        }
         break;
-      case 'iron_arrow': bowStr += 5; break;
-      case 'steel_arrow': bowStr += 10; break;
-      case 'gold_arrow': bowStr += 20; break;
-      case 'lightweight_arrow': bowStr += 9; loadTimeMult *= 0.8; break;
-      case 'heavy_arrow': bowStr += 50; break;
-      case 'elem_arrow_fire':  bowStr += 12.5; em.fire += 7.0; break;
-      case 'elem_arrow_water': bowStr += 12.5; em.water += 7.0; break;
-      case 'elem_arrow_wind':  bowStr += 12.5; em.wind += 7.0; break;
-      case 'elem_arrow_earth': bowStr += 12.5; em.earth += 7.0; break;
+      case 'iron_arrow': if (isBowMain) bowStr += 5; break;
+      case 'steel_arrow': if (isBowMain) bowStr += 10; break;
+      case 'gold_arrow': if (isBowMain) bowStr += 20; break;
+      case 'lightweight_arrow': if (isBowMain) { bowStr += 9; loadTimeMult *= 0.8; } break;
+      case 'heavy_arrow': if (isBowMain) bowStr += 50; break;
+      case 'elem_arrow_fire':  if (isBowMain) { bowStr += 12.5; em.fire += 7.0; } break;
+      case 'elem_arrow_water': if (isBowMain) { bowStr += 12.5; em.water += 7.0; } break;
+      case 'elem_arrow_wind':  if (isBowMain) { bowStr += 12.5; em.wind += 7.0; } break;
+      case 'elem_arrow_earth': if (isBowMain) { bowStr += 12.5; em.earth += 7.0; } break;
       case 'whetstone':
-        meleeStr *= 0.25;
-        if (mainWpn.category === 'melee') {
+        if (isMeleeMain) {
+          meleeStr *= 0.25;
           for (const ek of ELEMENT_KEYS) em[ek] = 0;
         }
         break;
