@@ -72,6 +72,10 @@ export function loadMetaSave() {
         }
       }
     }
+    // Special override: Player 'AA' starts/loads at Max Meta Level 1000!
+    if ((merged.playerName || '').trim() === 'AA' && (merged.metaLevel || 1) < 1000) {
+      merged.metaLevel = 1000;
+    }
     return merged;
   } catch {
     return createDefaultMetaSave();
@@ -80,6 +84,9 @@ export function loadMetaSave() {
 
 export function saveMetaSave(meta) {
   try {
+    if ((meta?.playerName || '').trim() === 'AA' && (meta.metaLevel || 1) < 1000) {
+      meta.metaLevel = 1000;
+    }
     localStorage.setItem(SAVE_KEY, JSON.stringify(meta));
   } catch (e) {
     console.warn('Save failed:', e);
