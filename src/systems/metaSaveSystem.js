@@ -1,0 +1,183 @@
+// Meta-Progression Save System (LocalStorage): Six-Stats, Resonance (20/100), Gold Shop, Presets & Keybinds
+import {
+  DEFAULT_KEYBINDS, RESONANCE_CAP, RESONANCE_OVERFLOW_GOLD,
+  MAX_COST, MAX_ABILITY_ITEMS, MAX_TACTICAL_SLOTS
+} from '../constants.js';
+import { WEAPONS, WEAPON_MAP } from '../data/weapons.js';
+import { computeLoadoutCost, getMetaSkillPointBudget } from '../engine/statsEngine.js';
+
+const SAVE_KEY = 'devas_web_chronicles_save_v1';
+
+export function createDefaultMetaSave() {
+  const starterWeapons = WEAPONS.filter(w => w.starter).map(w => w.id);
+  return {
+    playerName: '冒險者_' + Math.floor(100 + Math.random() * 900),
+    metaLevel: 1,
+    metaXp: 0,
+    gold: 250, // Small starter gold so new players can try buying a 1-Cost Perk/Spell/Ability Item in Meta Shop!
+    metaStats: {
+      health: 0,
+      defense: 0,
+      strength: 0,
+      mana: 0,
+      stamina: 0,
+      speed: 0
+    },
+    selectedUltimate: 'ult_rampage',
+    unlockedWeapons: [...starterWeapons],
+    resonance: {}, // weaponId -> integer count (20 unlocks Legendary, 100 unlocks Mythic)
+    unlockedPerks: [],
+    unlockedSpells: [],
+    unlockedAbilityItems: [],
+    startingLoadout: {
+      mainWeapons: ['broken_odachi', 'archers_bow', 'scholar_wand'],
+      offhands: [],
+      spells: [],
+      abilityItems: [],
+      perks: []
+    },
+    presets: [null, null, null, null],
+    keybinds: { ...DEFAULT_KEYBINDS },
+    totalRuns: 0,
+    totalBossKills: 0
+  };
+}
+
+export function loadMetaSave() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return createDefaultMetaSave();
+    const parsed = JSON.parse(raw);
+    const base = createDefaultMetaSave();
+    const merged = {
+      ...base,
+      ...parsed,
+      metaStats: { ...base.metaStats, ...(parsed.metaStats || {}) },
+      resonance: { ...(parsed.resonance || {}) },
+      startingLoadout: { ...base.startingLoadout, ...(parsed.startingLoadout || {}) },
+      keybinds: { ...base.keybinds, ...(parsed.keybinds || {}) }
+    };
+    // Ensure all 3 Common starter weapons are always unlocked
+    for (const w of WEAPONS) {
+      if (w.starter && !merged.unlockedWeapons.includes(w.id)) {
+        merged.unlockedWeapons.push(w.id);
+      }
+    }
+    return merged;
+  } catch {
+    return createDefaultMetaSave();
+  }
+}
+
+export function saveMetaSave(meta) {
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(meta));
+  } catch (e) {
+    console.warn('Save failed:', e);
+  }
+}
+
+export function getAllocatedMetaPoints(meta) {
+  return Object.values(meta.metaStats || {}).reduce((a, b) => a + b, 0);
+}
+
+export function allocateMetaStat(meta, statKey, delta) {
+  const cur = meta.metaStats[statKey] || 0;
+  const next = cur + delta;
+  if (next < 0 || next > 6) return false; // Max 6 points per stat!
+  const budget = getMetaSkillPointBudget(meta.metaLevel);
+  const used = getAllocatedMetaPoints(meta);
+  if (delta > 0 && used + delta > budget) return false;
+  meta.metaStats[statKey] = next;
+  saveMetaSave(meta);
+  return true;
+}
+
+export function resetMetaStats(meta) {
+  for (const k of Object.keys(meta.metaStats)) meta.metaStats[k] = 0;
+  saveMetaSave(meta);
+}
+
+// Fast, rewarding off-game Meta XP curve (Lv.1 -> 55 XP, smooth climb to Lv.100!)
+export function getMetaXpRequired(metaLevel) {
+  return 40 + Math.max(1, metaLevel || 1) * 15;
+}
+
+export function addMetaXpAndGold(meta, xpGain, goldGain) {
+  meta.gold = Math.max(0, Math.round((meta.gold || 0) + goldGain));
+  meta.metaXp = (meta.metaXp || 0) + xpGain;
+  let leveledUp = false;
+  while (meta.metaLevel < 100) {
+    const req = getMetaXpRequired(meta.metaLevel);
+    if (meta.metaXp >= req) {
+      meta.metaXp -= req;
+      meta.metaLevel += 1;
+      leveledUp = true;
+    } else {
+      break;
+    }
+  }
+  saveMetaSave(meta);
+  return leveledUp;
+}
+
+// Record Boss Legendary/Mythic Resonance (+1) or convert overflow into Gold!
+export function grantBossWeaponResonance(meta, weaponId) {
+  const wDef = WEAPON_MAP[weaponId];
+  if (!wDef) return { status: 'invalid', goldBonus: 0 };
+
+  const isMythic = wDef.rarity === 'mythic';
+  const cap = isMythic ? RESONANCE_CAP.mythic : RESONANCE_CAP.legendary;
+  const overflowGold = isMythic ? RESONANCE_OVERFLOW_GOLD.mythic : RESONANCE_OVERFLOW_GOLD.legendary;
+
+  if (meta.unlockedWeapons.includes(weaponId) || (meta.resonance[weaponId] || 0) >= cap) {
+    meta.resonance[weaponId] = cap;
+    if (!meta.unlockedWeapons.includes(weaponId)) meta.unlockedWeapons.push(weaponId);
+    meta.gold += overflowGold;
+    saveMetaSave(meta);
+    return { status: 'overflow_gold', goldBonus: overflowGold, current: cap, cap };
+  }
+
+  meta.resonance[weaponId] = (meta.resonance[weaponId] || 0) + 1;
+  const cur = meta.resonance[weaponId];
+  let unlockedNow = false;
+  if (cur >= cap) {
+    if (!meta.unlockedWeapons.includes(weaponId)) {
+      meta.unlockedWeapons.push(weaponId);
+    }
+    unlockedNow = true;
+  }
+  saveMetaSave(meta);
+  return { status: unlockedNow ? 'unlocked_now' : 'progress', goldBonus: 0, current: cur, cap };
+}
+
+// Extract <= Epic crafted/obtained weapons permanently (even on team wipe!)
+export function extractCraftedWeaponsToMeta(meta, weaponIds) {
+  const newlyUnlocked = [];
+  for (const wId of weaponIds) {
+    const wDef = WEAPON_MAP[wId];
+    if (!wDef) continue;
+    if (wDef.rarity === 'legendary' || wDef.rarity === 'mythic') continue;
+    if (!meta.unlockedWeapons.includes(wId)) {
+      meta.unlockedWeapons.push(wId);
+      newlyUnlocked.push(wDef.name);
+    }
+  }
+  saveMetaSave(meta);
+  return newlyUnlocked;
+}
+
+export function validateStartingLoadout(meta) {
+  const lo = meta.startingLoadout;
+  lo.mainWeapons = (lo.mainWeapons || []).filter(id => meta.unlockedWeapons.includes(id)).slice(0, 3);
+  // Allow 0 Main Weapons (Unarmed Fist 1 DMG, 0 Cost)!
+  lo.offhands = (lo.offhands || []).filter(id => meta.unlockedWeapons.includes(id)).slice(0, 2);
+  lo.spells = (lo.spells || []).filter(id => meta.unlockedSpells.includes(id)).slice(0, MAX_TACTICAL_SLOTS);
+  lo.abilityItems = (lo.abilityItems || []).filter(id => meta.unlockedAbilityItems.includes(id)).slice(0, MAX_ABILITY_ITEMS);
+  lo.perks = (lo.perks || []).filter(id => meta.unlockedPerks.includes(id));
+  while (computeLoadoutCost(lo) > MAX_COST && lo.perks.length > 0) lo.perks.pop();
+  while (computeLoadoutCost(lo) > MAX_COST && lo.abilityItems.length > 0) lo.abilityItems.pop();
+  while (computeLoadoutCost(lo) > MAX_COST && lo.spells.length > 0) lo.spells.pop();
+  while (computeLoadoutCost(lo) > MAX_COST && lo.offhands.length > 0) lo.offhands.pop();
+  while (computeLoadoutCost(lo) > MAX_COST && lo.mainWeapons.length > 0) lo.mainWeapons.pop();
+}

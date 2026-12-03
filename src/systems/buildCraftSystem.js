@@ -1,0 +1,273 @@
+// Grid Building System ([B]) & Elemental Crystal Forging System ([C])
+import { TILE_SIZE, WORLD_TILES, ELEMENTS, MAX_MAIN_WEAPONS, MAX_OFFHANDS } from '../constants.js';
+import { BUILDING_MAP } from '../data/recipes_buildings.js';
+import { WEAPON_MAP } from '../data/weapons.js';
+import { canFitInCost } from '../engine/statsEngine.js';
+
+export function hasResources(bag, costObj) {
+  for (const [mat, req] of Object.entries(costObj || {})) {
+    if ((bag[mat] || 0) < req) return false;
+  }
+  return true;
+}
+
+export function spendResources(bag, costObj) {
+  for (const [mat, req] of Object.entries(costObj || {})) {
+    bag[mat] = Math.max(0, (bag[mat] || 0) - req);
+  }
+}
+
+export function isNearArcaneForge(player, buildings) {
+  for (const b of buildings) {
+    if (b.hp > 0 && b.type === 'arcane_forge') {
+      if (Math.hypot(b.x - player.x, b.y - player.y) <= (b.radius || 260)) return true;
+    }
+  }
+  return false;
+}
+
+export function canPlaceBuildingAtTile(tx, ty, buildingId, player, game) {
+  const bDef = BUILDING_MAP[buildingId];
+  if (!bDef) return { ok: false, reason: '未知建築' };
+  if (tx < 2 || ty < 2 || tx >= WORLD_TILES - 2 || ty >= WORLD_TILES - 2) {
+    return { ok: false, reason: '超出地圖邊界' };
+  }
+  const cx = tx * TILE_SIZE + TILE_SIZE / 2;
+  const cy = ty * TILE_SIZE + TILE_SIZE / 2;
+  if (Math.hypot(cx - player.x, cy - player.y) > 420) {
+    return { ok: false, reason: '距離過遠' };
+  }
+  if (game.world.getResourceAtTile(tx, ty)) {
+    return { ok: false, reason: '已有資源點' };
+  }
+  if (game.buildings.some(b => b.hp > 0 && b.tx === tx && b.ty === ty)) {
+    return { ok: false, reason: '此格已有建築' };
+  }
+  if (bDef.solid) {
+    for (const p of game.players) {
+      if (!p.downed && Math.hypot(p.x - cx, p.y - cy) < 36) {
+        return { ok: false, reason: '與角色重疊' };
+      }
+    }
+    for (const m of game.monsters) {
+      if (!m.dead && Math.hypot(m.x - cx, m.y - cy) < 38) {
+        return { ok: false, reason: '有魔物阻擋' };
+      }
+    }
+  }
+  if (!hasResources(game.sharedResources, bDef.cost)) {
+    return { ok: false, reason: '資源不足' };
+  }
+  return { ok: true, reason: '可建造' };
+}
+
+export function placeBuilding(tx, ty, buildingId, player, game) {
+  const check = canPlaceBuildingAtTile(tx, ty, buildingId, player, game);
+  if (!check.ok) {
+    game.spawnFloatingText(player.x, player.y - 36, check.reason, '#FC8181');
+    return false;
+  }
+  const bDef = BUILDING_MAP[buildingId];
+  spendResources(game.sharedResources, bDef.cost);
+
+  const cx = tx * TILE_SIZE + TILE_SIZE / 2;
+  const cy = ty * TILE_SIZE + TILE_SIZE / 2;
+  const bonusLife = player.computed?.arrayBonusSec || 0;
+
+  const bld = {
+    id: game.nextBuildingId++,
+    type: buildingId,
+    name: bDef.name,
+    sprite: bDef.sprite,
+    tx, ty,
+    x: cx, y: cy,
+    hp: bDef.hp,
+    maxHp: bDef.hp + bonusLife * 8,
+    solid: bDef.solid,
+    radius: bDef.radius || 0,
+    range: bDef.range || 0,
+    fireRate: bDef.fireRate || 1.0,
+    fireCd: 0.2,
+    dmg: bDef.dmg || 0,
+    element: bDef.element || null,
+    em: bDef.em || 0,
+    drillTimer: bDef.drillInterval || 9.0,
+    ownerId: player.id,
+    flashTimer: 0
+  };
+  game.buildings.push(bld);
+  game.spawnBurstParticles(cx, cy, '#68D391', 12);
+  game.spawnFloatingText(cx, cy - 28, `建造：${bDef.name}`, '#68D391', true);
+
+  // Placing a Boss Altar immediately summons a Boss wave!
+  if (buildingId === 'boss_altar') {
+    game.summonAltarBoss(cx, cy);
+  }
+
+  game.broadcastNetEvent?.({ type: 'place_building', bld, resources: game.sharedResources });
+  return true;
+}
+
+export function updateBuildings(dt, game) {
+  for (const b of game.buildings) {
+    if (b.hp <= 0) continue;
+    if (b.flashTimer > 0) b.flashTimer = Math.max(0, b.flashTimer - dt);
+
+    // 1. Campfire healing & stamina recovery
+    if (b.type === 'campfire') {
+      b._healAcc = (b._healAcc || 0) + dt;
+      if (b._healAcc >= 1.0) {
+        b._healAcc -= 1.0;
+        for (const p of game.players) {
+          if (Math.hypot(p.x - b.x, p.y - b.y) <= b.radius) {
+            if (!p.downed) {
+              game.healPlayer(p, 4.0, true);
+              p.stamina = Math.min(p.maxStamina || 10000, p.stamina + 500);
+            } else {
+              p.reviveProgress = (p.reviveProgress || 0) + 1.8;
+            }
+          }
+        }
+      }
+    }
+
+    // 2. Array Totem mana regeneration & monster defense shred
+    if (b.type === 'array_totem') {
+      for (const p of game.players) {
+        if (!p.downed && Math.hypot(p.x - b.x, p.y - b.y) <= b.radius) {
+          p.mana = Math.min(p.maxMana || 10000, p.mana + 250 * dt);
+        }
+      }
+      for (const m of game.monsters) {
+        if (!m.dead && Math.hypot(m.x - b.x, m.y - b.y) <= b.radius) {
+          m.effects.totem_shred = 0.5;
+        }
+      }
+    }
+
+    // 3. Automated Crystal Drill
+    if (b.type === 'crystal_drill') {
+      b.drillTimer -= dt;
+      if (b.drillTimer <= 0) {
+        b.drillTimer = 9.0;
+        const biome = game.world.getBiomeAtPx(b.x, b.y);
+        const pool = biome >= 3
+          ? ['crystal_light', 'crystal_dark', 'crystal_fire', 'crystal_water']
+          : ['crystal_fire', 'crystal_water', 'crystal_wind', 'crystal_earth'];
+        const pick = pool[Math.floor(Math.random() * pool.length)];
+        game.sharedResources[pick] = (game.sharedResources[pick] || 0) + 2;
+        game.sharedResources.iron = (game.sharedResources.iron || 0) + 2;
+        game.spawnFloatingText(b.x, b.y - 32, `鑽探產出 +2 魔晶 & +2 鐵礦`, '#F6E05E', true);
+        // Attract a small raider pack toward the drill
+        game.spawnDrillRaiders?.(b.x, b.y);
+      }
+    }
+
+    // 4. Arrow Turret & Elemental Crystal Towers
+    if (b.range > 0 && b.dmg > 0) {
+      b.fireCd -= dt;
+      if (b.fireCd <= 0) {
+        let best = null;
+        let bestDist = b.range;
+        for (const m of game.monsters) {
+          if (m.dead) continue;
+          const d = Math.hypot(m.x - b.x, m.y - b.y);
+          if (d <= bestDist) {
+            bestDist = d;
+            best = m;
+          }
+        }
+        if (best) {
+          b.fireCd = b.fireRate;
+          const ang = Math.atan2(best.y - b.y, best.x - b.x);
+          const col = b.element ? ELEMENTS[b.element].color : '#ECC94B';
+          const emPayload = b.element ? { [b.element]: b.em } : null;
+          game.spawnProjectile({
+            x: b.x, y: b.y - 10,
+            vx: Math.cos(ang) * 560,
+            vy: Math.sin(ang) * 560,
+            dmg: b.dmg,
+            em: emPayload,
+            color: col,
+            radius: 6,
+            maxDist: b.range + 40,
+            fromTeam: true,
+            ownerPlayer: game.localPlayer
+          });
+        } else {
+          b.fireCd = 0.25;
+        }
+      }
+    }
+  }
+  game.buildings = game.buildings.filter(b => b.hp > 0);
+}
+
+export function executeCraftingRecipe(recipe, player, game) {
+  if (recipe.requiresForge && !isNearArcaneForge(player, game.buildings)) {
+    return { ok: false, msg: '需靠近已建造的「奧術鍛造台」才可鍛造精良/史詩裝備！' };
+  }
+  if (!hasResources(game.sharedResources, recipe.cost)) {
+    return { ok: false, msg: '共享隊伍素材或屬性魔晶不足！' };
+  }
+
+  if (recipe.type === 'weapon') {
+    const wId = recipe.weaponId;
+    const wDef = WEAPON_MAP[wId];
+    if (!wDef) return { ok: false, msg: '未知武器配方' };
+
+    const alreadyOwned =
+      player.backpack.weapons.includes(wId) ||
+      player.loadout.mainWeapons.includes(wId) ||
+      player.loadout.offhands.includes(wId);
+    if (alreadyOwned) {
+      return { ok: false, msg: `本局已擁有「${wDef.name}」（固定屬性不重複鍛造）！` };
+    }
+
+    spendResources(game.sharedResources, recipe.cost);
+
+    // Unlock for permanent extraction (<= Epic always extracted even on wipe!)
+    game.unlockWeaponForExtraction(wId);
+
+    // Auto-equip if slot & Cost 20 permit; otherwise store in Unlimited In-Run Backpack!
+    let equippedWhere = '局內背包';
+    if (wDef.category === 'shield') {
+      if (player.loadout.offhands.length < MAX_OFFHANDS && canFitInCost(player.loadout, wDef.cost)) {
+        player.loadout.offhands.push(wId);
+        equippedWhere = '副手裝備欄';
+      } else {
+        player.backpack.weapons.push(wId);
+      }
+    } else {
+      if (player.loadout.mainWeapons.length < MAX_MAIN_WEAPONS && canFitInCost(player.loadout, wDef.cost)) {
+        player.loadout.mainWeapons.push(wId);
+        equippedWhere = '主武器快捷欄';
+      } else {
+        player.backpack.weapons.push(wId);
+      }
+    }
+
+    game.recomputePlayer(player);
+    game.spawnFloatingText(player.x, player.y - 40, `鍛造成功：${wDef.name}!`, '#FFAA00', true);
+    game.spawnBurstParticles(player.x, player.y, '#FFAA00', 18);
+    return { ok: true, msg: `成功鍛造「${wDef.name}」→ 已放入${equippedWhere}（並登錄永久帶出）！` };
+  }
+
+  // Field Consumables
+  spendResources(game.sharedResources, recipe.cost);
+  if (recipe.effect === 'heal_45') {
+    game.healPlayer(player, 45);
+  } else if (recipe.effect === 'mana_ult') {
+    player.mana = player.maxMana || 10000;
+    player.stamina = player.maxStamina || 10000;
+    game.gainUltimateEnergy(player, 10);
+  } else if (recipe.effect === 'repair_buildings') {
+    for (const b of game.buildings) {
+      if (Math.hypot(b.x - player.x, b.y - player.y) <= 360) {
+        b.hp = b.maxHp;
+      }
+    }
+    game.spawnFloatingText(player.x, player.y - 36, '周圍建築已滿額修復！', '#68D391', true);
+  }
+  return { ok: true, msg: `已合成並使用「${recipe.name}」！` };
+}

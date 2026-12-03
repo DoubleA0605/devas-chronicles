@@ -1,0 +1,10 @@
+{
+  "name": "devas-chronicles-web",
+  "version": "1.0.0",
+  "description": "Devas 2D Top-Down Roguelike Survival & Crafting Web Game (1-5P Co-op)",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "node server.mjs"
+  }
+}

@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Devas Chronicles — 2D 俯視角肉鴿生存建造 × 武器養成 (1–5P Co-op)</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- ==================== 局外養成整備大廳 (Meta Hub) ==================== -->
+  <section id="meta-hub">
+    <header class="hub-top">
+      <div class="hub-title">
+        <h1>DEVAS CHRONICLES</h1>
+        <small>原版 3D 武器像素圖鑑 · 2x 極速預設自動攻擊 · 10 大首領共鳴 · 1–5P 連線共享</small>
+      </div>
+      <div id="meta-header-stats" class="header-pills"></div>
+    </header>
+
+    <div class="coop-bar">
+      <label class="coop-field">ID <input id="inp-player-name" type="text" maxlength="16" value="冒險者" /></label>
+      <label class="coop-field">房號 <input id="inp-room-code" type="text" maxlength="8" value="DEVAS1" style="width:82px;" /></label>
+      <button class="btn-sm gold-btn" id="btn-host-room">👑 建立房間</button>
+      <button class="btn-sm" id="btn-join-room">加入房間</button>
+      <button class="btn-sm alt hidden" id="btn-leave-room">離開</button>
+      <label class="coop-field" id="lbl-ai-companions">AI
+        <select id="sel-ai-companions">
+          <option value="0">0 AI</option>
+          <option value="1">1 AI</option>
+          <option value="2">2 AI</option>
+          <option value="4">4 AI (五人光環)</option>
+        </select>
+      </label>
+      <div id="coop-roster-strip" class="roster-strip"></div>
+      <span id="coop-status-text" class="muted">單人模式就緒</span>
+      <button class="btn-primary" id="btn-start-run" style="margin-left:auto;">START RUN 出擊</button>
+    </div>
+
+    <nav class="hub-tabs" id="meta-nav-tabs">
+      <button class="tab-btn active" data-meta-tab="armory"><span class="tab-ico" data-ico="cat_weapon"></span> 武器庫與配裝</button>
+      <button class="tab-btn" data-meta-tab="stats_ult"><span class="tab-ico" data-ico="hud_ult"></span> 六維 & 大絕</button>
+      <button class="tab-btn" data-meta-tab="shop"><span class="tab-ico" data-ico="ico_gold"></span> 金幣商店</button>
+      <button class="tab-btn" data-meta-tab="settings"><span class="tab-ico" data-ico="cat_support"></span> 快捷改鍵</button>
+    </nav>
+
+    <main id="meta-tab-body" data-scroll-id="meta-body"></main>
+  </section>
+
+  <!-- ==================== 局內即時戰鬥與建造 HUD ==================== -->
+  <section id="inrun-hud" class="hidden">
+    <div class="hud-topleft">
+      <div class="bar-row">
+        <span class="bar-ico" data-ico="hud_heart"></span>
+        <div class="bar-wrap"><div id="bar-hp" class="bar-fill hp"></div><div id="txt-hp" class="bar-text">HP</div></div>
+      </div>
+      <div class="bar-row">
+        <span class="bar-ico" data-ico="cat_mana"></span>
+        <div class="bar-wrap">
+          <div id="bar-mana" class="bar-fill mana"></div>
+          <div id="bar-basemana-mark" title="BaseMana 自動回充線 (按住 Shift 聚魔)"></div>
+          <div id="txt-mana" class="bar-text">Mana</div>
+        </div>
+      </div>
+      <div class="bar-row">
+        <span class="bar-ico" data-ico="ico_stamina"></span>
+        <div class="bar-wrap"><div id="bar-stamina" class="bar-fill stam"></div><div id="txt-stamina" class="bar-text">Stamina</div></div>
+      </div>
+      <div class="bar-row">
+        <span class="bar-ico" data-ico="hud_ult"></span>
+        <div class="bar-wrap"><div id="bar-ult" class="bar-fill ult"></div><div id="txt-ult" class="bar-text">Ultimate</div></div>
+      </div>
+      <div class="bar-row">
+        <span class="bar-ico" data-ico="eff_sword"></span>
+        <div class="bar-wrap"><div id="bar-xp" class="bar-fill xp"></div><div id="txt-xp" class="bar-text">Lv.1</div></div>
+      </div>
+      <div id="hud-active-effects"></div>
+      <div id="hud-squad-list" class="squad-list"></div>
+    </div>
+
+    <div class="hud-topcenter">
+      <div id="hud-timer">00:00 / 25:00</div>
+      <div id="hud-biome"></div>
+    </div>
+
+    <div class="hud-topright">
+      <canvas id="minimap-canvas" width="156" height="156"></canvas>
+      <div id="hud-resources"></div>
+    </div>
+
+    <div class="hud-bottom">
+      <div id="hud-hotbar-slots"></div>
+      <div class="hud-menu-btns">
+        <button class="hud-icon-btn" id="hud-btn-build" title="建造選單 [B]"><span data-ico="bld_arrow_turret"></span><kbd>B</kbd></button>
+        <button class="hud-icon-btn" id="hud-btn-craft" title="魔晶鍛造 [C]"><span data-ico="bld_forge"></span><kbd>C</kbd></button>
+        <button class="hud-icon-btn" id="hud-btn-backpack" title="無限背包與配裝 [Tab]"><span data-ico="cat_weapon"></span><kbd>Tab</kbd></button>
+        <button class="hud-icon-btn warn" id="hud-btn-retreat" title="提前撤離結算"><span data-ico="flag_blue"></span><kbd>撤離</kbd></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 局內彈出面板 ([B] / [C] / [Tab]) -->
+  <div id="inrun-panel-overlay" class="hidden">
+    <div id="inrun-panel-content" data-scroll-id="inrun-panel"></div>
+  </div>
+
+  <!-- 升級三選一卡片 -->
+  <div id="levelup-modal" class="hidden"></div>
+
+  <!-- 勝利或團滅保底結算畫面 -->
+  <div id="settlement-modal" class="hidden"></div>
+
+  <!-- 頂部浮動通知 -->
+  <div id="toast-banner" class="hidden"></div>
+
+  <script src="./bundle.js"></script>
+</body>
+</html>
