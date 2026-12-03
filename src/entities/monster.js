@@ -1,6 +1,7 @@
 // Monster & 10 Distinct Boss Definitions, Multi-Pattern Boss AI, Phase 2 Enrage, Telegraphs & Perfect Parry Flash
 import { createAffinityState, tickEntityElementEffects } from '../engine/elementSystem.js';
 import { WORLD_PX, TILE_SIZE } from '../constants.js';
+import { applyBossBuildingHit } from '../systems/buildCraftSystem.js';
 
 export const MONSTER_DEFS = {
   slime_water: {
@@ -143,12 +144,23 @@ export const BOSS_ATTACK_GUIDE = {
   proto_snipe:      ['🎯 破滅磁軌神箭', '💠 軌道八向光束矩陣', '🚀 過載全彈齊射']
 };
 
+export function getBossStageStrengthMult(timeSec = 0) {
+  // Every next 5 min, Bosses are +10%, +20%, +30%, +50%, +100% stronger than normal!
+  if (timeSec >= 1500) return 2.00;
+  if (timeSec >= 1200) return 1.50;
+  if (timeSec >= 900)  return 1.30;
+  if (timeSec >= 600)  return 1.20;
+  if (timeSec >= 300)  return 1.10;
+  return 1.00;
+}
+
 export function createMonsterEntity(idNum, defId, x, y, timeSec = 0, playerCount = 1) {
   const def = MONSTER_DEFS[defId] || MONSTER_DEFS.slime_water;
   const timeMult = 1 + (timeSec / 600) * 0.45;
   const fiveMinMult = Math.pow(1.05, Math.floor(Math.max(0, timeSec) / 300)); // Every 5 min: +5% HP & DMG!
+  const bossStageMult = def.isBoss ? getBossStageStrengthMult(timeSec) : 1.0;
   const coopMult = 1 + (Math.max(1, playerCount) - 1) * 0.32;
-  const hpScaled = Math.round(def.hp * timeMult * fiveMinMult * coopMult);
+  const hpScaled = Math.round(def.hp * timeMult * fiveMinMult * bossStageMult * coopMult);
   const affState = createAffinityState(def.isBoss ? 500 : def.affinityBase);
 
   return {
@@ -170,7 +182,7 @@ export function createMonsterEntity(idNum, defId, x, y, timeSec = 0, playerCount
     maxHp: hpScaled,
     hp: hpScaled,
     def: def.def + Math.floor(timeSec / 180) * 3,
-    dmg: def.dmg * (1 + (timeSec / 900) * 0.40) * fiveMinMult,
+    dmg: def.dmg * (1 + (timeSec / 900) * 0.40) * fiveMinMult * bossStageMult,
     speed: def.speed,
     ranged: def.ranged,
     projElement: def.projElement || null,
@@ -268,12 +280,10 @@ function fireBossBeam(m, angle, range, dmgMult, color, emObj, game) {
   const ex = m.x + Math.cos(angle) * range;
   const ey = m.y + Math.sin(angle) * range;
   game.spawnLightningArc(m.x, m.y, ex, ey, color);
-  // Boss attacks destroy player buildings along the beam!
+  // Boss attacks destroy player buildings along the beam (Bedrock Wall requires 5 Boss hits)!
   for (const b of (game.buildings || [])) {
     if (b.hp > 0 && pointToSegDist(b.x, b.y, m.x, m.y, ex, ey) <= 34) {
-      b.hp = 0;
-      game.createExplosionRing?.(b.x, b.y, 64, '#FF4D36');
-      game.spawnFloatingText?.(b.x, b.y - 20, '💥 建築被首領摧毀!', '#FF4D36', true);
+      applyBossBuildingHit(b, game, '💥 建築被首領摧毀!');
     }
   }
   const enrMult = m.bossEnraged ? 1.22 : 1.0;
@@ -464,9 +474,13 @@ export function updateMonsters(dt, game) {
         m.atkCd -= dt * atkSlowMult;
         if (m.atkCd <= 0) {
           m.atkCd = 1.0;
-          blockedBuilding.hp -= m.dmg * 0.85;
-          blockedBuilding.flashTimer = 0.12;
-          game.spawnFloatingText(blockedBuilding.x, blockedBuilding.y - 16, `-${Math.round(m.dmg * 0.85)}`, '#FC8181');
+          if (m.isBoss) {
+            applyBossBuildingHit(blockedBuilding, game, '💥 建築被首領衝撞摧毀!');
+          } else {
+            blockedBuilding.hp -= m.dmg * 0.85;
+            blockedBuilding.flashTimer = 0.12;
+            game.spawnFloatingText(blockedBuilding.x, blockedBuilding.y - 16, `-${Math.round(m.dmg * 0.85)}`, '#FC8181');
+          }
         }
       } else {
         m.x = Math.max(48, Math.min(WORLD_PX - 48, nx));

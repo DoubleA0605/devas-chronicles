@@ -138,7 +138,7 @@ export const WEAPONS = [
     stats: { dmg: 5.0, atkSpd: 0.8, range: 116, spd: 10, em_light: 5.0, weight: 280 },
     lore: '吞噬靈魂，將其化作鐮刀的一部分。',
     abilities: [
-      S('被動', '聚魂者 Divine Soul', '每次擊殺都會增加 1 點 DMG（最多 5 次，✪ 星數顯示）。滿 5 星時 -30 HP 並追加 7.0 暗屬性 EM（源碼）。倒地後重置。'),
+      S('被動', '聚魂者 Divine Soul', '每次擊殺都會增加 0.1 點基礎 DMG（最多 1000 級，✪ 等級顯示）。達 5 級起追加 7.0 暗屬性 EM，不再扣除最大 HP！倒地後重置。'),
       S('被動', '嗜魂者 Soul Seeker', '當自身血量低於 30% 時，增加 15 DEF 及 1 DMG。')
     ]
   },
@@ -307,7 +307,7 @@ export const WEAPONS = [
   {
     id: 'an_utu', code: 5020, name: '安烏圖的顯現', en: 'Manifestation of An-Utu',
     category: 'melee', subtype: 'greatsword', cost: 13, rarity: 'legendary', sprite: 'wpn_an_utu',
-    stats: { dmg: 2.0, atkSpd: 1.0, range: 120, hp: 50, em_fire: 3.0, weight: 480 },
+    stats: { dmg: 2.0, atkSpd: 1.0, range: 120, hpPct: 50, em_fire: 3.0, weight: 480 },
     activeE: { name: '為「祂」而獻祭', cd: 20.0, duration: 15.0 },
     lore: '應當敬畏神，做好覺悟！因那沙瑪什審判之時已經到了。',
     abilities: [
@@ -579,6 +579,7 @@ export function getWeaponStatLine(w) {
   if (s.loadTime) parts.push(`${Math.max(0.08, s.loadTime * BOW_LT_FACTOR).toFixed(2)}s LT`);
   if (s.magicDmg) parts.push(`${+(s.magicDmg * MAGIC_DMG_MULT).toFixed(1)} MDMG`);
   if (s.hp) parts.push(`${s.hp > 0 ? '+' : ''}${s.hp} HP`);
+  if (s.hpPct) parts.push(`+${s.hpPct}% 最大 HP`);
   if (s.def) parts.push(`+${s.def} DEF`);
   if (s.spd) parts.push(`${s.spd > 0 ? '+' : ''}${s.spd}% SPD`);
   if (s.baseMana) parts.push(`+${s.baseMana} Mana`);

@@ -8383,6 +8383,12 @@ const BUILDINGS = [
     desc: '高耐久重型防壁，能長時間抵擋精英怪群與首領衝撞。'
   },
   {
+    id: 'bedrock_wall', name: '基岩城牆 Bedrock Wall', sprite: 'bld_bedrock_wall',
+    hp: 2500, solid: true, bossHits: 5,
+    cost: { stone: 24, iron: 12, crystal_earth: 2 },
+    desc: '【極限重裝防線】超硬基岩構築的終極城牆！首領彈幕、光束或近戰需命中 5 次才可將其摧毀！'
+  },
+  {
     id: 'arrow_turret', name: '物理箭塔 Arrow Turret', sprite: 'bld_arrow_turret',
     hp: 260, solid: true, range: 360, fireRate: 0.45, dmg: 5.5,
     cost: { wood: 12, stone: 10, iron: 3 },
@@ -8417,6 +8423,18 @@ const BUILDINGS = [
     hp: 320, solid: true, radius: 280,
     cost: { wood: 10, stone: 10, crystal_light: 2, crystal_water: 2 },
     desc: '陣地聖物：範圍內隊友獲得 +35 DEF、每秒 +250 Mana，且範圍內怪物防禦 -20%！'
+  },
+  {
+    id: 'tree_cutter', name: '自動伐木機 Tree Cutter', sprite: 'bld_tree_cutter',
+    hp: 260, solid: true, harvestInterval: 5.0,
+    cost: { wood: 8, stone: 6, iron: 2 },
+    desc: '【自動採集】每 5 秒自動鋸木並為隊伍共享倉庫產出 +3 木材，輕鬆維持前線建設與藥水補給。'
+  },
+  {
+    id: 'stone_miner', name: '自動採石機 Stone Miner', sprite: 'bld_stone_miner',
+    hp: 300, solid: true, harvestInterval: 5.0,
+    cost: { wood: 6, stone: 10, iron: 4 },
+    desc: '【自動採集】每 5 秒自動鑿岩並為隊伍共享倉庫產出 +3 石礦（45% 機率額外獲得 +1 鐵礦）。'
   },
   {
     id: 'crystal_drill', name: '自動魔晶鑽探機 Crystal Drill', sprite: 'bld_drill',
@@ -8653,7 +8671,7 @@ const WEAPONS = [
     stats: { dmg: 5.0, atkSpd: 0.8, range: 116, spd: 10, em_light: 5.0, weight: 280 },
     lore: '吞噬靈魂，將其化作鐮刀的一部分。',
     abilities: [
-      S('被動', '聚魂者 Divine Soul', '每次擊殺都會增加 1 點 DMG（最多 5 次，✪ 星數顯示）。滿 5 星時 -30 HP 並追加 7.0 暗屬性 EM（源碼）。倒地後重置。'),
+      S('被動', '聚魂者 Divine Soul', '每次擊殺都會增加 0.1 點基礎 DMG（最多 1000 級，✪ 等級顯示）。達 5 級起追加 7.0 暗屬性 EM，不再扣除最大 HP！倒地後重置。'),
       S('被動', '嗜魂者 Soul Seeker', '當自身血量低於 30% 時，增加 15 DEF 及 1 DMG。')
     ]
   },
@@ -8822,7 +8840,7 @@ const WEAPONS = [
   {
     id: 'an_utu', code: 5020, name: '安烏圖的顯現', en: 'Manifestation of An-Utu',
     category: 'melee', subtype: 'greatsword', cost: 13, rarity: 'legendary', sprite: 'wpn_an_utu',
-    stats: { dmg: 2.0, atkSpd: 1.0, range: 120, hp: 50, em_fire: 3.0, weight: 480 },
+    stats: { dmg: 2.0, atkSpd: 1.0, range: 120, hpPct: 50, em_fire: 3.0, weight: 480 },
     activeE: { name: '為「祂」而獻祭', cd: 20.0, duration: 15.0 },
     lore: '應當敬畏神，做好覺悟！因那沙瑪什審判之時已經到了。',
     abilities: [
@@ -9094,6 +9112,7 @@ function getWeaponStatLine(w) {
   if (s.loadTime) parts.push(`${Math.max(0.08, s.loadTime * BOW_LT_FACTOR).toFixed(2)}s LT`);
   if (s.magicDmg) parts.push(`${+(s.magicDmg * MAGIC_DMG_MULT).toFixed(1)} MDMG`);
   if (s.hp) parts.push(`${s.hp > 0 ? '+' : ''}${s.hp} HP`);
+  if (s.hpPct) parts.push(`+${s.hpPct}% 最大 HP`);
   if (s.def) parts.push(`+${s.def} DEF`);
   if (s.spd) parts.push(`${s.spd > 0 ? '+' : ''}${s.spd}% SPD`);
   if (s.baseMana) parts.push(`+${s.baseMana} Mana`);
@@ -9562,9 +9581,8 @@ function computePlayerStats(player, allies = [], activeArrays = []) {
 
   // Lore-exact Weapon Passives
   if (mainWpn.id === 'soul_scythe') {
-    const stars = Math.min(5, player.scytheStars || 0);
+    const stars = Math.min(1000, player.scytheStars || 0);
     if (stars >= 5) {
-      maxHp -= 30;
       em.dark += 7.0;
     }
     if (hpRatio < 0.30) def += 15;
@@ -9920,6 +9938,12 @@ function computePlayerStats(player, allies = [], activeArrays = []) {
     speedPct += 20;
   }
 
+  if (ms.hpPct) {
+    maxHp *= (1 + ms.hpPct / 100);
+  }
+  if (offWpn?.offhandStats?.hpPct) {
+    maxHp *= (1 + offWpn.offhandStats.hpPct / 100);
+  }
   maxHp = Math.max(20, Math.round(maxHp));
   maxMana = Math.max(baseMana, Math.round(maxMana));
   speedPct = Math.max(25, speedPct);
@@ -9927,9 +9951,9 @@ function computePlayerStats(player, allies = [], activeArrays = []) {
   // Base Melee Damage with Lore-Exact Weapon Passives
   let baseMeleeDmg = ms.dmg ?? 1.5;
   if (mainWpn.id === 'soul_scythe') {
-    // Divine Soul: +1.5 DMG per star in code (lore text says +1 DMG, code 5 -> 6.5 -> 8 -> 9.5 -> 11 -> 12.5); Soul Seeker <30% HP: +1.5 DMG
-    const stars = Math.min(5, player.scytheStars || 0);
-    baseMeleeDmg += stars * 1.5 + (hpRatio < 0.30 ? 1.5 : 0);
+    // Divine Soul: +0.1 DMG per level (up to 1000 levels, no HP penalty!); Soul Seeker <30% HP: +1.5 DMG
+    const stars = Math.min(1000, player.scytheStars || 0);
+    baseMeleeDmg += stars * 0.1 + (hpRatio < 0.30 ? 1.5 : 0);
   }
   if (mainWpn.id === 'excalibur' && hpRatio < 0.51) baseMeleeDmg += 3.0;
   if (mainWpn.id === 'muramasa') {
@@ -9982,6 +10006,7 @@ __exports.computePlayerStats = computePlayerStats;
 // Monster & 10 Distinct Boss Definitions, Multi-Pattern Boss AI, Phase 2 Enrage, Telegraphs & Perfect Parry Flash
 const { createAffinityState, tickEntityElementEffects } = __require("./engine/elementSystem.js");
 const { WORLD_PX, TILE_SIZE } = __require("./constants.js");
+const { applyBossBuildingHit } = __require("./systems/buildCraftSystem.js");
 
 const MONSTER_DEFS = {
   slime_water: {
@@ -10124,12 +10149,23 @@ const BOSS_ATTACK_GUIDE = {
   proto_snipe:      ['🎯 破滅磁軌神箭', '💠 軌道八向光束矩陣', '🚀 過載全彈齊射']
 };
 
+function getBossStageStrengthMult(timeSec = 0) {
+  // Every next 5 min, Bosses are +10%, +20%, +30%, +50%, +100% stronger than normal!
+  if (timeSec >= 1500) return 2.00;
+  if (timeSec >= 1200) return 1.50;
+  if (timeSec >= 900)  return 1.30;
+  if (timeSec >= 600)  return 1.20;
+  if (timeSec >= 300)  return 1.10;
+  return 1.00;
+}
+
 function createMonsterEntity(idNum, defId, x, y, timeSec = 0, playerCount = 1) {
   const def = MONSTER_DEFS[defId] || MONSTER_DEFS.slime_water;
   const timeMult = 1 + (timeSec / 600) * 0.45;
   const fiveMinMult = Math.pow(1.05, Math.floor(Math.max(0, timeSec) / 300)); // Every 5 min: +5% HP & DMG!
+  const bossStageMult = def.isBoss ? getBossStageStrengthMult(timeSec) : 1.0;
   const coopMult = 1 + (Math.max(1, playerCount) - 1) * 0.32;
-  const hpScaled = Math.round(def.hp * timeMult * fiveMinMult * coopMult);
+  const hpScaled = Math.round(def.hp * timeMult * fiveMinMult * bossStageMult * coopMult);
   const affState = createAffinityState(def.isBoss ? 500 : def.affinityBase);
 
   return {
@@ -10151,7 +10187,7 @@ function createMonsterEntity(idNum, defId, x, y, timeSec = 0, playerCount = 1) {
     maxHp: hpScaled,
     hp: hpScaled,
     def: def.def + Math.floor(timeSec / 180) * 3,
-    dmg: def.dmg * (1 + (timeSec / 900) * 0.40) * fiveMinMult,
+    dmg: def.dmg * (1 + (timeSec / 900) * 0.40) * fiveMinMult * bossStageMult,
     speed: def.speed,
     ranged: def.ranged,
     projElement: def.projElement || null,
@@ -10249,12 +10285,10 @@ function fireBossBeam(m, angle, range, dmgMult, color, emObj, game) {
   const ex = m.x + Math.cos(angle) * range;
   const ey = m.y + Math.sin(angle) * range;
   game.spawnLightningArc(m.x, m.y, ex, ey, color);
-  // Boss attacks destroy player buildings along the beam!
+  // Boss attacks destroy player buildings along the beam (Bedrock Wall requires 5 Boss hits)!
   for (const b of (game.buildings || [])) {
     if (b.hp > 0 && pointToSegDist(b.x, b.y, m.x, m.y, ex, ey) <= 34) {
-      b.hp = 0;
-      game.createExplosionRing?.(b.x, b.y, 64, '#FF4D36');
-      game.spawnFloatingText?.(b.x, b.y - 20, '💥 建築被首領摧毀!', '#FF4D36', true);
+      applyBossBuildingHit(b, game, '💥 建築被首領摧毀!');
     }
   }
   const enrMult = m.bossEnraged ? 1.22 : 1.0;
@@ -10445,9 +10479,13 @@ function updateMonsters(dt, game) {
         m.atkCd -= dt * atkSlowMult;
         if (m.atkCd <= 0) {
           m.atkCd = 1.0;
-          blockedBuilding.hp -= m.dmg * 0.85;
-          blockedBuilding.flashTimer = 0.12;
-          game.spawnFloatingText(blockedBuilding.x, blockedBuilding.y - 16, `-${Math.round(m.dmg * 0.85)}`, '#FC8181');
+          if (m.isBoss) {
+            applyBossBuildingHit(blockedBuilding, game, '💥 建築被首領衝撞摧毀!');
+          } else {
+            blockedBuilding.hp -= m.dmg * 0.85;
+            blockedBuilding.flashTimer = 0.12;
+            game.spawnFloatingText(blockedBuilding.x, blockedBuilding.y - 16, `-${Math.round(m.dmg * 0.85)}`, '#FC8181');
+          }
         }
       } else {
         m.x = Math.max(48, Math.min(WORLD_PX - 48, nx));
@@ -10800,6 +10838,7 @@ function executeMonsterSpecialAttack(m, target, game, blinded) {
 __exports.MONSTER_DEFS = MONSTER_DEFS;
 __exports.ALL_BOSS_IDS = ALL_BOSS_IDS;
 __exports.BOSS_ATTACK_GUIDE = BOSS_ATTACK_GUIDE;
+__exports.getBossStageStrengthMult = getBossStageStrengthMult;
 __exports.createMonsterEntity = createMonsterEntity;
 __exports.updateMonsters = updateMonsters;
   };
@@ -10816,7 +10855,7 @@ const { computePlayerStats, applyHyperbolicDefense, applyTrueDefense, canFitInCo
 const { createAffinityState, applyElementalMastery, tickEntityElementEffects, getEffectiveMaxAffinity, bossDebuffDur } = __require("./engine/elementSystem.js");
 const { WorldMap } = __require("./world/worldMap.js");
 const { createMonsterEntity, updateMonsters, ALL_BOSS_IDS } = __require("./entities/monster.js");
-const { canPlaceBuildingAtTile, placeBuilding, updateBuildings } = __require("./systems/buildCraftSystem.js");
+const { canPlaceBuildingAtTile, placeBuilding, updateBuildings, applyBossBuildingHit } = __require("./systems/buildCraftSystem.js");
 const { performPrimaryAttack, performRightClickSkill, fireBowShot, getEffectiveBowLoadTime, triggerShieldBlockKey, triggerWeaponSkillE, triggerWeaponDoubleE, triggerUltimate, castEquippedSpell, useEquippedGadget, triggerTacticalSlot } = __require("./systems/combatSystem.js");
 const { addMetaXpAndGold, grantBossWeaponResonance, extractCraftedWeaponsToMeta } = __require("./systems/metaSaveSystem.js");
 
@@ -11039,6 +11078,13 @@ class DevasGameEngine {
     });
 
     this.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+    // Disable browser / Windows right-click context menu (Copy, Inspect, etc.) everywhere during in-game!
+    document.addEventListener('contextmenu', (e) => {
+      if (!this.running) return;
+      const tag = e.target?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      e.preventDefault();
+    }, true);
 
     // Mouse Wheel Quick Cycle Main Hand Slots!
     this.canvas.addEventListener('wheel', (e) => {
@@ -11561,6 +11607,7 @@ class DevasGameEngine {
       id: b.id, type: b.type, tx: b.tx, ty: b.ty,
       x: Math.round(b.x), y: Math.round(b.y),
       hp: Math.round(b.hp), maxHp: Math.round(b.maxHp || b.hp),
+      bh: b.bossHitsLeft || 0, mbh: b.maxBossHits || 0,
       ownerId: b.ownerId || ''
     }));
     this.net.send({
@@ -11838,11 +11885,22 @@ class DevasGameEngine {
         }
       }
     } else if (st.mainWpn.id === 'kazeyaiba') {
+      const kazReqLoad = Math.max(0.08, 2.0 * (st.loadTimeMult || 1) * BOW_LT_FACTOR);
+      const hasEnemyInKazBowRange = Boolean(this.getNearestMonster(p.x, p.y, 17 * BLOCK + (st.extraRange || 0) + 80));
+      // Kazeyaiba Auto-Attack uses BOTH Left-Click (melee slash) and Right-Click (bow laser) at the same time!
+      if ((this.mouseDownL || (this.autoAttack && (hasTargetNearMelee || p.stamina > p.maxStamina * 0.4))) && p.atkCd <= 0) {
+        performPrimaryAttack(p, aim, this);
+      }
       if (this.mouseDownR) {
         p.bowCharge += dt;
         p.stamina = Math.max(0, p.stamina - 220 * dt);
-      } else if ((this.mouseDownL || (this.autoAttack && (hasTargetNearMelee || p.stamina > p.maxStamina * 0.4))) && p.atkCd <= 0) {
-        performPrimaryAttack(p, aim, this);
+      } else if (this.autoAttack && (hasEnemyInKazBowRange || p.bowCharge > 0.02)) {
+        p.bowCharge += dt;
+        p.stamina = Math.max(0, p.stamina - 160 * dt);
+        if (p.bowCharge >= kazReqLoad) {
+          fireBowShot(p, aim, p.bowCharge, this, true);
+          p.bowCharge = 0;
+        }
       }
     } else if (st.mainWpn.category === 'wand' && st.mainWpn.subtype !== 'hive') {
       const wantHeal = st.mainWpn.subtype === 'healing_wand' && p.hp < p.maxHp * 0.95;
@@ -12090,16 +12148,13 @@ class DevasGameEngine {
           }
         }
       } else {
-        // Enemy projectile hitting buildings or players (EVERY Boss bullet instantly destroys any player building!)
+        // Enemy projectile hitting buildings or players (Boss bullets destroy regular buildings in 1 hit; Bedrock Wall takes 5 hits!)
         const isBossBullet = Boolean(pr.sourceMonster?.isBoss);
         for (const b of this.buildings) {
           if (b.hp <= 0) continue;
           if ((isBossBullet || b.solid) && Math.hypot(b.x - pr.x, b.y - pr.y) <= (isBossBullet ? 32 + pr.radius : 28)) {
             if (isBossBullet) {
-              b.hp = 0;
-              this.createExplosionRing(b.x, b.y, 68, '#FF4D36');
-              this.spawnBurstParticles(b.x, b.y, '#FF4D36', 14);
-              this.spawnFloatingText(b.x, b.y - 22, '💥 首領彈幕摧毀建築!', '#FF4D36', true);
+              applyBossBuildingHit(b, this, '💥 首領彈幕摧毀建築!');
             } else {
               b.hp -= pr.dmg * 0.7;
               b.flashTimer = 0.1;
@@ -12401,10 +12456,10 @@ class DevasGameEngine {
     }
 
     if (killer && !killer.downed) {
-      // Soul Scythe 5-star soul counter!
-      if (killer.computed?.mainWpn?.id === 'soul_scythe' && (killer.scytheStars || 0) < 5) {
+      // Soul Scythe 1000-stack soul counter (no HP penalty)!
+      if (killer.computed?.mainWpn?.id === 'soul_scythe' && (killer.scytheStars || 0) < 1000) {
         killer.scytheStars = (killer.scytheStars || 0) + 1;
-        this.spawnFloatingText(killer.x, killer.y - 42, `✪ 聚魂之星 (${killer.scytheStars}/5)!`, '#FF4D36', true);
+        this.spawnFloatingText(killer.x, killer.y - 42, `✪ 聚魂之星 (${killer.scytheStars}/1000)!`, '#FF4D36', true);
         this.recomputePlayer(killer);
       }
       // Vampire III & Epiphyte Signature on-kill heal
@@ -12556,7 +12611,10 @@ class DevasGameEngine {
 
   _grantSharedTeamXp(xpAmt) {
     const p = this.localPlayer;
-    p.xp += xpAmt;
+    // Every 1 outside meta level adds +1% in-game EXP gain boost!
+    const metaLv = Math.max(0, this.meta?.metaLevel || 1);
+    const boostedXp = xpAmt * (1 + metaLv * 0.01);
+    p.xp += boostedXp;
     while (p.xp >= p.xpReq) {
       p.xp -= p.xpReq;
       p.level += 1;
@@ -13084,15 +13142,20 @@ class DevasGameEngine {
               id: sb.id, type: sb.type, name: bDef.name, sprite: bDef.sprite,
               tx: sb.tx, ty: sb.ty, x: sb.x, y: sb.y,
               hp: sb.hp, maxHp: sb.maxHp || bDef.hp,
+              bossHitsLeft: sb.bh ?? (bDef.bossHits || 0),
+              maxBossHits: sb.mbh || (bDef.bossHits || 0),
               solid: bDef.solid, radius: bDef.radius || 0, range: bDef.range || 0,
               fireRate: bDef.fireRate || 1.0, fireCd: 0.2,
               dmg: bDef.dmg || 0, element: bDef.element || null, em: bDef.em || 0,
-              drillTimer: bDef.drillInterval || 9.0, ownerId: sb.ownerId || '', flashTimer: 0
+              drillTimer: bDef.drillInterval || 9.0,
+              harvestTimer: bDef.harvestInterval || 5.0,
+              ownerId: sb.ownerId || '', flashTimer: 0
             };
           } else {
             if (sb.hp < b.hp) b.flashTimer = 0.1;
             b.hp = sb.hp;
             b.maxHp = sb.maxHp || b.maxHp;
+            if (sb.mbh) { b.bossHitsLeft = sb.bh; b.maxBossHits = sb.mbh; }
           }
           nextBlds.push(b);
         }
@@ -14432,6 +14495,48 @@ function initAllPixelSprites() {
     p(ctx, 5, 18, 22, 8, '#718096');
     p(ctx, 13, 12, 6, 6, '#63b3ed');
   });
+  registerProceduralSprite('bld_bedrock_wall', (ctx) => {
+    // Obsidian-dark reinforced bedrock bastion with glowing purple-gray seams & steel rivets
+    p(ctx, 2, 4, 28, 24, '#0f1117');
+    p(ctx, 4, 6, 24, 20, '#1e2430');
+    p(ctx, 5, 7, 10, 8, '#2d3748');
+    p(ctx, 17, 7, 10, 8, '#171923');
+    p(ctx, 5, 17, 10, 8, '#171923');
+    p(ctx, 17, 17, 10, 8, '#2d3748');
+    p(ctx, 11, 11, 10, 10, '#4a5568');
+    p(ctx, 13, 13, 6, 6, '#9f7aea');
+    p(ctx, 15, 15, 2, 2, '#e9d8fd');
+    // Corner rivets
+    p(ctx, 4, 6, 2, 2, '#cbd5e0');
+    p(ctx, 26, 6, 2, 2, '#cbd5e0');
+    p(ctx, 4, 24, 2, 2, '#cbd5e0');
+    p(ctx, 26, 24, 2, 2, '#cbd5e0');
+  });
+  registerProceduralSprite('bld_tree_cutter', (ctx) => {
+    // Automated Timber Sawmill: oak frame + spinning silver circular sawblade + stacked logs
+    p(ctx, 4, 17, 24, 11, '#744210');
+    p(ctx, 6, 19, 20, 7, '#b7791f');
+    p(ctx, 10, 7, 12, 12, '#cbd5e0');
+    p(ctx, 12, 5, 8, 16, '#e2e8f0');
+    p(ctx, 8, 9, 16, 8, '#a0aec0');
+    p(ctx, 14, 11, 4, 4, '#2d3748');
+    p(ctx, 15, 12, 2, 2, '#f6e05e');
+    // Fresh cut green leaf & log accents
+    p(ctx, 4, 13, 5, 4, '#48bb78');
+    p(ctx, 23, 13, 5, 4, '#68d391');
+  });
+  registerProceduralSprite('bld_stone_miner', (ctx) => {
+    // Automated Stone Quarry Extractor: steel derrick + heavy pickaxe jackhammer + stone hopper
+    p(ctx, 4, 18, 24, 10, '#4a5568');
+    p(ctx, 6, 20, 20, 6, '#718096');
+    p(ctx, 9, 8, 14, 11, '#a0aec0');
+    p(ctx, 11, 10, 10, 7, '#2d3748');
+    // Jackhammer piston & ore light
+    p(ctx, 14, 4, 4, 16, '#e2e8f0');
+    p(ctx, 12, 4, 8, 3, '#ecc94b');
+    p(ctx, 13, 21, 6, 6, '#cbd5e0');
+    p(ctx, 15, 24, 2, 4, '#63b3ed');
+  });
   registerProceduralSprite('bld_arrow_turret', (ctx) => {
     p(ctx, 8, 16, 16, 12, '#744210');
     p(ctx, 10, 10, 12, 8, '#b7791f');
@@ -15132,6 +15237,8 @@ function placeBuilding(tx, ty, buildingId, player, game) {
     x: cx, y: cy,
     hp: bDef.hp,
     maxHp: bDef.hp + bonusLife * 8,
+    bossHitsLeft: bDef.bossHits || 0,
+    maxBossHits: bDef.bossHits || 0,
     solid: bDef.solid,
     radius: bDef.radius || 0,
     range: bDef.range || 0,
@@ -15141,6 +15248,7 @@ function placeBuilding(tx, ty, buildingId, player, game) {
     element: bDef.element || null,
     em: bDef.em || 0,
     drillTimer: bDef.drillInterval || 9.0,
+    harvestTimer: bDef.harvestInterval || 5.0,
     ownerId: player.id,
     flashTimer: 0,
     _localPlacedAt: Date.now()
@@ -15165,7 +15273,36 @@ function placeBuilding(tx, ty, buildingId, player, game) {
   return true;
 }
 
+function applyBossBuildingHit(b, game, destroyLabel = '💥 首領彈幕摧毀建築!') {
+  if (!b || b.hp <= 0) return false;
+  const maxHits = b.maxBossHits || (b.type === 'bedrock_wall' ? 5 : 1);
+  if (maxHits > 1) {
+    const curHits = (b.bossHitsLeft != null && b.bossHitsLeft > 0) ? b.bossHitsLeft : maxHits;
+    const nextHits = curHits - 1;
+    b.bossHitsLeft = nextHits;
+    b.maxBossHits = maxHits;
+    if (nextHits > 0) {
+      b.hp = Math.max(1, Math.round((nextHits / maxHits) * (b.maxHp || 2500)));
+      b.flashTimer = 0.16;
+      game.spawnBurstParticles?.(b.x, b.y, '#9F7AEA', 10);
+      game.spawnFloatingText?.(b.x, b.y - 24, `🧱 基岩防禦 (${nextHits}/${maxHits})`, '#D6BCFA', true);
+      return false; // Survived!
+    }
+    b.hp = 0;
+    game.createExplosionRing?.(b.x, b.y, 76, '#9F7AEA');
+    game.spawnBurstParticles?.(b.x, b.y, '#FF4D36', 18);
+    game.spawnFloatingText?.(b.x, b.y - 22, '💥 基岩城牆被首領擊碎!', '#FF4D36', true);
+    return true;
+  }
+  b.hp = 0;
+  game.createExplosionRing?.(b.x, b.y, 68, '#FF4D36');
+  game.spawnBurstParticles?.(b.x, b.y, '#FF4D36', 14);
+  game.spawnFloatingText?.(b.x, b.y - 22, destroyLabel, '#FF4D36', true);
+  return true;
+}
+
 function updateBuildings(dt, game) {
+  const isAuthHost = !game.net?.connected || game.net?.isHost;
   for (const b of game.buildings) {
     if (b.hp <= 0) continue;
     if (b.flashTimer > 0) b.flashTimer = Math.max(0, b.flashTimer - dt);
@@ -15202,21 +15339,56 @@ function updateBuildings(dt, game) {
       }
     }
 
-    // 3. Automated Crystal Drill
+    // 3. Automated Resource Harvesters (Tree Cutter, Stone Miner & Crystal Drill)
+    if (b.type === 'tree_cutter') {
+      b.harvestTimer = (b.harvestTimer ?? 5.0) - dt;
+      if (b.harvestTimer <= 0) {
+        b.harvestTimer = 5.0;
+        if (isAuthHost) {
+          game.sharedResources.wood = (game.sharedResources.wood || 0) + 3;
+          game.spawnFloatingText(b.x, b.y - 28, `🪓 伐木機 +3 木材`, '#68D391', true);
+          game.spawnBurstParticles(b.x, b.y, '#68D391', 5);
+          if (game.net?.connected) game.net.send({ type: 'sync_resources', resources: game.sharedResources });
+        }
+      }
+    }
+
+    if (b.type === 'stone_miner') {
+      b.harvestTimer = (b.harvestTimer ?? 5.0) - dt;
+      if (b.harvestTimer <= 0) {
+        b.harvestTimer = 5.0;
+        if (isAuthHost) {
+          game.sharedResources.stone = (game.sharedResources.stone || 0) + 3;
+          const bonusIron = Math.random() < 0.45 ? 1 : 0;
+          if (bonusIron) game.sharedResources.iron = (game.sharedResources.iron || 0) + 1;
+          game.spawnFloatingText(
+            b.x, b.y - 28,
+            bonusIron ? `⛏ 採石機 +3 石礦 & +1 鐵礦` : `⛏ 採石機 +3 石礦`,
+            '#CBD5E0', true
+          );
+          game.spawnBurstParticles(b.x, b.y, '#CBD5E0', 5);
+          if (game.net?.connected) game.net.send({ type: 'sync_resources', resources: game.sharedResources });
+        }
+      }
+    }
+
     if (b.type === 'crystal_drill') {
       b.drillTimer -= dt;
       if (b.drillTimer <= 0) {
         b.drillTimer = 9.0;
-        const biome = game.world.getBiomeAtPx(b.x, b.y);
-        const pool = biome >= 3
-          ? ['crystal_light', 'crystal_dark', 'crystal_fire', 'crystal_water']
-          : ['crystal_fire', 'crystal_water', 'crystal_wind', 'crystal_earth'];
-        const pick = pool[Math.floor(Math.random() * pool.length)];
-        game.sharedResources[pick] = (game.sharedResources[pick] || 0) + 2;
-        game.sharedResources.iron = (game.sharedResources.iron || 0) + 2;
-        game.spawnFloatingText(b.x, b.y - 32, `鑽探產出 +2 魔晶 & +2 鐵礦`, '#F6E05E', true);
-        // Attract a small raider pack toward the drill
-        game.spawnDrillRaiders?.(b.x, b.y);
+        if (isAuthHost) {
+          const biome = game.world.getBiomeAtPx(b.x, b.y);
+          const pool = biome >= 3
+            ? ['crystal_light', 'crystal_dark', 'crystal_fire', 'crystal_water']
+            : ['crystal_fire', 'crystal_water', 'crystal_wind', 'crystal_earth'];
+          const pick = pool[Math.floor(Math.random() * pool.length)];
+          game.sharedResources[pick] = (game.sharedResources[pick] || 0) + 2;
+          game.sharedResources.iron = (game.sharedResources.iron || 0) + 2;
+          game.spawnFloatingText(b.x, b.y - 32, `鑽探產出 +2 魔晶 & +2 鐵礦`, '#F6E05E', true);
+          if (game.net?.connected) game.net.send({ type: 'sync_resources', resources: game.sharedResources });
+          // Attract a small raider pack toward the drill
+          game.spawnDrillRaiders?.(b.x, b.y);
+        }
       }
     }
 
@@ -15344,6 +15516,7 @@ __exports.spendResources = spendResources;
 __exports.isNearArcaneForge = isNearArcaneForge;
 __exports.canPlaceBuildingAtTile = canPlaceBuildingAtTile;
 __exports.placeBuilding = placeBuilding;
+__exports.applyBossBuildingHit = applyBossBuildingHit;
 __exports.updateBuildings = updateBuildings;
 __exports.executeCraftingRecipe = executeCraftingRecipe;
   };
@@ -15812,7 +15985,9 @@ function fireBowShot(player, aimAngle, chargeSec, game, isKazeyaibaBow = false) 
         if (hits >= (isKazeyaibaBow ? 3 : 1)) break;
       }
     }
-    player.atkCd = 0.2 * BOW_LT_FACTOR;
+    if (!isKazeyaibaBow) {
+      player.atkCd = 0.2 * BOW_LT_FACTOR;
+    }
     return;
   }
 
@@ -16663,10 +16838,6 @@ function loadMetaSave() {
         }
       }
     }
-    // Special override: Player 'AA' starts/loads at Max Meta Level 1000!
-    if ((merged.playerName || '').trim() === 'AA' && (merged.metaLevel || 1) < 1000) {
-      merged.metaLevel = 1000;
-    }
     return merged;
   } catch {
     return createDefaultMetaSave();
@@ -16675,9 +16846,6 @@ function loadMetaSave() {
 
 function saveMetaSave(meta) {
   try {
-    if ((meta?.playerName || '').trim() === 'AA' && (meta.metaLevel || 1) < 1000) {
-      meta.metaLevel = 1000;
-    }
     localStorage.setItem(SAVE_KEY, JSON.stringify(meta));
   } catch (e) {
     console.warn('Save failed:', e);
@@ -17073,6 +17241,7 @@ class DevasUIController {
     }
 
     if (s.hp) statLines.push({ text: `${s.hp > 0 ? '+' : ''}${s.hp} 最大生命 (HP)`, neg: s.hp < 0 });
+    if (s.hpPct) statLines.push({ text: `+${s.hpPct}% 最大生命 (Max HP)` });
     if (s.def) statLines.push({ text: `+${s.def} 護甲防禦 (DEF)` });
     if (s.spd) statLines.push({ text: `${s.spd > 0 ? '+' : ''}${s.spd}% 移動速度 (SPD)`, neg: s.spd < 0 });
     if (s.baseMana) statLines.push({ text: `+${s.baseMana} 基礎魔力 (BaseMana)` });
@@ -17291,7 +17460,7 @@ class DevasUIController {
       const metaMaxCost = this._getMetaMaxCost();
       document.getElementById('meta-header-stats').innerHTML = `
         <span class="pill gold">${ico('ico_gold', 'xs')} <b>${this.meta.gold}</b></span>
-        <span class="pill xp">${ico('hud_ult', 'xs')} <b>Lv.${this.meta.metaLevel}</b> <small>(${Math.floor(this.meta.metaXp)}/${reqXp})</small></span>
+        <span class="pill xp" title="每 1 級局外等級提供 +1% 局內 EXP 獲取加成（目前 +${this.meta.metaLevel}% 局內 EXP）">${ico('hud_ult', 'xs')} <b>Lv.${this.meta.metaLevel}</b> <small>(${Math.floor(this.meta.metaXp)}/${reqXp}) · +${this.meta.metaLevel}% EXP</small></span>
         <span class="pill cost ${costUsed >= metaMaxCost ? 'warn' : ''}" title="局外等級 Lv.50/100 各 +5 負重，Lv.600/700/800/900/1000 各 +1 負重 (最高 35 Cost)">${ico('ico_cost', 'xs')} 負重 <b>${costUsed}/${metaMaxCost}</b></span>
       `;
 
@@ -18037,6 +18206,7 @@ class DevasUIController {
       if (s.dmg) rows.push(['基礎近戰傷害', `${+(s.dmg * MELEE_DMG_MULT).toFixed(1)} DMG`]);
     }
     if (s.hp) rows.push(['生命加成', `${s.hp > 0 ? '+' : ''}${s.hp} HP`]);
+    if (s.hpPct) rows.push(['最大生命加成', `+${s.hpPct}% Max HP`]);
     if (s.def) rows.push(['防禦加成', `+${s.def} DEF`]);
     if (s.spd) rows.push(['移動速度', `${s.spd > 0 ? '+' : ''}${s.spd}%`]);
     if (s.baseMana) rows.push(['基礎魔力', `+${s.baseMana}`]);
@@ -18774,10 +18944,12 @@ class DevasUIController {
       const selBld = BUILDING_MAP[this.inspectedBuildId] || BUILDINGS[0];
       const selAfford = hasResources(g.sharedResources, selBld.cost);
 
+      const col1Ids = new Set(['campfire', 'arcane_forge', 'wood_fence', 'stone_wall', 'bedrock_wall']);
+      const col2Ids = new Set(['arrow_turret', 'tower_water', 'tower_wind', 'tower_fire', 'tower_earth']);
       const cols = [
-        { title: '防禦工事與工坊', items: BUILDINGS.slice(0, 4) },
-        { title: '箭塔與元素水晶塔', items: BUILDINGS.slice(4, 9) },
-        { title: '聖物與討伐祭壇', items: BUILDINGS.slice(9) }
+        { title: '防禦工事與工坊', items: BUILDINGS.filter(b => col1Ids.has(b.id)) },
+        { title: '箭塔與元素水晶塔', items: BUILDINGS.filter(b => col2Ids.has(b.id)) },
+        { title: '自動採集與聖物祭壇', items: BUILDINGS.filter(b => !col1Ids.has(b.id) && !col2Ids.has(b.id)) }
       ];
 
       this.elPanelContent.innerHTML = `

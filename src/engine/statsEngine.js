@@ -164,9 +164,8 @@ export function computePlayerStats(player, allies = [], activeArrays = []) {
 
   // Lore-exact Weapon Passives
   if (mainWpn.id === 'soul_scythe') {
-    const stars = Math.min(5, player.scytheStars || 0);
+    const stars = Math.min(1000, player.scytheStars || 0);
     if (stars >= 5) {
-      maxHp -= 30;
       em.dark += 7.0;
     }
     if (hpRatio < 0.30) def += 15;
@@ -522,6 +521,12 @@ export function computePlayerStats(player, allies = [], activeArrays = []) {
     speedPct += 20;
   }
 
+  if (ms.hpPct) {
+    maxHp *= (1 + ms.hpPct / 100);
+  }
+  if (offWpn?.offhandStats?.hpPct) {
+    maxHp *= (1 + offWpn.offhandStats.hpPct / 100);
+  }
   maxHp = Math.max(20, Math.round(maxHp));
   maxMana = Math.max(baseMana, Math.round(maxMana));
   speedPct = Math.max(25, speedPct);
@@ -529,9 +534,9 @@ export function computePlayerStats(player, allies = [], activeArrays = []) {
   // Base Melee Damage with Lore-Exact Weapon Passives
   let baseMeleeDmg = ms.dmg ?? 1.5;
   if (mainWpn.id === 'soul_scythe') {
-    // Divine Soul: +1.5 DMG per star in code (lore text says +1 DMG, code 5 -> 6.5 -> 8 -> 9.5 -> 11 -> 12.5); Soul Seeker <30% HP: +1.5 DMG
-    const stars = Math.min(5, player.scytheStars || 0);
-    baseMeleeDmg += stars * 1.5 + (hpRatio < 0.30 ? 1.5 : 0);
+    // Divine Soul: +0.1 DMG per level (up to 1000 levels, no HP penalty!); Soul Seeker <30% HP: +1.5 DMG
+    const stars = Math.min(1000, player.scytheStars || 0);
+    baseMeleeDmg += stars * 0.1 + (hpRatio < 0.30 ? 1.5 : 0);
   }
   if (mainWpn.id === 'excalibur' && hpRatio < 0.51) baseMeleeDmg += 3.0;
   if (mainWpn.id === 'muramasa') {

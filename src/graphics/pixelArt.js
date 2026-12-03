@@ -390,6 +390,48 @@ export function initAllPixelSprites() {
     p(ctx, 5, 18, 22, 8, '#718096');
     p(ctx, 13, 12, 6, 6, '#63b3ed');
   });
+  registerProceduralSprite('bld_bedrock_wall', (ctx) => {
+    // Obsidian-dark reinforced bedrock bastion with glowing purple-gray seams & steel rivets
+    p(ctx, 2, 4, 28, 24, '#0f1117');
+    p(ctx, 4, 6, 24, 20, '#1e2430');
+    p(ctx, 5, 7, 10, 8, '#2d3748');
+    p(ctx, 17, 7, 10, 8, '#171923');
+    p(ctx, 5, 17, 10, 8, '#171923');
+    p(ctx, 17, 17, 10, 8, '#2d3748');
+    p(ctx, 11, 11, 10, 10, '#4a5568');
+    p(ctx, 13, 13, 6, 6, '#9f7aea');
+    p(ctx, 15, 15, 2, 2, '#e9d8fd');
+    // Corner rivets
+    p(ctx, 4, 6, 2, 2, '#cbd5e0');
+    p(ctx, 26, 6, 2, 2, '#cbd5e0');
+    p(ctx, 4, 24, 2, 2, '#cbd5e0');
+    p(ctx, 26, 24, 2, 2, '#cbd5e0');
+  });
+  registerProceduralSprite('bld_tree_cutter', (ctx) => {
+    // Automated Timber Sawmill: oak frame + spinning silver circular sawblade + stacked logs
+    p(ctx, 4, 17, 24, 11, '#744210');
+    p(ctx, 6, 19, 20, 7, '#b7791f');
+    p(ctx, 10, 7, 12, 12, '#cbd5e0');
+    p(ctx, 12, 5, 8, 16, '#e2e8f0');
+    p(ctx, 8, 9, 16, 8, '#a0aec0');
+    p(ctx, 14, 11, 4, 4, '#2d3748');
+    p(ctx, 15, 12, 2, 2, '#f6e05e');
+    // Fresh cut green leaf & log accents
+    p(ctx, 4, 13, 5, 4, '#48bb78');
+    p(ctx, 23, 13, 5, 4, '#68d391');
+  });
+  registerProceduralSprite('bld_stone_miner', (ctx) => {
+    // Automated Stone Quarry Extractor: steel derrick + heavy pickaxe jackhammer + stone hopper
+    p(ctx, 4, 18, 24, 10, '#4a5568');
+    p(ctx, 6, 20, 20, 6, '#718096');
+    p(ctx, 9, 8, 14, 11, '#a0aec0');
+    p(ctx, 11, 10, 10, 7, '#2d3748');
+    // Jackhammer piston & ore light
+    p(ctx, 14, 4, 4, 16, '#e2e8f0');
+    p(ctx, 12, 4, 8, 3, '#ecc94b');
+    p(ctx, 13, 21, 6, 6, '#cbd5e0');
+    p(ctx, 15, 24, 2, 4, '#63b3ed');
+  });
   registerProceduralSprite('bld_arrow_turret', (ctx) => {
     p(ctx, 8, 16, 16, 12, '#744210');
     p(ctx, 10, 10, 12, 8, '#b7791f');

@@ -83,6 +83,8 @@ export function placeBuilding(tx, ty, buildingId, player, game) {
     x: cx, y: cy,
     hp: bDef.hp,
     maxHp: bDef.hp + bonusLife * 8,
+    bossHitsLeft: bDef.bossHits || 0,
+    maxBossHits: bDef.bossHits || 0,
     solid: bDef.solid,
     radius: bDef.radius || 0,
     range: bDef.range || 0,
@@ -92,6 +94,7 @@ export function placeBuilding(tx, ty, buildingId, player, game) {
     element: bDef.element || null,
     em: bDef.em || 0,
     drillTimer: bDef.drillInterval || 9.0,
+    harvestTimer: bDef.harvestInterval || 5.0,
     ownerId: player.id,
     flashTimer: 0,
     _localPlacedAt: Date.now()
@@ -116,7 +119,36 @@ export function placeBuilding(tx, ty, buildingId, player, game) {
   return true;
 }
 
+export function applyBossBuildingHit(b, game, destroyLabel = '💥 首領彈幕摧毀建築!') {
+  if (!b || b.hp <= 0) return false;
+  const maxHits = b.maxBossHits || (b.type === 'bedrock_wall' ? 5 : 1);
+  if (maxHits > 1) {
+    const curHits = (b.bossHitsLeft != null && b.bossHitsLeft > 0) ? b.bossHitsLeft : maxHits;
+    const nextHits = curHits - 1;
+    b.bossHitsLeft = nextHits;
+    b.maxBossHits = maxHits;
+    if (nextHits > 0) {
+      b.hp = Math.max(1, Math.round((nextHits / maxHits) * (b.maxHp || 2500)));
+      b.flashTimer = 0.16;
+      game.spawnBurstParticles?.(b.x, b.y, '#9F7AEA', 10);
+      game.spawnFloatingText?.(b.x, b.y - 24, `🧱 基岩防禦 (${nextHits}/${maxHits})`, '#D6BCFA', true);
+      return false; // Survived!
+    }
+    b.hp = 0;
+    game.createExplosionRing?.(b.x, b.y, 76, '#9F7AEA');
+    game.spawnBurstParticles?.(b.x, b.y, '#FF4D36', 18);
+    game.spawnFloatingText?.(b.x, b.y - 22, '💥 基岩城牆被首領擊碎!', '#FF4D36', true);
+    return true;
+  }
+  b.hp = 0;
+  game.createExplosionRing?.(b.x, b.y, 68, '#FF4D36');
+  game.spawnBurstParticles?.(b.x, b.y, '#FF4D36', 14);
+  game.spawnFloatingText?.(b.x, b.y - 22, destroyLabel, '#FF4D36', true);
+  return true;
+}
+
 export function updateBuildings(dt, game) {
+  const isAuthHost = !game.net?.connected || game.net?.isHost;
   for (const b of game.buildings) {
     if (b.hp <= 0) continue;
     if (b.flashTimer > 0) b.flashTimer = Math.max(0, b.flashTimer - dt);
@@ -153,21 +185,56 @@ export function updateBuildings(dt, game) {
       }
     }
 
-    // 3. Automated Crystal Drill
+    // 3. Automated Resource Harvesters (Tree Cutter, Stone Miner & Crystal Drill)
+    if (b.type === 'tree_cutter') {
+      b.harvestTimer = (b.harvestTimer ?? 5.0) - dt;
+      if (b.harvestTimer <= 0) {
+        b.harvestTimer = 5.0;
+        if (isAuthHost) {
+          game.sharedResources.wood = (game.sharedResources.wood || 0) + 3;
+          game.spawnFloatingText(b.x, b.y - 28, `🪓 伐木機 +3 木材`, '#68D391', true);
+          game.spawnBurstParticles(b.x, b.y, '#68D391', 5);
+          if (game.net?.connected) game.net.send({ type: 'sync_resources', resources: game.sharedResources });
+        }
+      }
+    }
+
+    if (b.type === 'stone_miner') {
+      b.harvestTimer = (b.harvestTimer ?? 5.0) - dt;
+      if (b.harvestTimer <= 0) {
+        b.harvestTimer = 5.0;
+        if (isAuthHost) {
+          game.sharedResources.stone = (game.sharedResources.stone || 0) + 3;
+          const bonusIron = Math.random() < 0.45 ? 1 : 0;
+          if (bonusIron) game.sharedResources.iron = (game.sharedResources.iron || 0) + 1;
+          game.spawnFloatingText(
+            b.x, b.y - 28,
+            bonusIron ? `⛏ 採石機 +3 石礦 & +1 鐵礦` : `⛏ 採石機 +3 石礦`,
+            '#CBD5E0', true
+          );
+          game.spawnBurstParticles(b.x, b.y, '#CBD5E0', 5);
+          if (game.net?.connected) game.net.send({ type: 'sync_resources', resources: game.sharedResources });
+        }
+      }
+    }
+
     if (b.type === 'crystal_drill') {
       b.drillTimer -= dt;
       if (b.drillTimer <= 0) {
         b.drillTimer = 9.0;
-        const biome = game.world.getBiomeAtPx(b.x, b.y);
-        const pool = biome >= 3
-          ? ['crystal_light', 'crystal_dark', 'crystal_fire', 'crystal_water']
-          : ['crystal_fire', 'crystal_water', 'crystal_wind', 'crystal_earth'];
-        const pick = pool[Math.floor(Math.random() * pool.length)];
-        game.sharedResources[pick] = (game.sharedResources[pick] || 0) + 2;
-        game.sharedResources.iron = (game.sharedResources.iron || 0) + 2;
-        game.spawnFloatingText(b.x, b.y - 32, `鑽探產出 +2 魔晶 & +2 鐵礦`, '#F6E05E', true);
-        // Attract a small raider pack toward the drill
-        game.spawnDrillRaiders?.(b.x, b.y);
+        if (isAuthHost) {
+          const biome = game.world.getBiomeAtPx(b.x, b.y);
+          const pool = biome >= 3
+            ? ['crystal_light', 'crystal_dark', 'crystal_fire', 'crystal_water']
+            : ['crystal_fire', 'crystal_water', 'crystal_wind', 'crystal_earth'];
+          const pick = pool[Math.floor(Math.random() * pool.length)];
+          game.sharedResources[pick] = (game.sharedResources[pick] || 0) + 2;
+          game.sharedResources.iron = (game.sharedResources.iron || 0) + 2;
+          game.spawnFloatingText(b.x, b.y - 32, `鑽探產出 +2 魔晶 & +2 鐵礦`, '#F6E05E', true);
+          if (game.net?.connected) game.net.send({ type: 'sync_resources', resources: game.sharedResources });
+          // Attract a small raider pack toward the drill
+          game.spawnDrillRaiders?.(b.x, b.y);
+        }
       }
     }
 

@@ -281,6 +281,7 @@ export class DevasUIController {
     }
 
     if (s.hp) statLines.push({ text: `${s.hp > 0 ? '+' : ''}${s.hp} 最大生命 (HP)`, neg: s.hp < 0 });
+    if (s.hpPct) statLines.push({ text: `+${s.hpPct}% 最大生命 (Max HP)` });
     if (s.def) statLines.push({ text: `+${s.def} 護甲防禦 (DEF)` });
     if (s.spd) statLines.push({ text: `${s.spd > 0 ? '+' : ''}${s.spd}% 移動速度 (SPD)`, neg: s.spd < 0 });
     if (s.baseMana) statLines.push({ text: `+${s.baseMana} 基礎魔力 (BaseMana)` });
@@ -499,7 +500,7 @@ export class DevasUIController {
       const metaMaxCost = this._getMetaMaxCost();
       document.getElementById('meta-header-stats').innerHTML = `
         <span class="pill gold">${ico('ico_gold', 'xs')} <b>${this.meta.gold}</b></span>
-        <span class="pill xp">${ico('hud_ult', 'xs')} <b>Lv.${this.meta.metaLevel}</b> <small>(${Math.floor(this.meta.metaXp)}/${reqXp})</small></span>
+        <span class="pill xp" title="每 1 級局外等級提供 +1% 局內 EXP 獲取加成（目前 +${this.meta.metaLevel}% 局內 EXP）">${ico('hud_ult', 'xs')} <b>Lv.${this.meta.metaLevel}</b> <small>(${Math.floor(this.meta.metaXp)}/${reqXp}) · +${this.meta.metaLevel}% EXP</small></span>
         <span class="pill cost ${costUsed >= metaMaxCost ? 'warn' : ''}" title="局外等級 Lv.50/100 各 +5 負重，Lv.600/700/800/900/1000 各 +1 負重 (最高 35 Cost)">${ico('ico_cost', 'xs')} 負重 <b>${costUsed}/${metaMaxCost}</b></span>
       `;
 
@@ -1245,6 +1246,7 @@ export class DevasUIController {
       if (s.dmg) rows.push(['基礎近戰傷害', `${+(s.dmg * MELEE_DMG_MULT).toFixed(1)} DMG`]);
     }
     if (s.hp) rows.push(['生命加成', `${s.hp > 0 ? '+' : ''}${s.hp} HP`]);
+    if (s.hpPct) rows.push(['最大生命加成', `+${s.hpPct}% Max HP`]);
     if (s.def) rows.push(['防禦加成', `+${s.def} DEF`]);
     if (s.spd) rows.push(['移動速度', `${s.spd > 0 ? '+' : ''}${s.spd}%`]);
     if (s.baseMana) rows.push(['基礎魔力', `+${s.baseMana}`]);
@@ -1982,10 +1984,12 @@ export class DevasUIController {
       const selBld = BUILDING_MAP[this.inspectedBuildId] || BUILDINGS[0];
       const selAfford = hasResources(g.sharedResources, selBld.cost);
 
+      const col1Ids = new Set(['campfire', 'arcane_forge', 'wood_fence', 'stone_wall', 'bedrock_wall']);
+      const col2Ids = new Set(['arrow_turret', 'tower_water', 'tower_wind', 'tower_fire', 'tower_earth']);
       const cols = [
-        { title: '防禦工事與工坊', items: BUILDINGS.slice(0, 4) },
-        { title: '箭塔與元素水晶塔', items: BUILDINGS.slice(4, 9) },
-        { title: '聖物與討伐祭壇', items: BUILDINGS.slice(9) }
+        { title: '防禦工事與工坊', items: BUILDINGS.filter(b => col1Ids.has(b.id)) },
+        { title: '箭塔與元素水晶塔', items: BUILDINGS.filter(b => col2Ids.has(b.id)) },
+        { title: '自動採集與聖物祭壇', items: BUILDINGS.filter(b => !col1Ids.has(b.id) && !col2Ids.has(b.id)) }
       ];
 
       this.elPanelContent.innerHTML = `

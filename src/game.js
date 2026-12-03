@@ -20,7 +20,7 @@ import {
 import { WorldMap } from './world/worldMap.js';
 import { createMonsterEntity, updateMonsters, ALL_BOSS_IDS } from './entities/monster.js';
 import {
-  canPlaceBuildingAtTile, placeBuilding, updateBuildings
+  canPlaceBuildingAtTile, placeBuilding, updateBuildings, applyBossBuildingHit
 } from './systems/buildCraftSystem.js';
 import {
   performPrimaryAttack, performRightClickSkill, fireBowShot, getEffectiveBowLoadTime,
@@ -250,6 +250,13 @@ export class DevasGameEngine {
     });
 
     this.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+    // Disable browser / Windows right-click context menu (Copy, Inspect, etc.) everywhere during in-game!
+    document.addEventListener('contextmenu', (e) => {
+      if (!this.running) return;
+      const tag = e.target?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      e.preventDefault();
+    }, true);
 
     // Mouse Wheel Quick Cycle Main Hand Slots!
     this.canvas.addEventListener('wheel', (e) => {
@@ -772,6 +779,7 @@ export class DevasGameEngine {
       id: b.id, type: b.type, tx: b.tx, ty: b.ty,
       x: Math.round(b.x), y: Math.round(b.y),
       hp: Math.round(b.hp), maxHp: Math.round(b.maxHp || b.hp),
+      bh: b.bossHitsLeft || 0, mbh: b.maxBossHits || 0,
       ownerId: b.ownerId || ''
     }));
     this.net.send({
@@ -1049,11 +1057,22 @@ export class DevasGameEngine {
         }
       }
     } else if (st.mainWpn.id === 'kazeyaiba') {
+      const kazReqLoad = Math.max(0.08, 2.0 * (st.loadTimeMult || 1) * BOW_LT_FACTOR);
+      const hasEnemyInKazBowRange = Boolean(this.getNearestMonster(p.x, p.y, 17 * BLOCK + (st.extraRange || 0) + 80));
+      // Kazeyaiba Auto-Attack uses BOTH Left-Click (melee slash) and Right-Click (bow laser) at the same time!
+      if ((this.mouseDownL || (this.autoAttack && (hasTargetNearMelee || p.stamina > p.maxStamina * 0.4))) && p.atkCd <= 0) {
+        performPrimaryAttack(p, aim, this);
+      }
       if (this.mouseDownR) {
         p.bowCharge += dt;
         p.stamina = Math.max(0, p.stamina - 220 * dt);
-      } else if ((this.mouseDownL || (this.autoAttack && (hasTargetNearMelee || p.stamina > p.maxStamina * 0.4))) && p.atkCd <= 0) {
-        performPrimaryAttack(p, aim, this);
+      } else if (this.autoAttack && (hasEnemyInKazBowRange || p.bowCharge > 0.02)) {
+        p.bowCharge += dt;
+        p.stamina = Math.max(0, p.stamina - 160 * dt);
+        if (p.bowCharge >= kazReqLoad) {
+          fireBowShot(p, aim, p.bowCharge, this, true);
+          p.bowCharge = 0;
+        }
       }
     } else if (st.mainWpn.category === 'wand' && st.mainWpn.subtype !== 'hive') {
       const wantHeal = st.mainWpn.subtype === 'healing_wand' && p.hp < p.maxHp * 0.95;
@@ -1301,16 +1320,13 @@ export class DevasGameEngine {
           }
         }
       } else {
-        // Enemy projectile hitting buildings or players (EVERY Boss bullet instantly destroys any player building!)
+        // Enemy projectile hitting buildings or players (Boss bullets destroy regular buildings in 1 hit; Bedrock Wall takes 5 hits!)
         const isBossBullet = Boolean(pr.sourceMonster?.isBoss);
         for (const b of this.buildings) {
           if (b.hp <= 0) continue;
           if ((isBossBullet || b.solid) && Math.hypot(b.x - pr.x, b.y - pr.y) <= (isBossBullet ? 32 + pr.radius : 28)) {
             if (isBossBullet) {
-              b.hp = 0;
-              this.createExplosionRing(b.x, b.y, 68, '#FF4D36');
-              this.spawnBurstParticles(b.x, b.y, '#FF4D36', 14);
-              this.spawnFloatingText(b.x, b.y - 22, '💥 首領彈幕摧毀建築!', '#FF4D36', true);
+              applyBossBuildingHit(b, this, '💥 首領彈幕摧毀建築!');
             } else {
               b.hp -= pr.dmg * 0.7;
               b.flashTimer = 0.1;
@@ -1612,10 +1628,10 @@ export class DevasGameEngine {
     }
 
     if (killer && !killer.downed) {
-      // Soul Scythe 5-star soul counter!
-      if (killer.computed?.mainWpn?.id === 'soul_scythe' && (killer.scytheStars || 0) < 5) {
+      // Soul Scythe 1000-stack soul counter (no HP penalty)!
+      if (killer.computed?.mainWpn?.id === 'soul_scythe' && (killer.scytheStars || 0) < 1000) {
         killer.scytheStars = (killer.scytheStars || 0) + 1;
-        this.spawnFloatingText(killer.x, killer.y - 42, `✪ 聚魂之星 (${killer.scytheStars}/5)!`, '#FF4D36', true);
+        this.spawnFloatingText(killer.x, killer.y - 42, `✪ 聚魂之星 (${killer.scytheStars}/1000)!`, '#FF4D36', true);
         this.recomputePlayer(killer);
       }
       // Vampire III & Epiphyte Signature on-kill heal
@@ -1767,7 +1783,10 @@ export class DevasGameEngine {
 
   _grantSharedTeamXp(xpAmt) {
     const p = this.localPlayer;
-    p.xp += xpAmt;
+    // Every 1 outside meta level adds +1% in-game EXP gain boost!
+    const metaLv = Math.max(0, this.meta?.metaLevel || 1);
+    const boostedXp = xpAmt * (1 + metaLv * 0.01);
+    p.xp += boostedXp;
     while (p.xp >= p.xpReq) {
       p.xp -= p.xpReq;
       p.level += 1;
@@ -2295,15 +2314,20 @@ export class DevasGameEngine {
               id: sb.id, type: sb.type, name: bDef.name, sprite: bDef.sprite,
               tx: sb.tx, ty: sb.ty, x: sb.x, y: sb.y,
               hp: sb.hp, maxHp: sb.maxHp || bDef.hp,
+              bossHitsLeft: sb.bh ?? (bDef.bossHits || 0),
+              maxBossHits: sb.mbh || (bDef.bossHits || 0),
               solid: bDef.solid, radius: bDef.radius || 0, range: bDef.range || 0,
               fireRate: bDef.fireRate || 1.0, fireCd: 0.2,
               dmg: bDef.dmg || 0, element: bDef.element || null, em: bDef.em || 0,
-              drillTimer: bDef.drillInterval || 9.0, ownerId: sb.ownerId || '', flashTimer: 0
+              drillTimer: bDef.drillInterval || 9.0,
+              harvestTimer: bDef.harvestInterval || 5.0,
+              ownerId: sb.ownerId || '', flashTimer: 0
             };
           } else {
             if (sb.hp < b.hp) b.flashTimer = 0.1;
             b.hp = sb.hp;
             b.maxHp = sb.maxHp || b.maxHp;
+            if (sb.mbh) { b.bossHitsLeft = sb.bh; b.maxBossHits = sb.mbh; }
           }
           nextBlds.push(b);
         }

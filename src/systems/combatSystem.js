@@ -463,7 +463,9 @@ export function fireBowShot(player, aimAngle, chargeSec, game, isKazeyaibaBow = 
         if (hits >= (isKazeyaibaBow ? 3 : 1)) break;
       }
     }
-    player.atkCd = 0.2 * BOW_LT_FACTOR;
+    if (!isKazeyaibaBow) {
+      player.atkCd = 0.2 * BOW_LT_FACTOR;
+    }
     return;
   }
 

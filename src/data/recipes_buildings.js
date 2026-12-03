@@ -30,6 +30,12 @@ export const BUILDINGS = [
     desc: '高耐久重型防壁，能長時間抵擋精英怪群與首領衝撞。'
   },
   {
+    id: 'bedrock_wall', name: '基岩城牆 Bedrock Wall', sprite: 'bld_bedrock_wall',
+    hp: 2500, solid: true, bossHits: 5,
+    cost: { stone: 24, iron: 12, crystal_earth: 2 },
+    desc: '【極限重裝防線】超硬基岩構築的終極城牆！首領彈幕、光束或近戰需命中 5 次才可將其摧毀！'
+  },
+  {
     id: 'arrow_turret', name: '物理箭塔 Arrow Turret', sprite: 'bld_arrow_turret',
     hp: 260, solid: true, range: 360, fireRate: 0.45, dmg: 5.5,
     cost: { wood: 12, stone: 10, iron: 3 },
@@ -64,6 +70,18 @@ export const BUILDINGS = [
     hp: 320, solid: true, radius: 280,
     cost: { wood: 10, stone: 10, crystal_light: 2, crystal_water: 2 },
     desc: '陣地聖物：範圍內隊友獲得 +35 DEF、每秒 +250 Mana，且範圍內怪物防禦 -20%！'
+  },
+  {
+    id: 'tree_cutter', name: '自動伐木機 Tree Cutter', sprite: 'bld_tree_cutter',
+    hp: 260, solid: true, harvestInterval: 5.0,
+    cost: { wood: 8, stone: 6, iron: 2 },
+    desc: '【自動採集】每 5 秒自動鋸木並為隊伍共享倉庫產出 +3 木材，輕鬆維持前線建設與藥水補給。'
+  },
+  {
+    id: 'stone_miner', name: '自動採石機 Stone Miner', sprite: 'bld_stone_miner',
+    hp: 300, solid: true, harvestInterval: 5.0,
+    cost: { wood: 6, stone: 10, iron: 4 },
+    desc: '【自動採集】每 5 秒自動鑿岩並為隊伍共享倉庫產出 +3 石礦（45% 機率額外獲得 +1 鐵礦）。'
   },
   {
     id: 'crystal_drill', name: '自動魔晶鑽探機 Crystal Drill', sprite: 'bld_drill',
