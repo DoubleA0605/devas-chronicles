@@ -1,6 +1,6 @@
 // Devas Fixed-Point Inspired Stat Aggregation, Hyperbolic Defense & Loadout Cost Engine
 // Cross-checked against lore/en_us.json, lore/zh_tw.json & devas_complete_feature_guide.md
-import { ELEMENT_KEYS, MAX_COST, MAX_ABILITY_ITEMS, MELEE_DMG_MULT, MAGIC_DMG_MULT, MANA_REGEN_MULT } from '../constants.js';
+import { ELEMENT_KEYS, MAX_COST, MAX_ABILITY_ITEMS, MELEE_DMG_MULT, MELEE_RANGE_MULT, MAGIC_DMG_MULT, MANA_REGEN_MULT } from '../constants.js';
 import { WEAPON_MAP, FIST_WEAPON, BLOCK } from '../data/weapons.js';
 import { PERK_MAP, ABILITY_ITEM_MAP, SPELL_MAP } from '../data/items_perks.js';
 
@@ -559,12 +559,20 @@ export function computePlayerStats(player, allies = [], activeArrays = []) {
   // Apply global 3x Melee Damage multiplier!
   baseMeleeDmg *= MELEE_DMG_MULT;
 
+  // All melee weapons gain +20% swing range; Soul Scythe gains an additional +0.1% swing range per kill (up to 1000 kills)!
+  let meleeRangeMult = mainWpn.category === 'melee' ? MELEE_RANGE_MULT : 1.0;
+  if (mainWpn.id === 'soul_scythe') {
+    const stars = Math.min(1000, player.scytheStars || 0);
+    meleeRangeMult *= (1 + stars * 0.001);
+  }
+  const meleeSwingRange = Math.round(((ms.range || 104) + (extraMeleeRange || 0)) * meleeRangeMult);
+
   return {
     mainWpn, offWpn, holdingShield, activeAbId,
     maxHp, def, trueDef, meleeStr, bowStr, wandStr,
     maxMana, baseMana, maxStamina, staminaRegenMult, manaRegenMult,
     speedPct, speedPx: 225 * (speedPct / 100),
-    recovery, healRate, lifesteal, extraRange, extraMeleeRange,
+    recovery, healRate, lifesteal, extraRange, extraMeleeRange, meleeRangeMult, meleeSwingRange,
     loadTimeMult, manaCostMult, staminaCostMult,
     dmgFinalMult, magicDmgMult, atkSpdMult,
     baseMeleeDmg, darkKnifeStealthBonus, destroyerSealed,

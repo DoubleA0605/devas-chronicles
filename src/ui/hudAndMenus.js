@@ -8,7 +8,8 @@
 import {
   MAX_COST, MAX_MAIN_WEAPONS, MAX_OFFHANDS, MAX_TACTICAL_SLOTS, MAX_ABILITY_ITEMS,
   RARITY, SIX_STATS, MATERIALS, RESONANCE_CAP, ELEMENTS, ELEMENT_KEYS, PLAYER_COLORS, TILE_SIZE,
-  ATK_INTERVAL_MULT, MELEE_DMG_MULT, BOW_LT_FACTOR, MAGIC_DMG_MULT, WAND_INTERVAL_FACTOR
+  ATK_INTERVAL_MULT, MELEE_DMG_MULT, MELEE_RANGE_MULT, BOW_LT_FACTOR, MAGIC_DMG_MULT,
+  WAND_INTERVAL_FACTOR, DAGGER_INTERVAL_FACTOR
 } from '../constants.js';
 import { getIconUrl } from '../graphics/pixelArt.js';
 import {
@@ -275,8 +276,13 @@ export class DevasUIController {
       const rawD = s.dmg ?? fullStats.dmg;
       statLines.push({ text: `+${+(rawD * MELEE_DMG_MULT).toFixed(1)} 近戰傷害 (DMG)` });
       if (!isOffhand && fullStats.atkSpd) {
-        const iv = fullStats.atkSpd * ATK_INTERVAL_MULT;
+        const iv = fullStats.atkSpd * (w.subtype === 'dagger' ? DAGGER_INTERVAL_FACTOR : ATK_INTERVAL_MULT);
         statLines.push({ text: `${(1 / iv).toFixed(1)} 次/秒 攻擊速度` });
+      }
+      if (!isOffhand && w.category === 'melee') {
+        const baseR = fullStats.range || 104;
+        const mult = MELEE_RANGE_MULT * (w.id === 'soul_scythe' ? (1 + Math.min(1000, p?.scytheStars || 0) * 0.001) : 1);
+        statLines.push({ text: `${Math.round(baseR * mult)} px 揮擊範圍` });
       }
     }
 
@@ -932,7 +938,7 @@ export class DevasUIController {
       rateStr = `${(1 / iv).toFixed(1)} 發/秒`;
     } else {
       const md = st.baseMeleeDmg * (1 + st.meleeStr / 100) * st.dmgFinalMult;
-      const iv = (ms.atkSpd || 0.75) * st.atkSpdMult * ATK_INTERVAL_MULT;
+      const iv = (ms.atkSpd || 0.75) * st.atkSpdMult * (wpn.subtype === 'dagger' ? DAGGER_INTERVAL_FACTOR : ATK_INTERVAL_MULT);
       primaryAtkStr = `${md.toFixed(1)} 近傷`;
       rateStr = `${(1 / iv).toFixed(1)} 斬/秒`;
     }
@@ -1241,9 +1247,10 @@ export class DevasUIController {
       if (s.dmg) rows.push(['揮擊傷害', `${+(s.dmg * MELEE_DMG_MULT).toFixed(1)} DMG`]);
       if (s.manaCost) rows.push(['魔力消耗', `${s.manaCost} Mana`]);
     } else {
-      const interval = (s.atkSpd || 0.75) * ATK_INTERVAL_MULT;
+      const interval = (s.atkSpd || 0.75) * (w.subtype === 'dagger' ? DAGGER_INTERVAL_FACTOR : ATK_INTERVAL_MULT);
       rows.push(['揮砍頻率', `${(1 / interval).toFixed(2)} 次/秒`]);
       if (s.dmg) rows.push(['基礎近戰傷害', `${+(s.dmg * MELEE_DMG_MULT).toFixed(1)} DMG`]);
+      if (w.category === 'melee') rows.push(['揮擊範圍', `${Math.round((s.range || 104) * MELEE_RANGE_MULT)} px (+20%)`]);
     }
     if (s.hp) rows.push(['生命加成', `${s.hp > 0 ? '+' : ''}${s.hp} HP`]);
     if (s.hpPct) rows.push(['最大生命加成', `+${s.hpPct}% Max HP`]);

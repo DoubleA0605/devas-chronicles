@@ -1186,7 +1186,7 @@ export class DevasGameEngine {
     const hasEnemyInBowRange = Boolean(this.getNearestMonster(p.x, p.y, (st.mainWpn.stats?.range || 700) + st.extraRange + 80));
     const hasEnemyInWandRange = Boolean(this.getNearestMonster(p.x, p.y, (st.mainWpn.stats?.range || 520) + st.extraRange + 40));
     const hasTargetNearMelee = Boolean(
-      this.getNearestMonster(p.x, p.y, (st.mainWpn.stats?.range || 104) + (st.extraMeleeRange || 0) + 180) ||
+      this.getNearestMonster(p.x, p.y, (st.meleeSwingRange || ((st.mainWpn.stats?.range || 104) + (st.extraMeleeRange || 0))) + 180) ||
       this.world.resources.some(r => r.hp > 0 && Math.hypot(r.x - p.x, r.y - p.y) <= 160)
     );
 

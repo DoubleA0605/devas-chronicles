@@ -7872,9 +7872,12 @@ const MAX_GADGET_SLOTS = 3;
 const MAX_ABILITY_ITEMS = 1;  // Strictly 1 Ability Item Slot!
 const MAX_PLAYERS = 5;
 
-// 2x Global Attack Speed + Archetype Multipliers (3x Melee DMG, 3x Faster Bow LT, 2x Magic DMG, 1.5x Faster Wand ATK SPD, 3x Mana Regen!)
+// 2x Global Attack Speed + Archetype Multipliers (3x Melee DMG, +20% Melee Range, 2x Dagger ATK SPD, 3x Faster Bow LT, 2x Magic DMG, 1.5x Faster Wand ATK SPD, 3x Mana Regen!)
 const ATK_INTERVAL_MULT = 0.5;
 const MELEE_DMG_MULT = 3.0;
+const MELEE_RANGE_MULT = 1.20;
+const DAGGER_ATK_SPD_MULT = 2.0;
+const DAGGER_INTERVAL_FACTOR = ATK_INTERVAL_MULT / DAGGER_ATK_SPD_MULT;
 const BOW_LT_DIV = 3.0;
 const BOW_LT_FACTOR = ATK_INTERVAL_MULT / BOW_LT_DIV;
 const MAGIC_DMG_MULT = 2.0;
@@ -7989,6 +7992,9 @@ __exports.MAX_ABILITY_ITEMS = MAX_ABILITY_ITEMS;
 __exports.MAX_PLAYERS = MAX_PLAYERS;
 __exports.ATK_INTERVAL_MULT = ATK_INTERVAL_MULT;
 __exports.MELEE_DMG_MULT = MELEE_DMG_MULT;
+__exports.MELEE_RANGE_MULT = MELEE_RANGE_MULT;
+__exports.DAGGER_ATK_SPD_MULT = DAGGER_ATK_SPD_MULT;
+__exports.DAGGER_INTERVAL_FACTOR = DAGGER_INTERVAL_FACTOR;
 __exports.BOW_LT_DIV = BOW_LT_DIV;
 __exports.BOW_LT_FACTOR = BOW_LT_FACTOR;
 __exports.MAGIC_DMG_MULT = MAGIC_DMG_MULT;
@@ -8671,7 +8677,7 @@ const WEAPONS = [
     stats: { dmg: 5.0, atkSpd: 0.8, range: 116, spd: 10, em_light: 5.0, weight: 280 },
     lore: '吞噬靈魂，將其化作鐮刀的一部分。',
     abilities: [
-      S('被動', '聚魂者 Divine Soul', '每次擊殺都會增加 0.1 點基礎 DMG（最多 1000 級，✪ 等級顯示）。達 5 級起追加 7.0 暗屬性 EM，不再扣除最大 HP！倒地後重置。'),
+      S('被動', '聚魂者 Divine Soul', '每次擊殺都會增加 0.1 點基礎 DMG 與 +0.1% 揮擊範圍（最多 1000 級，✪ 等級顯示）。達 5 級起追加 7.0 暗屬性 EM，不再扣除最大 HP！倒地後重置。'),
       S('被動', '嗜魂者 Soul Seeker', '當自身血量低於 30% 時，增加 15 DEF 及 1 DMG。')
     ]
   },
@@ -9417,7 +9423,7 @@ __exports.tickEntityElementEffects = tickEntityElementEffects;
   __factories["./engine/statsEngine.js"] = function(__exports, __require) {
 // Devas Fixed-Point Inspired Stat Aggregation, Hyperbolic Defense & Loadout Cost Engine
 // Cross-checked against lore/en_us.json, lore/zh_tw.json & devas_complete_feature_guide.md
-const { ELEMENT_KEYS, MAX_COST, MAX_ABILITY_ITEMS, MELEE_DMG_MULT, MAGIC_DMG_MULT, MANA_REGEN_MULT } = __require("./constants.js");
+const { ELEMENT_KEYS, MAX_COST, MAX_ABILITY_ITEMS, MELEE_DMG_MULT, MELEE_RANGE_MULT, MAGIC_DMG_MULT, MANA_REGEN_MULT } = __require("./constants.js");
 const { WEAPON_MAP, FIST_WEAPON, BLOCK } = __require("./data/weapons.js");
 const { PERK_MAP, ABILITY_ITEM_MAP, SPELL_MAP } = __require("./data/items_perks.js");
 
@@ -9976,12 +9982,20 @@ function computePlayerStats(player, allies = [], activeArrays = []) {
   // Apply global 3x Melee Damage multiplier!
   baseMeleeDmg *= MELEE_DMG_MULT;
 
+  // All melee weapons gain +20% swing range; Soul Scythe gains an additional +0.1% swing range per kill (up to 1000 kills)!
+  let meleeRangeMult = mainWpn.category === 'melee' ? MELEE_RANGE_MULT : 1.0;
+  if (mainWpn.id === 'soul_scythe') {
+    const stars = Math.min(1000, player.scytheStars || 0);
+    meleeRangeMult *= (1 + stars * 0.001);
+  }
+  const meleeSwingRange = Math.round(((ms.range || 104) + (extraMeleeRange || 0)) * meleeRangeMult);
+
   return {
     mainWpn, offWpn, holdingShield, activeAbId,
     maxHp, def, trueDef, meleeStr, bowStr, wandStr,
     maxMana, baseMana, maxStamina, staminaRegenMult, manaRegenMult,
     speedPct, speedPx: 225 * (speedPct / 100),
-    recovery, healRate, lifesteal, extraRange, extraMeleeRange,
+    recovery, healRate, lifesteal, extraRange, extraMeleeRange, meleeRangeMult, meleeSwingRange,
     loadTimeMult, manaCostMult, staminaCostMult,
     dmgFinalMult, magicDmgMult, atkSpdMult,
     baseMeleeDmg, darkKnifeStealthBonus, destroyerSealed,
@@ -12014,7 +12028,7 @@ class DevasGameEngine {
     const hasEnemyInBowRange = Boolean(this.getNearestMonster(p.x, p.y, (st.mainWpn.stats?.range || 700) + st.extraRange + 80));
     const hasEnemyInWandRange = Boolean(this.getNearestMonster(p.x, p.y, (st.mainWpn.stats?.range || 520) + st.extraRange + 40));
     const hasTargetNearMelee = Boolean(
-      this.getNearestMonster(p.x, p.y, (st.mainWpn.stats?.range || 104) + (st.extraMeleeRange || 0) + 180) ||
+      this.getNearestMonster(p.x, p.y, (st.meleeSwingRange || ((st.mainWpn.stats?.range || 104) + (st.extraMeleeRange || 0))) + 180) ||
       this.world.resources.some(r => r.hp > 0 && Math.hypot(r.x - p.x, r.y - p.y) <= 160)
     );
 
@@ -15871,7 +15885,7 @@ __exports.executeCraftingRecipe = executeCraftingRecipe;
 // Supports LMB, RMB Subtype/Bow/Hive Skills, [F] Shield Block & Perfect Parry,
 // Single [E], Double-Tap [E], and Double-Tap + Hold [E] (Cagebirds)!
 
-const { ELEMENTS, ELEMENT_KEYS, CLASSICAL_ELEMENTS, ATK_INTERVAL_MULT, BOW_LT_FACTOR, MELEE_DMG_MULT, WAND_INTERVAL_FACTOR } = __require("./constants.js");
+const { ELEMENTS, ELEMENT_KEYS, CLASSICAL_ELEMENTS, ATK_INTERVAL_MULT, BOW_LT_FACTOR, MELEE_DMG_MULT, MELEE_RANGE_MULT, WAND_INTERVAL_FACTOR, DAGGER_INTERVAL_FACTOR } = __require("./constants.js");
 const { BLOCK, MS_TO_PX } = __require("./data/weapons.js");
 const { SPELL_MAP, GADGET_MAP, ULTIMATE_MAP } = __require("./data/items_perks.js");
 const { bossDebuffDur } = __require("./engine/elementSystem.js");
@@ -16075,12 +16089,14 @@ function performPrimaryAttack(player, aimAngle, game) {
   // 3. MELEE, FIST, SHIELD & HIVE STAFF MELEE SWINGS
   const sCost = (ms.weight || 200) * 0.5 * st.staminaCostMult;
   player.stamina = Math.max(0, player.stamina - sCost);
-  const intervalFactor = wpn.category === 'wand' ? WAND_INTERVAL_FACTOR : ATK_INTERVAL_MULT;
+  const intervalFactor = wpn.category === 'wand'
+    ? WAND_INTERVAL_FACTOR
+    : (wpn.subtype === 'dagger' ? DAGGER_INTERVAL_FACTOR : ATK_INTERVAL_MULT);
   player.atkCd = (ms.atkSpd || 0.75) * st.atkSpdMult * intervalFactor;
 
   const expectedDmg = st.baseMeleeDmg * (1 + st.meleeStr / 100) * st.dmgFinalMult;
   const darkBonus = st.darkKnifeStealthBonus ? (2.0 * MELEE_DMG_MULT) : 0; // Dark Knife Stealthiness scaled by 3x melee!
-  const swingRange = (ms.range || 104) + (st.extraMeleeRange || 0);
+  const swingRange = st.meleeSwingRange || Math.round(((ms.range || 104) + (st.extraMeleeRange || 0)) * (wpn.category === 'melee' ? MELEE_RANGE_MULT : 1.0));
 
   game.spawnSlashArc(player.x, player.y, aimAngle, swingRange, resolveSwingColor(wpn, st));
 
@@ -16177,19 +16193,21 @@ function performRightClickSkill(player, aimAngle, game) {
   const darkBonus = st.darkKnifeStealthBonus ? (2.0 * MELEE_DMG_MULT) : 0;
 
   if (wpn.subtype === 'dagger') {
-    // Lore exact: Deal x0.3 of Regular Damage; equipping a SECOND dagger on offhand DOUBLES it to x0.6!
+    // Lore exact: Deal x0.3 of Regular Damage; equipping a SECOND dagger on offhand DOUBLES it to x0.6! (Daggers attack 2x faster + 20% melee range!)
     const dualDagger = Boolean(st.offWpn && st.offWpn.subtype === 'dagger');
     const mult = dualDagger ? 0.6 : 0.3;
-    player.subSkillCd = 0.25 * ATK_INTERVAL_MULT;
-    game.spawnSlashArc(player.x, player.y, aimAngle, 92, dualDagger ? '#FFAA00' : '#B794F4');
-    for (const m of game.getMonstersInRadius(player.x + Math.cos(aimAngle) * 44, player.y + Math.sin(aimAngle) * 44, 60)) {
+    const dRange = Math.round(92 * (st.meleeRangeMult || MELEE_RANGE_MULT));
+    const dHitRad = Math.round(60 * (st.meleeRangeMult || MELEE_RANGE_MULT));
+    player.subSkillCd = 0.25 * DAGGER_INTERVAL_FACTOR;
+    game.spawnSlashArc(player.x, player.y, aimAngle, dRange, dualDagger ? '#FFAA00' : '#B794F4');
+    for (const m of game.getMonstersInRadius(player.x + Math.cos(aimAngle) * 44 * MELEE_RANGE_MULT, player.y + Math.sin(aimAngle) * 44 * MELEE_RANGE_MULT, dHitRad)) {
       game.applyPlayerAttackToMonster(player, m, (regularDmg + darkBonus) * mult, st.em, 0.35);
     }
   } else if (wpn.subtype === 'longsword') {
-    // Lore exact: Deal x1.25 of Regular Damage with longer attack range!
+    // Lore exact: Deal x1.25 of Regular Damage with longer attack range (+20% melee swing range)!
     player.subSkillCd = 1.25 * ATK_INTERVAL_MULT;
     player.stamina = Math.max(0, player.stamina - 350 * st.staminaCostMult);
-    const len = 195 + (st.extraMeleeRange || 0);
+    const len = Math.round((195 + (st.extraMeleeRange || 0)) * (st.meleeRangeMult || MELEE_RANGE_MULT));
     const ex = player.x + Math.cos(aimAngle) * len;
     const ey = player.y + Math.sin(aimAngle) * len;
     game.spawnLightningArc(player.x, player.y, ex, ey, '#EDF2F7');
@@ -16225,12 +16243,13 @@ function performRightClickSkill(player, aimAngle, game) {
     player.stamina -= reqStam;
     player.subSkillCd = 2.4 * ATK_INTERVAL_MULT;
     player.effects.greatsword_slow = 1.6; // slows user down per lore!
-    game.createExplosionRing(player.x, player.y, 155, '#ECC94B');
-    for (const m of game.getMonstersInRadius(player.x, player.y, 155)) {
+    const gsRad = Math.round(155 * (st.meleeRangeMult || MELEE_RANGE_MULT));
+    game.createExplosionRing(player.x, player.y, gsRad, '#ECC94B');
+    for (const m of game.getMonstersInRadius(player.x, player.y, gsRad)) {
       game.applyPlayerAttackToMonster(player, m, regularDmg * 2.0, st.em, 2.2);
     }
     for (const r of game.world.resources) {
-      if (r.hp > 0 && Math.hypot(r.x - player.x, r.y - player.y) <= 155) {
+      if (r.hp > 0 && Math.hypot(r.x - player.x, r.y - player.y) <= gsRad) {
         game.damageResourceNode(r, regularDmg * 2.0, player);
       }
     }
@@ -17325,7 +17344,7 @@ __exports.validateStartingLoadout = validateStartingLoadout;
 // - Live Computed Full-Build Stat Sheet (HP, DEF %, Effective DMG, Fire Rate, STR, Mana, SPD, 6-Element EM)
 // - Sleek Gilded Medieval Dark-Fantasy Aesthetic & Scroll Position Lock
 
-const { MAX_COST, MAX_MAIN_WEAPONS, MAX_OFFHANDS, MAX_TACTICAL_SLOTS, MAX_ABILITY_ITEMS, RARITY, SIX_STATS, MATERIALS, RESONANCE_CAP, ELEMENTS, ELEMENT_KEYS, PLAYER_COLORS, TILE_SIZE, ATK_INTERVAL_MULT, MELEE_DMG_MULT, BOW_LT_FACTOR, MAGIC_DMG_MULT, WAND_INTERVAL_FACTOR } = __require("./constants.js");
+const { MAX_COST, MAX_MAIN_WEAPONS, MAX_OFFHANDS, MAX_TACTICAL_SLOTS, MAX_ABILITY_ITEMS, RARITY, SIX_STATS, MATERIALS, RESONANCE_CAP, ELEMENTS, ELEMENT_KEYS, PLAYER_COLORS, TILE_SIZE, ATK_INTERVAL_MULT, MELEE_DMG_MULT, MELEE_RANGE_MULT, BOW_LT_FACTOR, MAGIC_DMG_MULT, WAND_INTERVAL_FACTOR, DAGGER_INTERVAL_FACTOR } = __require("./constants.js");
 const { getIconUrl } = __require("./graphics/pixelArt.js");
 const { WEAPONS, WEAPON_MAP, FIST_WEAPON, getWeaponAbilityList } = __require("./data/weapons.js");
 const { PERKS, PERK_MAP, SIGNATURES, SIGNATURE_MAP, ABILITY_ITEMS, ABILITY_ITEM_MAP, SPELLS, SPELL_MAP, GADGET_MAP, ULTIMATES, ULTIMATE_MAP } = __require("./data/items_perks.js");
@@ -17579,8 +17598,13 @@ class DevasUIController {
       const rawD = s.dmg ?? fullStats.dmg;
       statLines.push({ text: `+${+(rawD * MELEE_DMG_MULT).toFixed(1)} 近戰傷害 (DMG)` });
       if (!isOffhand && fullStats.atkSpd) {
-        const iv = fullStats.atkSpd * ATK_INTERVAL_MULT;
+        const iv = fullStats.atkSpd * (w.subtype === 'dagger' ? DAGGER_INTERVAL_FACTOR : ATK_INTERVAL_MULT);
         statLines.push({ text: `${(1 / iv).toFixed(1)} 次/秒 攻擊速度` });
+      }
+      if (!isOffhand && w.category === 'melee') {
+        const baseR = fullStats.range || 104;
+        const mult = MELEE_RANGE_MULT * (w.id === 'soul_scythe' ? (1 + Math.min(1000, p?.scytheStars || 0) * 0.001) : 1);
+        statLines.push({ text: `${Math.round(baseR * mult)} px 揮擊範圍` });
       }
     }
 
@@ -18236,7 +18260,7 @@ class DevasUIController {
       rateStr = `${(1 / iv).toFixed(1)} 發/秒`;
     } else {
       const md = st.baseMeleeDmg * (1 + st.meleeStr / 100) * st.dmgFinalMult;
-      const iv = (ms.atkSpd || 0.75) * st.atkSpdMult * ATK_INTERVAL_MULT;
+      const iv = (ms.atkSpd || 0.75) * st.atkSpdMult * (wpn.subtype === 'dagger' ? DAGGER_INTERVAL_FACTOR : ATK_INTERVAL_MULT);
       primaryAtkStr = `${md.toFixed(1)} 近傷`;
       rateStr = `${(1 / iv).toFixed(1)} 斬/秒`;
     }
@@ -18545,9 +18569,10 @@ class DevasUIController {
       if (s.dmg) rows.push(['揮擊傷害', `${+(s.dmg * MELEE_DMG_MULT).toFixed(1)} DMG`]);
       if (s.manaCost) rows.push(['魔力消耗', `${s.manaCost} Mana`]);
     } else {
-      const interval = (s.atkSpd || 0.75) * ATK_INTERVAL_MULT;
+      const interval = (s.atkSpd || 0.75) * (w.subtype === 'dagger' ? DAGGER_INTERVAL_FACTOR : ATK_INTERVAL_MULT);
       rows.push(['揮砍頻率', `${(1 / interval).toFixed(2)} 次/秒`]);
       if (s.dmg) rows.push(['基礎近戰傷害', `${+(s.dmg * MELEE_DMG_MULT).toFixed(1)} DMG`]);
+      if (w.category === 'melee') rows.push(['揮擊範圍', `${Math.round((s.range || 104) * MELEE_RANGE_MULT)} px (+20%)`]);
     }
     if (s.hp) rows.push(['生命加成', `${s.hp > 0 ? '+' : ''}${s.hp} HP`]);
     if (s.hpPct) rows.push(['最大生命加成', `+${s.hpPct}% Max HP`]);

@@ -138,7 +138,7 @@ export const WEAPONS = [
     stats: { dmg: 5.0, atkSpd: 0.8, range: 116, spd: 10, em_light: 5.0, weight: 280 },
     lore: '吞噬靈魂，將其化作鐮刀的一部分。',
     abilities: [
-      S('被動', '聚魂者 Divine Soul', '每次擊殺都會增加 0.1 點基礎 DMG（最多 1000 級，✪ 等級顯示）。達 5 級起追加 7.0 暗屬性 EM，不再扣除最大 HP！倒地後重置。'),
+      S('被動', '聚魂者 Divine Soul', '每次擊殺都會增加 0.1 點基礎 DMG 與 +0.1% 揮擊範圍（最多 1000 級，✪ 等級顯示）。達 5 級起追加 7.0 暗屬性 EM，不再扣除最大 HP！倒地後重置。'),
       S('被動', '嗜魂者 Soul Seeker', '當自身血量低於 30% 時，增加 15 DEF 及 1 DMG。')
     ]
   },

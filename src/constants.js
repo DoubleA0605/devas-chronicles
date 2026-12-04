@@ -11,9 +11,12 @@ export const MAX_GADGET_SLOTS = 3;
 export const MAX_ABILITY_ITEMS = 1;  // Strictly 1 Ability Item Slot!
 export const MAX_PLAYERS = 5;
 
-// 2x Global Attack Speed + Archetype Multipliers (3x Melee DMG, 3x Faster Bow LT, 2x Magic DMG, 1.5x Faster Wand ATK SPD, 3x Mana Regen!)
+// 2x Global Attack Speed + Archetype Multipliers (3x Melee DMG, +20% Melee Range, 2x Dagger ATK SPD, 3x Faster Bow LT, 2x Magic DMG, 1.5x Faster Wand ATK SPD, 3x Mana Regen!)
 export const ATK_INTERVAL_MULT = 0.5;
 export const MELEE_DMG_MULT = 3.0;
+export const MELEE_RANGE_MULT = 1.20;
+export const DAGGER_ATK_SPD_MULT = 2.0;
+export const DAGGER_INTERVAL_FACTOR = ATK_INTERVAL_MULT / DAGGER_ATK_SPD_MULT;
 export const BOW_LT_DIV = 3.0;
 export const BOW_LT_FACTOR = ATK_INTERVAL_MULT / BOW_LT_DIV;
 export const MAGIC_DMG_MULT = 2.0;

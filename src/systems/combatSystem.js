@@ -4,7 +4,8 @@
 
 import {
   ELEMENTS, ELEMENT_KEYS, CLASSICAL_ELEMENTS,
-  ATK_INTERVAL_MULT, BOW_LT_FACTOR, MELEE_DMG_MULT, WAND_INTERVAL_FACTOR
+  ATK_INTERVAL_MULT, BOW_LT_FACTOR, MELEE_DMG_MULT, MELEE_RANGE_MULT,
+  WAND_INTERVAL_FACTOR, DAGGER_INTERVAL_FACTOR
 } from '../constants.js';
 import { BLOCK, MS_TO_PX } from '../data/weapons.js';
 import { SPELL_MAP, GADGET_MAP, ULTIMATE_MAP } from '../data/items_perks.js';
@@ -209,12 +210,14 @@ export function performPrimaryAttack(player, aimAngle, game) {
   // 3. MELEE, FIST, SHIELD & HIVE STAFF MELEE SWINGS
   const sCost = (ms.weight || 200) * 0.5 * st.staminaCostMult;
   player.stamina = Math.max(0, player.stamina - sCost);
-  const intervalFactor = wpn.category === 'wand' ? WAND_INTERVAL_FACTOR : ATK_INTERVAL_MULT;
+  const intervalFactor = wpn.category === 'wand'
+    ? WAND_INTERVAL_FACTOR
+    : (wpn.subtype === 'dagger' ? DAGGER_INTERVAL_FACTOR : ATK_INTERVAL_MULT);
   player.atkCd = (ms.atkSpd || 0.75) * st.atkSpdMult * intervalFactor;
 
   const expectedDmg = st.baseMeleeDmg * (1 + st.meleeStr / 100) * st.dmgFinalMult;
   const darkBonus = st.darkKnifeStealthBonus ? (2.0 * MELEE_DMG_MULT) : 0; // Dark Knife Stealthiness scaled by 3x melee!
-  const swingRange = (ms.range || 104) + (st.extraMeleeRange || 0);
+  const swingRange = st.meleeSwingRange || Math.round(((ms.range || 104) + (st.extraMeleeRange || 0)) * (wpn.category === 'melee' ? MELEE_RANGE_MULT : 1.0));
 
   game.spawnSlashArc(player.x, player.y, aimAngle, swingRange, resolveSwingColor(wpn, st));
 
@@ -311,19 +314,21 @@ export function performRightClickSkill(player, aimAngle, game) {
   const darkBonus = st.darkKnifeStealthBonus ? (2.0 * MELEE_DMG_MULT) : 0;
 
   if (wpn.subtype === 'dagger') {
-    // Lore exact: Deal x0.3 of Regular Damage; equipping a SECOND dagger on offhand DOUBLES it to x0.6!
+    // Lore exact: Deal x0.3 of Regular Damage; equipping a SECOND dagger on offhand DOUBLES it to x0.6! (Daggers attack 2x faster + 20% melee range!)
     const dualDagger = Boolean(st.offWpn && st.offWpn.subtype === 'dagger');
     const mult = dualDagger ? 0.6 : 0.3;
-    player.subSkillCd = 0.25 * ATK_INTERVAL_MULT;
-    game.spawnSlashArc(player.x, player.y, aimAngle, 92, dualDagger ? '#FFAA00' : '#B794F4');
-    for (const m of game.getMonstersInRadius(player.x + Math.cos(aimAngle) * 44, player.y + Math.sin(aimAngle) * 44, 60)) {
+    const dRange = Math.round(92 * (st.meleeRangeMult || MELEE_RANGE_MULT));
+    const dHitRad = Math.round(60 * (st.meleeRangeMult || MELEE_RANGE_MULT));
+    player.subSkillCd = 0.25 * DAGGER_INTERVAL_FACTOR;
+    game.spawnSlashArc(player.x, player.y, aimAngle, dRange, dualDagger ? '#FFAA00' : '#B794F4');
+    for (const m of game.getMonstersInRadius(player.x + Math.cos(aimAngle) * 44 * MELEE_RANGE_MULT, player.y + Math.sin(aimAngle) * 44 * MELEE_RANGE_MULT, dHitRad)) {
       game.applyPlayerAttackToMonster(player, m, (regularDmg + darkBonus) * mult, st.em, 0.35);
     }
   } else if (wpn.subtype === 'longsword') {
-    // Lore exact: Deal x1.25 of Regular Damage with longer attack range!
+    // Lore exact: Deal x1.25 of Regular Damage with longer attack range (+20% melee swing range)!
     player.subSkillCd = 1.25 * ATK_INTERVAL_MULT;
     player.stamina = Math.max(0, player.stamina - 350 * st.staminaCostMult);
-    const len = 195 + (st.extraMeleeRange || 0);
+    const len = Math.round((195 + (st.extraMeleeRange || 0)) * (st.meleeRangeMult || MELEE_RANGE_MULT));
     const ex = player.x + Math.cos(aimAngle) * len;
     const ey = player.y + Math.sin(aimAngle) * len;
     game.spawnLightningArc(player.x, player.y, ex, ey, '#EDF2F7');
@@ -359,12 +364,13 @@ export function performRightClickSkill(player, aimAngle, game) {
     player.stamina -= reqStam;
     player.subSkillCd = 2.4 * ATK_INTERVAL_MULT;
     player.effects.greatsword_slow = 1.6; // slows user down per lore!
-    game.createExplosionRing(player.x, player.y, 155, '#ECC94B');
-    for (const m of game.getMonstersInRadius(player.x, player.y, 155)) {
+    const gsRad = Math.round(155 * (st.meleeRangeMult || MELEE_RANGE_MULT));
+    game.createExplosionRing(player.x, player.y, gsRad, '#ECC94B');
+    for (const m of game.getMonstersInRadius(player.x, player.y, gsRad)) {
       game.applyPlayerAttackToMonster(player, m, regularDmg * 2.0, st.em, 2.2);
     }
     for (const r of game.world.resources) {
-      if (r.hp > 0 && Math.hypot(r.x - player.x, r.y - player.y) <= 155) {
+      if (r.hp > 0 && Math.hypot(r.x - player.x, r.y - player.y) <= gsRad) {
         game.damageResourceNode(r, regularDmg * 2.0, player);
       }
     }
