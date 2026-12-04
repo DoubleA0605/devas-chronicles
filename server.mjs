@@ -87,10 +87,8 @@ function getRoomSnapshot(code) {
 function broadcastRoster(code) {
   const rm = rooms.get(code);
   if (!rm) return;
-  const snap = getRoomSnapshot(code);
-  for (const sock of rm.clients.keys()) {
-    sendWsJson(sock, { type: 'room_roster', ...snap });
-  }
+  const frame = encodeWsFrame({ type: 'room_roster', ...getRoomSnapshot(code) });
+  broadcastWsFrame(rm, frame, null, false);
 }
 
 // Native RFC-6455 WebSocket Upgrade Handler
@@ -127,7 +125,7 @@ server.on('upgrade', (req, socket) => {
   }, 15000);
 
   socket.on('data', (chunk) => {
-    buffer = Buffer.concat([buffer, chunk]);
+    buffer = buffer.length === 0 ? chunk : Buffer.concat([buffer, chunk]);
     while (buffer.length >= 2) {
       const firstByte = buffer[0];
       const opcode = firstByte & 0x0f;
@@ -176,6 +174,10 @@ server.on('upgrade', (req, socket) => {
     try { msg = JSON.parse(rawText); } catch { return; }
 
     if (msg.type === 'client_pong') return;
+    if (msg.type === 'rtt_ping') {
+      sendWsJson(sock, { type: 'rtt_pong', t: msg.t });
+      return;
+    }
 
     // 1. CREATE ROOM (Host) or JOIN ROOM (Client)
     if (msg.type === 'create_room' || msg.type === 'join_room') {
@@ -296,16 +298,41 @@ server.on('upgrade', (req, socket) => {
       return;
     }
 
-    // 3. Relay in-game events (player_state, player_ping, place_building, sync_resources, boss_drop, etc.)
+    // 3. Optimized Relay Routing:
+    // - Host-only events go straight to Host socket (saves 75% relay overhead in 5P rooms!)
+    // - Single-target player events (host_damage_player, revive_player) go directly to that target player!
+    // - Broadcasts pre-encode the WS frame ONCE & drop stale high-freq snapshots if a slow peer backs up!
     const enriched = {
       ...msg,
       senderId: senderInfo.playerId,
       senderName: senderInfo.name,
       senderColorIdx: senderInfo.colorIdx
     };
-    for (const peerSock of rm.clients.keys()) {
-      if (peerSock !== sock) sendWsJson(peerSock, enriched);
+
+    const t = msg.type;
+    if (t === 'client_hits_batch' || t === 'client_hit_monster' || t === 'request_altar_boss') {
+      for (const [peerSock, info] of rm.clients.entries()) {
+        if (info.playerId === rm.hostId && peerSock !== sock) {
+          sendWsJson(peerSock, enriched);
+          break;
+        }
+      }
+      return;
     }
+
+    if ((t === 'host_damage_player' || t === 'revive_player') && msg.targetId) {
+      for (const [peerSock, info] of rm.clients.entries()) {
+        if (info.playerId === msg.targetId && peerSock !== sock) {
+          sendWsJson(peerSock, enriched);
+          break;
+        }
+      }
+      return;
+    }
+
+    const droppable = (t === 'player_state' || t === 'host_monsters_sync' || t === 'net_vfx');
+    const frame = encodeWsFrame(enriched);
+    broadcastWsFrame(rm, frame, sock, droppable);
   }
 
   function cleanupSocketFromRoom(sock) {
@@ -335,31 +362,44 @@ server.on('upgrade', (req, socket) => {
   });
 });
 
+function encodeWsFrame(obj) {
+  const data = Buffer.from(JSON.stringify(obj), 'utf8');
+  let header;
+  if (data.length < 126) {
+    header = Buffer.from([0x81, data.length]);
+  } else if (data.length < 65536) {
+    header = Buffer.allocUnsafe(4);
+    header[0] = 0x81;
+    header[1] = 126;
+    header.writeUInt16BE(data.length, 2);
+  } else {
+    header = Buffer.allocUnsafe(10);
+    header[0] = 0x81;
+    header[1] = 127;
+    header.writeBigUInt64BE(BigInt(data.length), 2);
+  }
+  return Buffer.concat([header, data]);
+}
+
+function broadcastWsFrame(rm, frame, excludeSock = null, droppable = false) {
+  for (const peerSock of rm.clients.keys()) {
+    if (peerSock === excludeSock || !peerSock || peerSock.destroyed || !peerSock.writable) continue;
+    // Backpressure shedding: drop stale high-freq snapshots if a slow peer's TCP write queue > 192 KB
+    if (droppable && peerSock.writableLength > 196608) continue;
+    try { peerSock.write(frame); } catch {}
+  }
+}
+
 function sendWsJson(sock, obj) {
   if (!sock || sock.destroyed || !sock.writable) return;
   try {
-    const data = Buffer.from(JSON.stringify(obj), 'utf8');
-    let header;
-    if (data.length < 126) {
-      header = Buffer.from([0x81, data.length]);
-    } else if (data.length < 65536) {
-      header = Buffer.alloc(4);
-      header[0] = 0x81;
-      header[1] = 126;
-      header.writeUInt16BE(data.length, 2);
-    } else {
-      header = Buffer.alloc(10);
-      header[0] = 0x81;
-      header[1] = 127;
-      header.writeBigUInt64BE(BigInt(data.length), 2);
-    }
-    sock.write(Buffer.concat([header, data]));
+    sock.write(encodeWsFrame(obj));
   } catch {}
 }
 
 server.listen(PORT, () => {
   console.log(`\n========================================================`);
-  console.log(`  Devas Web Chronicles (1-5P Co-op Server v2.1) Running!`);
+  console.log(`  Devas Web Chronicles (1-5P Co-op Server v2.2 Optimized) Running!`);
   console.log(`  Open in browser: http://localhost:${PORT}`);
   console.log(`========================================================\n`);
 });

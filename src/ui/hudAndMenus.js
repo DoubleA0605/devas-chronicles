@@ -2997,9 +2997,20 @@ export class DevasUIController {
 
     const m = Math.floor(game.elapsedSec / 60).toString().padStart(2, '0');
     const s = Math.floor(game.elapsedSec % 60).toString().padStart(2, '0');
-    document.getElementById('hud-timer').textContent = `${m}:${s} / 25:00`;
-    document.getElementById('hud-biome').innerHTML =
-      `<span>${game.world.getBiomeNameAtPx(p.x, p.y)}</span><span>${ico('eff_sword', 'xs')} ${game.runKills}</span><span>${ico('ico_gold', 'xs')} ${game.runGoldEarned}</span>`;
+    const timerTxt = `${m}:${s} / 25:00`;
+    if (timerTxt !== this._lastTimerTxt) {
+      document.getElementById('hud-timer').textContent = timerTxt;
+      this._lastTimerTxt = timerTxt;
+    }
+    const pingBadge = game.net?.connected && game.net?.mode === 'ws' && game.net?.rttMs != null
+      ? `<span style="color:${game.net.rttMs < 80 ? '#68d391' : game.net.rttMs < 160 ? '#f6e05e' : '#fc8181'};font-family:monospace;">● ${game.net.rttMs}ms</span>`
+      : '';
+    const biomeHtml =
+      `<span>${game.world.getBiomeNameAtPx(p.x, p.y)}</span><span>${ico('eff_sword', 'xs')} ${game.runKills}</span><span>${ico('ico_gold', 'xs')} ${game.runGoldEarned}</span>${pingBadge}`;
+    if (biomeHtml !== this._lastBiomeHtml) {
+      document.getElementById('hud-biome').innerHTML = biomeHtml;
+      this._lastBiomeHtml = biomeHtml;
+    }
 
     // Dramatic Top-Center Boss Health Bar (shows Boss HP, Phase 2 Enrage & Incoming Attack Telegraph!)
     const activeBoss = game.monsters.find(mon => !mon.dead && mon.isBoss);

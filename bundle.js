@@ -9084,7 +9084,7 @@ const WEAPONS = [
     abilities: [
       S('被動', '折翼 Clipped Wings', '被此武器施加冰凍狀態的敵人將獲得一層可疊加的「折翼」標記，持續 10 秒。重新施加冰凍將刷新持續時間並增加 1 層（最多 3 層），並重新觸發所有先前層數的效果；標記結束時所有層數重置。1：水屬性 AFF -50%；2：Mana 回復降低 50%（7 秒；怪物：特殊攻擊充能 -50%）；3：立即扣除 1500 Stamina（怪物：硬直 0.75 秒並打斷蓄力）。'),
       S('左鍵/自動', '技能：振翅 Flutter', '發射一道水刃，命中敵人時在目標周圍觸發額外 10×10 格大範圍水爆，對範圍內所有敵人造成同等傷害與水屬性 EM／折翼效果。消耗 1000 Mana。'),
-      S('[雙擊並按住 E]', '若我未曾飛翔 If I Had Never Soared', '以自身為中心展開圓形「牢籠」，對範圍內所有帶有「折翼」標記的目標造成 3.5 倍魔杖傷害，並在施加傷害後移除標記。啟動期間「牢籠」持續消耗魔力並逐漸向外擴張（Mana 停止回復，最大半徑 30 格）。消耗：初始 5000 Mana + 每秒 1000 Mana。')
+      S('[雙擊並按住 E]', '若我未曾飛翔 If I Had Never Soared', '以自身為中心展開圓形「牢籠」，對範圍內【所有敵人】造成 5 點基礎魔法傷害並直接施加冰凍與「折翼」效果（若目標已帶有「折翼」，再額外觸發 3.5 倍魔杖引爆傷害！）。啟動期間「牢籠」持續消耗魔力並逐漸向外擴張（Mana 停止回復，最大半徑 30 格）。消耗：初始 5000 Mana + 每秒 1000 Mana。')
     ]
   }
 ];
@@ -10852,7 +10852,7 @@ const { WEAPON_MAP, FIST_WEAPON, LEGENDARY_WEAPONS, MYTHIC_WEAPONS, BLOCK } = __
 const { PERKS, PERK_MAP, SIGNATURES, SIGNATURE_MAP, GADGETS, GADGET_MAP, SPELL_MAP, ABILITY_ITEM_MAP, ULTIMATE_MAP } = __require("./data/items_perks.js");
 const { BUILDING_MAP } = __require("./data/recipes_buildings.js");
 const { computePlayerStats, applyHyperbolicDefense, applyTrueDefense, canFitInCost, getEffectiveMaxCost } = __require("./engine/statsEngine.js");
-const { createAffinityState, applyElementalMastery, tickEntityElementEffects, getEffectiveMaxAffinity, bossDebuffDur } = __require("./engine/elementSystem.js");
+const { createAffinityState, applyElementalMastery, tickEntityElementEffects, getEffectiveMaxAffinity, bossDebuffDur, applyCagebirdsClippedWings } = __require("./engine/elementSystem.js");
 const { WorldMap } = __require("./world/worldMap.js");
 const { createMonsterEntity, updateMonsters, ALL_BOSS_IDS } = __require("./entities/monster.js");
 const { canPlaceBuildingAtTile, placeBuilding, updateBuildings, applyBossBuildingHit } = __require("./systems/buildCraftSystem.js");
@@ -11283,7 +11283,17 @@ class DevasGameEngine {
     this.netSyncTimer = 0;
     this.hostMobSyncTimer = 0;
     this.vfxSyncTimer = 0;
+    this.clientHitSyncTimer = 0;
+    this.xpMergeTimer = 0;
+    this.minimapTimer = 1;
+    this.hudUpdateTimer = 1;
     this._outgoingVfx = [];
+    this._outgoingClientHits = [];
+    this._lastBldSig = '';
+    this._lastResSig = '';
+    this._hostSyncSeq = 0;
+    this._lastPlayerNetSig = '';
+    this._idlePlayerSyncTimer = 0;
     this.pendingLevelUps = 0;
     this.pendingLevelUpLevels = [];
     this.currentCardChoices = null;
@@ -11427,20 +11437,29 @@ class DevasGameEngine {
     } else if (this.net.connected) {
       // Keep Co-op network sync alive even while picking a Level-Up card so teammates never freeze or desync!
       this.netSyncTimer += dt;
-      if (this.netSyncTimer >= 0.05) {
+      this._idlePlayerSyncTimer = (this._idlePlayerSyncTimer || 0) + dt;
+      if (this.netSyncTimer >= 0.066) {
         this.netSyncTimer = 0;
-        this._broadcastLocalPlayerState();
+        this._broadcastLocalPlayerState(false);
+      }
+      if (!this.net.isHost && this._outgoingClientHits.length > 0) {
+        this._flushOutgoingClientHits();
       }
       if (this.net.isHost) {
         this.hostMobSyncTimer = (this.hostMobSyncTimer || 0) + dt;
-        if (this.hostMobSyncTimer >= 0.12) {
+        if (this.hostMobSyncTimer >= 0.10) {
           this.hostMobSyncTimer = 0;
-          this._broadcastHostMonsters();
+          this._broadcastHostMonsters(false);
         }
       }
     }
-    this.render();
-    this.ui.updateHud?.(this);
+    this.render(dt);
+    // Throttle heavy DOM HUD updates to ~15 Hz (66ms) to eliminate 60fps DOM layout thrashing!
+    this.hudUpdateTimer = (this.hudUpdateTimer || 0) + dt;
+    if (this.hudUpdateTimer >= 0.066) {
+      this.hudUpdateTimer = 0;
+      this.ui.updateHud?.(this);
+    }
 
     requestAnimationFrame((t) => this._loop(t));
   }
@@ -11544,13 +11563,25 @@ class DevasGameEngine {
     if (!this.net.connected || this.net.isHost) {
       updateMonsters(dt, this);
     } else {
-      // Smoothly interpolate Host-synced monsters on peer clients (snappy 10Hz sync!)
+      // Smoothly interpolate Host-synced monsters with velocity dead-reckoning (15Hz sync -> buttery 60fps!)
       for (const m of this.monsters) {
         if (m.dead) continue;
         if (m.flashTimer > 0) m.flashTimer = Math.max(0, m.flashTimer - dt);
         if (m.targetX !== undefined) {
-          m.x += (m.targetX - m.x) * Math.min(1, dt * 18);
-          m.y += (m.targetY - m.y) * Math.min(1, dt * 18);
+          if (m.remoteVx || m.remoteVy) {
+            m.targetX += (m.remoteVx || 0) * dt;
+            m.targetY += (m.remoteVy || 0) * dt;
+          }
+          const dx = m.targetX - m.x;
+          const dy = m.targetY - m.y;
+          if (dx * dx + dy * dy > 280 * 280) {
+            m.x = m.targetX;
+            m.y = m.targetY;
+          } else {
+            const alpha = Math.min(1, dt * 20);
+            m.x += dx * alpha;
+            m.y += dy * alpha;
+          }
         }
       }
     }
@@ -11558,95 +11589,197 @@ class DevasGameEngine {
     this._updateXpGems(dt);
     this._updateVisualEffects(dt);
 
-    // Broadcast local player state to 5P Co-op Room (~30 Hz for ultra-responsive movement!)
+    // Broadcast local player state to 5P Co-op Room (~30 Hz active, auto-throttled to ~5 Hz when idle!)
     this.netSyncTimer += dt;
+    this._idlePlayerSyncTimer = (this._idlePlayerSyncTimer || 0) + dt;
     if (this.netSyncTimer >= 0.033 && this.net.connected) {
       this.netSyncTimer = 0;
-      this._broadcastLocalPlayerState();
+      this._broadcastLocalPlayerState(false);
     }
 
-    // Host broadcasts authoritative monster/Boss/time/building snapshot (~10 Hz!)
+    // Flush batched Guest hit packets (~40 Hz = 1 packet per AoE instead of 30+ packets!)
+    this.clientHitSyncTimer = (this.clientHitSyncTimer || 0) + dt;
+    if (this.clientHitSyncTimer >= 0.025 && this.net.connected && !this.net.isHost && this._outgoingClientHits.length > 0) {
+      this.clientHitSyncTimer = 0;
+      this._flushOutgoingClientHits();
+    }
+
+    // Host broadcasts authoritative compact monster/Boss/time/delta-building snapshot (~15 Hz!)
     this.hostMobSyncTimer = (this.hostMobSyncTimer || 0) + dt;
-    if (this.hostMobSyncTimer >= 0.10 && this.net.connected && this.net.isHost) {
+    if (this.hostMobSyncTimer >= 0.066 && this.net.connected && this.net.isHost) {
       this.hostMobSyncTimer = 0;
-      this._broadcastHostMonsters();
+      this._broadcastHostMonsters(false);
     }
 
-    // Flush batched particle, ring, beam, slash & projectile VFX (~16 Hz) to all teammates!
+    // Flush batched particle, ring, beam, slash & projectile VFX (~16 Hz, droppable on backpressure!)
     this.vfxSyncTimer = (this.vfxSyncTimer || 0) + dt;
     if (this.vfxSyncTimer >= 0.06 && this.net.connected && this._outgoingVfx.length > 0) {
       this.vfxSyncTimer = 0;
-      const batch = this._outgoingVfx.splice(0, 40);
-      this.net.send({ type: 'net_vfx', items: batch });
+      const batch = this._outgoingVfx.splice(0, 32);
+      this.net.send({ type: 'net_vfx', items: batch }, true);
     }
   }
 
   _queueNetVfx(item) {
     if (!this.net?.connected) return;
-    if (this._outgoingVfx.length < 120) {
+    // Coalesce adjacent same-color particle bursts within 48px to slash team-fight VFX packets!
+    if (item.k === 'p') {
+      for (let i = this._outgoingVfx.length - 1; i >= Math.max(0, this._outgoingVfx.length - 12); i--) {
+        const prev = this._outgoingVfx[i];
+        if (prev.k === 'p' && prev.c === item.c) {
+          const dx = prev.x - item.x, dy = prev.y - item.y;
+          if (dx * dx + dy * dy <= 48 * 48) {
+            prev.n = Math.min(16, (prev.n || 6) + Math.ceil((item.n || 6) * 0.5));
+            return;
+          }
+        }
+      }
+    }
+    if (this._outgoingVfx.length < 96) {
       this._outgoingVfx.push(item);
     }
   }
 
-  _broadcastHostMonsters() {
+  _queueClientHit(monsterId, dmg, emMap = null, extraFx = null) {
+    if (!this.net?.connected || this.net.isHost) return;
+    const rd = Math.round(dmg * 10) / 10;
+    // Merge multiple hits on the same monster within the same 25ms batch window!
+    for (let i = this._outgoingClientHits.length - 1; i >= 0; i--) {
+      const h = this._outgoingClientHits[i];
+      if (h[0] === monsterId) {
+        h[1] = Math.round((h[1] + rd) * 10) / 10;
+        if (emMap) {
+          if (!h[2]) h[2] = { ...emMap };
+          else {
+            for (const [ek, ev] of Object.entries(emMap)) {
+              h[2][ek] = (h[2][ek] || 0) + ev;
+            }
+          }
+        }
+        if (extraFx && !h[3]) h[3] = extraFx;
+        return;
+      }
+    }
+    this._outgoingClientHits.push(extraFx ? [monsterId, rd, emMap || null, extraFx] : [monsterId, rd, emMap || null]);
+  }
+
+  _flushOutgoingClientHits() {
+    if (!this.net?.connected || this.net.isHost || this._outgoingClientHits.length === 0) return;
+    const hits = this._outgoingClientHits.splice(0, 60);
+    this.net.send({ type: 'client_hits_batch', hits }, false);
+  }
+
+  _broadcastHostMonsters(forceFull = false) {
     if (!this.net?.connected || !this.net?.isHost) return;
+    this._hostSyncSeq = (this._hostSyncSeq || 0) + 1;
+    const sendFullMeta = forceFull || (this._hostSyncSeq % 15 === 1);
+
     const alive = this.monsters.filter(m => !m.dead);
     // Prioritize Bosses first so they are NEVER truncated by the 85-mob snapshot cap!
     const bosses = alive.filter(m => m.isBoss);
     const regulars = alive.filter(m => !m.isBoss);
     const ordered = [...bosses, ...regulars].slice(0, 85);
-    const mobList = ordered.map(m => ({
-      i: m.id, d: m.defId,
-      x: Math.round(m.x), y: Math.round(m.y),
-      h: Math.round(m.hp * 10) / 10, mh: m.maxHp,
-      w: Math.round((m.specialWindup || 0) * 100) / 100,
-      enr: m.bossEnraged ? 1 : 0,
-      fw: m.isFinalWaveBoss ? 1 : 0
-    }));
-    const bldList = this.buildings.filter(b => b.hp > 0).map(b => ({
-      id: b.id, type: b.type, tx: b.tx, ty: b.ty,
-      x: Math.round(b.x), y: Math.round(b.y),
-      hp: Math.round(b.hp), maxHp: Math.round(b.maxHp || b.hp),
-      bh: b.bossHitsLeft || 0, mbh: b.maxBossHits || 0,
-      ownerId: b.ownerId || ''
-    }));
-    this.net.send({
+    const invDt = 15; // 15 Hz velocity estimate
+    // Compact array tuple: [id, defId, x, y, hp, maxHp, windup, flags, vx, vy] (~55% smaller JSON!)
+    const mobList = ordered.map(m => {
+      const rx = Math.round(m.x);
+      const ry = Math.round(m.y);
+      const vx = m._prevNetX !== undefined ? Math.max(-450, Math.min(450, Math.round((rx - m._prevNetX) * invDt))) : 0;
+      const vy = m._prevNetY !== undefined ? Math.max(-450, Math.min(450, Math.round((ry - m._prevNetY) * invDt))) : 0;
+      m._prevNetX = rx;
+      m._prevNetY = ry;
+      const flags = (m.bossEnraged ? 1 : 0) | (m.isFinalWaveBoss ? 2 : 0);
+      return [
+        m.id, m.defId, rx, ry,
+        Math.round(m.hp * 10) / 10, m.maxHp,
+        Math.round((m.specialWindup || 0) * 100) / 100,
+        flags, vx, vy
+      ];
+    });
+
+    const payload = {
       type: 'host_monsters_sync',
       elapsedSec: Math.round(this.elapsedSec * 10) / 10,
       kills: this.runKills,
       gold: this.runGoldEarned,
-      res: this.sharedResources,
-      mobs: mobList,
-      blds: bldList
-    });
+      mobs: mobList
+    };
+
+    // Delta-send resources only when changed (or every 1s safety resync)
+    const resSig = Object.values(this.sharedResources).join(',');
+    if (sendFullMeta || resSig !== this._lastResSig) {
+      this._lastResSig = resSig;
+      payload.res = this.sharedResources;
+    }
+
+    // Delta-send buildings only when count/HP/bossHits changed (or every 1s safety resync)
+    let bldSig = '';
+    for (let i = 0; i < this.buildings.length; i++) {
+      const b = this.buildings[i];
+      if (b.hp > 0) bldSig += `${b.id}:${Math.round(b.hp)}:${b.bossHitsLeft || 0}|`;
+    }
+    if (sendFullMeta || bldSig !== this._lastBldSig) {
+      this._lastBldSig = bldSig;
+      payload.blds = this.buildings.filter(b => b.hp > 0).map(b => ({
+        id: b.id, type: b.type, tx: b.tx, ty: b.ty,
+        x: Math.round(b.x), y: Math.round(b.y),
+        hp: Math.round(b.hp), maxHp: Math.round(b.maxHp || b.hp),
+        bh: b.bossHitsLeft || 0, mbh: b.maxBossHits || 0,
+        ownerId: b.ownerId || ''
+      }));
+    }
+
+    this.net.send(payload, !forceFull);
   }
 
-  _broadcastLocalPlayerState() {
+  _broadcastLocalPlayerState(force = true) {
     const lp = this.localPlayer;
     if (!lp || !this.net.connected) return;
     this._stateTickCount = (this._stateTickCount || 0) + 1;
-    const loKey = JSON.stringify(lp.loadout);
-    const sendLoadout = (loKey !== this._lastSentLoadoutKey) || (this._stateTickCount % 15 === 0);
-    if (sendLoadout) this._lastSentLoadoutKey = loKey;
+
+    const rx = Math.round(lp.x), ry = Math.round(lp.y);
+    const vx = Math.round(lp.moveVx || 0), vy = Math.round(lp.moveVy || 0);
+    const aim = Math.round(this.getAimAngle(lp) * 100) / 100;
+    const rhp = Math.round(lp.hp);
+    const cageR = lp.cageExpanding ? Math.round(lp.cageRadius || 0) : 0;
+    const stateSig = `${rx},${ry},${vx},${vy},${aim},${rhp},${lp.maxHp},${Math.round(lp.extraHealth || 0)},${lp.downed ? 1 : 0},${lp.activeMainIdx || 0},${lp.activeOffhandIdx || 0},${cageR},${lp.shieldGuardTimer > 0 ? 1 : 0},${lp.bladedShieldElement || ''}`;
+
+    // Skip redundant packets when standing still & unchanged (drops idle rate from 30Hz to 5Hz!)
+    if (!force && stateSig === this._lastPlayerNetSig && (this._idlePlayerSyncTimer || 0) < 0.2) {
+      return;
+    }
+    this._lastPlayerNetSig = stateSig;
+    this._idlePlayerSyncTimer = 0;
+
+    // Only stringify loadout every 5 ticks or when forced
+    let sendLoadout = force;
+    if (!sendLoadout && (this._stateTickCount % 5 === 0)) {
+      const loKey = JSON.stringify(lp.loadout);
+      if (loKey !== this._lastSentLoadoutKey || (this._stateTickCount % 30 === 0)) {
+        this._lastSentLoadoutKey = loKey;
+        sendLoadout = true;
+      }
+    } else if (force) {
+      this._lastSentLoadoutKey = JSON.stringify(lp.loadout);
+    }
 
     const payload = {
       type: 'player_state',
       name: lp.name,
       colorIdx: lp.colorIdx,
-      x: Math.round(lp.x), y: Math.round(lp.y),
-      vx: Math.round(lp.moveVx || 0), vy: Math.round(lp.moveVy || 0),
-      aim: Math.round(this.getAimAngle(lp) * 100) / 100,
-      hp: Math.round(lp.hp), maxHp: lp.maxHp,
+      x: rx, y: ry, vx, vy, aim,
+      hp: rhp, maxHp: lp.maxHp,
       extraHealth: Math.round(lp.extraHealth || 0),
       downed: Boolean(lp.downed), facing: lp.facing,
       walkAnim: Math.round(lp.walkAnim * 10) / 10,
       shieldGuard: Math.round((lp.shieldGuardTimer || 0) * 100) / 100,
       bladedElem: lp.bladedShieldElement || 'fire',
       activeMainIdx: lp.activeMainIdx || 0,
-      activeOffhandIdx: lp.activeOffhandIdx || 0
+      activeOffhandIdx: lp.activeOffhandIdx || 0,
+      cageR
     };
     if (sendLoadout) payload.loadout = lp.loadout;
-    this.net.send(payload);
+    this.net.send(payload, !force);
   }
 
   _updateSinglePlayer(p, dt) {
@@ -11711,26 +11844,43 @@ class DevasGameEngine {
     if (p.doubleECd > 0) p.doubleECd = Math.max(0, p.doubleECd - dt);
     if (p.dashCd > 0) p.dashCd = Math.max(0, p.dashCd - dt);
 
-    // Cagebirds Double-E Hold ("If I Had Never Soared"): 1000 Mana/s, expands up to 30 blocks, 3.5x Wand DMG to Clipped Wings!
+    // Cagebirds Double-E Hold ("If I Had Never Soared"): 1000 Mana/s, expands up to 30 blocks!
+    // Applies Freeze + Clipped Wings effect to ALL enemies in area & deals 5 base DMG (plus 3.5x detonation if already marked)!
     if (p.cageExpanding) {
       if (st.mainWpn.id !== 'cagebirds' || !this.keys.has(this.meta.keybinds.skillE) || p.mana < 1000 * st.manaCostMult * dt) {
         p.cageExpanding = false;
+        p.cageRadius = 0;
         p.doubleECd = 3.0;
       } else {
         p.mana -= 1000 * st.manaCostMult * dt;
         p.cageRadius = Math.min(30 * BLOCK, (p.cageRadius || 64) + 10 * BLOCK * dt);
-        const cageDmg = 5.0 * 3.5 * (1 + st.wandStr / 100) * st.magicDmgMult * st.dmgFinalMult;
+        const wandScale = (1 + st.wandStr / 100) * st.magicDmgMult * st.dmgFinalMult;
+        const baseAreaDmg = 5.0 * wandScale;
+        const detonateDmg = 5.0 * 3.5 * wandScale;
         for (const m of this.getMonstersInRadius(p.x, p.y, p.cageRadius)) {
-          if (!p.cageHitIds.has(m.id) && (m.effects.clipped_wings || 0) > 0) {
-            p.cageHitIds.add(m.id);
+          if (p.cageHitIds.has(m.id)) continue;
+          p.cageHitIds.add(m.id);
+          const hadClipped = (m.effects.clipped_wings || 0) > 0;
+          if (hadClipped) {
             m.effects.clipped_wings = 0;
             m.effects.clipped_wings_stacks = 0;
-            this.applyPlayerAttackToMonster(p, m, cageDmg, { water: 10.0 }, 0.4);
-            this.spawnFloatingText(m.x, m.y - 36, '🕊️ 牢籠折翼引爆 (3.5x)!', '#36D6FF', true);
+            this.applyPlayerAttackToMonster(p, m, detonateDmg + baseAreaDmg, { water: 10.0 }, 0.4, 'cage_clip');
+            if (!m.dead) {
+              m.effects.freeze = Math.max(m.effects.freeze || 0, bossDebuffDur(m, 5.0));
+              applyCagebirdsClippedWings(m, this);
+            }
+            this.spawnFloatingText(m.x, m.y - 36, '🕊️ 牢籠折翼引爆 (3.5x + 折翼)!', '#36D6FF', true);
+          } else {
+            this.applyPlayerAttackToMonster(p, m, baseAreaDmg, { water: 10.0 }, 0.35, 'cage_clip');
+            if (!m.dead) {
+              m.effects.freeze = Math.max(m.effects.freeze || 0, bossDebuffDur(m, 5.0));
+              applyCagebirdsClippedWings(m, this);
+            }
           }
         }
         if (p.cageRadius >= 30 * BLOCK) {
           p.cageExpanding = false;
+          p.cageRadius = 0;
           p.doubleECd = 3.0;
         }
       }
@@ -12238,7 +12388,7 @@ class DevasGameEngine {
     this.tornadoes = this.tornadoes.filter(t => t.life > 0);
   }
 
-  applyPlayerAttackToMonster(player, monster, rawPhysicalDmg, emMap, knockback = 0.6) {
+  applyPlayerAttackToMonster(player, monster, rawPhysicalDmg, emMap, knockback = 0.6, extraFx = null) {
     if (!monster || monster.dead) return;
     if (player) player.combatTimer = 10.0;
 
@@ -12259,14 +12409,9 @@ class DevasGameEngine {
 
     this.dealPhysicalDamage(monster, finalDmg, player, '#FFFFFF');
 
-    // Relay peer attack damage to Host in multiplayer so Host monster HP & kills stay synced!
+    // Batch peer attack damage to Host in multiplayer (1 packet per AoE instead of 30+ packets!)
     if (this.net.connected && !this.net.isHost && !this._applyingRemoteHit && player === this.localPlayer) {
-      this.net.send({
-        type: 'client_hit_monster',
-        monsterId: monster.id,
-        dmg: Math.round(finalDmg * 10) / 10,
-        em: emMap || null
-      });
+      this._queueClientHit(monster.id, finalDmg, emMap || null, extraFx);
     }
 
     // Lifesteal (+ Sprout +15% Lifesteal mark!)
@@ -12483,12 +12628,8 @@ class DevasGameEngine {
     if (Math.random() < 0.35 || m.isBoss) {
       this.sharedResources.bone = (this.sharedResources.bone || 0) + (m.isBoss ? 8 : 1);
     }
-    this.xpGems.push({
-      x: m.x, y: m.y,
-      xp: m.xp,
-      color: m.isBoss ? '#FFAA00' : '#63B3ED'
-    });
-    this.spawnBurstParticles(m.x, m.y, m.projColor || '#63B3ED', m.isBoss ? 34 : 10);
+    this.spawnXpGem(m.x, m.y, m.xp, Boolean(m.isBoss));
+    this.spawnBurstParticles(m.x, m.y, m.projColor || '#63B3ED', m.isBoss ? 28 : 8);
 
     // BOSS DROP: All 5 players simultaneously get the Boss Weapon for this run + +1 Resonance + Live Meta EXP!
     if (m.isBoss) {
@@ -12582,31 +12723,120 @@ class DevasGameEngine {
     }
   }
 
-  _updateXpGems(dt) {
-    for (const g of this.xpGems) {
-      // Magnet pull toward nearest living player within 195px
-      let nearest = null;
-      let bestD = 195;
-      for (const p of this.players) {
-        if (p.downed) continue;
-        const d = Math.hypot(p.x - g.x, p.y - g.y);
-        if (d < bestD) { bestD = d; nearest = p; }
-      }
-      if (nearest) {
-        const a = Math.atan2(nearest.y - g.y, nearest.x - g.x);
-        const pullSpd = 380 + (195 - bestD) * 2.2;
-        g.x += Math.cos(a) * pullSpd * dt;
-        g.y += Math.sin(a) * pullSpd * dt;
-        if (bestD <= 26) {
-          g.collected = true;
-          this._grantSharedTeamXp(g.xp);
-          if (this.net.connected && this.net.isHost) {
-            this.net.send({ type: 'shared_xp_gain', xp: g.xp });
-          }
-        }
+  _getXpGemStyle(xp, isBoss = false) {
+    if (isBoss || xp >= 400) return { color: '#FFAA00', size: 16 };
+    if (xp >= 120) return { color: '#F6E05E', size: 14 };
+    if (xp >= 35) return { color: '#68D391', size: 12 };
+    return { color: '#63B3ED', size: 10 };
+  }
+
+  spawnXpGem(x, y, xp, isBoss = false) {
+    const val = Math.max(1, xp || 1);
+    const mergeRadiusSq = 140 * 140;
+    // Immediately combine into a nearby XP orb if one already exists within 140px!
+    for (let i = this.xpGems.length - 1; i >= 0; i--) {
+      const g = this.xpGems[i];
+      if (g.collected) continue;
+      const dx = g.x - x;
+      const dy = g.y - y;
+      if (dx * dx + dy * dy <= mergeRadiusSq) {
+        const total = g.xp + val;
+        const w = val / total;
+        g.x = g.x + (x - g.x) * Math.min(0.35, w);
+        g.y = g.y + (y - g.y) * Math.min(0.35, w);
+        g.xp = total;
+        g.count = (g.count || 1) + 1;
+        g.isBoss = Boolean(g.isBoss || isBoss);
+        const st = this._getXpGemStyle(g.xp, g.isBoss);
+        g.color = st.color;
+        g.size = st.size;
+        return g;
       }
     }
-    this.xpGems = this.xpGems.filter(g => !g.collected);
+    const st = this._getXpGemStyle(val, isBoss);
+    const gem = { x, y, xp: val, count: 1, isBoss: Boolean(isBoss), color: st.color, size: st.size };
+    this.xpGems.push(gem);
+    if (this.xpGems.length > 36) {
+      this._mergeNearbyXpGems(this.xpGems.length > 56);
+    }
+    return gem;
+  }
+
+  _mergeNearbyXpGems(wide = false) {
+    if (this.xpGems.length <= 1) return;
+    const cellSize = wide ? 300 : 175;
+    const buckets = new Map();
+    for (let i = 0; i < this.xpGems.length; i++) {
+      const g = this.xpGems[i];
+      if (g.collected) continue;
+      const key = `${Math.floor(g.x / cellSize)},${Math.floor(g.y / cellSize)}`;
+      const existing = buckets.get(key);
+      if (existing) {
+        const total = existing.xp + g.xp;
+        existing.x = (existing.x * existing.xp + g.x * g.xp) / total;
+        existing.y = (existing.y * existing.xp + g.y * g.xp) / total;
+        existing.xp = total;
+        existing.count = (existing.count || 1) + (g.count || 1);
+        existing.isBoss = Boolean(existing.isBoss || g.isBoss);
+        const st = this._getXpGemStyle(existing.xp, existing.isBoss);
+        existing.color = st.color;
+        existing.size = st.size;
+      } else {
+        buckets.set(key, g);
+      }
+    }
+    if (buckets.size < this.xpGems.length) {
+      this.xpGems = Array.from(buckets.values());
+    }
+  }
+
+  _updateXpGems(dt) {
+    if (this.xpGems.length === 0) return;
+
+    // Periodically merge nearby XP particles into 1 condensed orb to prevent late-game lag!
+    this.xpMergeTimer = (this.xpMergeTimer || 0) + dt;
+    if (this.xpMergeTimer >= 0.45 && this.xpGems.length > 8) {
+      this.xpMergeTimer = 0;
+      this._mergeNearbyXpGems(this.xpGems.length > 52);
+    }
+
+    const livingPlayers = this.players.filter(p => !p.downed);
+    const pullRadiusSq = 195 * 195;
+    let totalCollectedXp = 0;
+    let writeIdx = 0;
+
+    for (let i = 0; i < this.xpGems.length; i++) {
+      const g = this.xpGems[i];
+      let nearest = null;
+      let bestDSq = pullRadiusSq;
+      for (let j = 0; j < livingPlayers.length; j++) {
+        const p = livingPlayers[j];
+        const dx = p.x - g.x;
+        const dy = p.y - g.y;
+        const dSq = dx * dx + dy * dy;
+        if (dSq < bestDSq) { bestDSq = dSq; nearest = p; }
+      }
+      if (nearest) {
+        const bestD = Math.sqrt(bestDSq);
+        if (bestD <= 28) {
+          totalCollectedXp += g.xp;
+          continue; // Drop from compacted array!
+        }
+        const invD = 1 / Math.max(0.001, bestD);
+        const pullSpd = 400 + (195 - bestD) * 2.4;
+        g.x += (nearest.x - g.x) * invD * pullSpd * dt;
+        g.y += (nearest.y - g.y) * invD * pullSpd * dt;
+      }
+      this.xpGems[writeIdx++] = g;
+    }
+    this.xpGems.length = writeIdx;
+
+    if (totalCollectedXp > 0) {
+      this._grantSharedTeamXp(totalCollectedXp);
+      if (this.net.connected && this.net.isHost) {
+        this.net.send({ type: 'shared_xp_gain', xp: Math.round(totalCollectedXp * 10) / 10 });
+      }
+    }
   }
 
   _grantSharedTeamXp(xpAmt) {
@@ -13065,6 +13295,8 @@ class DevasGameEngine {
         rp.bladedShieldElement = msg.bladedElem || 'fire';
         rp.activeMainIdx = msg.activeMainIdx || 0;
         rp.activeOffhandIdx = msg.activeOffhandIdx || 0;
+        rp.cageExpanding = (msg.cageR || 0) > 0;
+        rp.cageRadius = msg.cageR || 0;
         if (msg.loadout) rp.loadout = msg.loadout;
       }
     } else if (msg.type === 'player_ping') {
@@ -13109,17 +13341,32 @@ class DevasGameEngine {
       const byId = new Map(this.monsters.map(m => [m.id, m]));
       const nextList = [];
       for (const sm of (msg.mobs || [])) {
-        let m = byId.get(sm.i);
+        // Support both ultra-compact array tuples [id, defId, x, y, hp, maxHp, windup, flags, vx, vy] and legacy objects
+        const isArr = Array.isArray(sm);
+        const mid = isArr ? sm[0] : sm.i;
+        const mdef = isArr ? sm[1] : sm.d;
+        const mx = isArr ? sm[2] : sm.x;
+        const my = isArr ? sm[3] : sm.y;
+        const mhp = isArr ? sm[4] : sm.h;
+        const mmh = isArr ? sm[5] : sm.mh;
+        const mw = isArr ? sm[6] : (sm.w || 0);
+        const mflags = isArr ? (sm[7] || 0) : ((sm.enr ? 1 : 0) | (sm.fw ? 2 : 0));
+        const mvx = isArr ? (sm[8] || 0) : 0;
+        const mvy = isArr ? (sm[9] || 0) : 0;
+
+        let m = byId.get(mid);
         if (!m) {
-          m = createMonsterEntity(sm.i, sm.d, sm.x, sm.y, this.elapsedSec, this.players.length);
+          m = createMonsterEntity(mid, mdef, mx, my, this.elapsedSec, this.players.length);
         }
-        m.targetX = sm.x;
-        m.targetY = sm.y;
-        m.hp = sm.h;
-        m.maxHp = sm.mh;
-        m.specialWindup = sm.w || 0;
-        if (sm.enr) m.bossEnraged = true;
-        if (sm.fw !== undefined) m.isFinalWaveBoss = Boolean(sm.fw);
+        m.targetX = mx;
+        m.targetY = my;
+        m.remoteVx = mvx;
+        m.remoteVy = mvy;
+        m.hp = mhp;
+        m.maxHp = mmh;
+        m.specialWindup = mw;
+        if (mflags & 1) m.bossEnraged = true;
+        m.isFinalWaveBoss = Boolean(mflags & 2);
         m.dead = false;
         nextList.push(m);
       }
@@ -13171,6 +13418,23 @@ class DevasGameEngine {
         }
         this.buildings = nextBlds;
       }
+    } else if (msg.type === 'client_hits_batch' && this.net.isHost && Array.isArray(msg.hits)) {
+      const attacker = this.players.find(p => p.id === msg.senderId) || this.localPlayer;
+      const mobMap = new Map(this.monsters.map(m => [m.id, m]));
+      this._applyingRemoteHit = true;
+      for (const h of msg.hits) {
+        const targetMob = mobMap.get(h[0]);
+        if (!targetMob || targetMob.dead) continue;
+        this.dealPhysicalDamage(targetMob, h[1] || 1, attacker, '#FFFFFF');
+        if (h[2] && !targetMob.dead) {
+          applyElementalMastery(targetMob, attacker, h[2], this);
+        }
+        if (h[3] === 'cage_clip' && !targetMob.dead) {
+          targetMob.effects.freeze = Math.max(targetMob.effects.freeze || 0, bossDebuffDur(targetMob, 5.0));
+          applyCagebirdsClippedWings(targetMob, this);
+        }
+      }
+      this._applyingRemoteHit = false;
     } else if (msg.type === 'client_hit_monster' && this.net.isHost) {
       const targetMob = this.monsters.find(m => !m.dead && m.id === msg.monsterId);
       const attacker = this.players.find(p => p.id === msg.senderId) || this.localPlayer;
@@ -13192,7 +13456,7 @@ class DevasGameEngine {
       if (!this.buildings.some(b => b.hp > 0 && b.tx === msg.bld.tx && b.ty === msg.bld.ty)) {
         this.buildings.push(msg.bld);
         if (this.net.isHost) {
-          this._broadcastHostMonsters();
+          this._broadcastHostMonsters(true);
         }
       }
     } else if (msg.type === 'request_altar_boss' && this.net.isHost) {
@@ -13231,27 +13495,47 @@ class DevasGameEngine {
 
   // Helpers & VFX Spawners
   getMonstersInRadius(x, y, r) {
-    return this.monsters.filter(m => !m.dead && Math.hypot(m.x - x, m.y - y) <= r + m.radius);
+    const out = [];
+    for (let i = 0; i < this.monsters.length; i++) {
+      const m = this.monsters[i];
+      if (m.dead) continue;
+      const dx = m.x - x;
+      const dy = m.y - y;
+      const lim = r + m.radius;
+      if (dx * dx + dy * dy <= lim * lim) out.push(m);
+    }
+    return out;
   }
 
   getNearestMonster(x, y, maxR = Infinity) {
-    let best = null, bestD = maxR;
-    for (const m of this.monsters) {
+    let best = null;
+    let bestDSq = maxR === Infinity ? Infinity : maxR * maxR;
+    for (let i = 0; i < this.monsters.length; i++) {
+      const m = this.monsters[i];
       if (m.dead) continue;
-      const d = Math.hypot(m.x - x, m.y - y);
-      if (d < bestD) { bestD = d; best = m; }
+      const dx = m.x - x;
+      const dy = m.y - y;
+      const dSq = dx * dx + dy * dy;
+      if (dSq < bestDSq) { bestDSq = dSq; best = m; }
     }
     return best;
   }
 
   spawnFloatingText(x, y, text, color = '#FFFFFF', bold = false) {
-    if (this.floatingTexts.length > 75) this.floatingTexts.shift();
-    this.floatingTexts.push({ x, y, text, color, bold, life: bold ? 1.15 : 0.78, maxLife: bold ? 1.15 : 0.78 });
+    if (this.floatingTexts.length >= 55) this.floatingTexts.shift();
+    this.floatingTexts.push({ x, y, text, color, bold, life: bold ? 1.1 : 0.72, maxLife: bold ? 1.1 : 0.72 });
   }
 
   spawnBurstParticles(x, y, color, count = 10, fromNet = false) {
-    for (let i = 0; i < count; i++) {
-      if (this.particles.length > 180) this.particles.shift();
+    // Viewport cull off-screen particles from remote peers so faraway fights never lag local FPS!
+    const lp = this.localPlayer;
+    if (fromNet && lp) {
+      const dx = x - lp.x, dy = y - lp.y;
+      if (dx * dx + dy * dy > 1150 * 1150) return;
+    }
+    const capped = Math.min(count, 24);
+    for (let i = 0; i < capped; i++) {
+      if (this.particles.length >= 140) this.particles.shift();
       const a = Math.random() * Math.PI * 2;
       const spd = 60 + Math.random() * 170;
       this.particles.push({
@@ -13260,11 +13544,11 @@ class DevasGameEngine {
         vy: Math.sin(a) * spd,
         color,
         size: 3 + Math.floor(Math.random() * 4),
-        life: 0.35 + Math.random() * 0.25
+        life: 0.32 + Math.random() * 0.22
       });
     }
     if (!fromNet && this.net?.connected) {
-      this._queueNetVfx({ k: 'p', x: Math.round(x), y: Math.round(y), c: color, n: Math.min(18, count) });
+      this._queueNetVfx({ k: 'p', x: Math.round(x), y: Math.round(y), c: color, n: Math.min(12, capped) });
     }
   }
 
@@ -13332,7 +13616,7 @@ class DevasGameEngine {
   }
 
   // ===================== 64x64 PIXEL-CRISP CANVAS RENDERER =====================
-  render() {
+  render(dt = 0.016) {
     const ctx = this.ctx;
     const W = this.canvas.width;
     const H = this.canvas.height;
@@ -13344,6 +13628,10 @@ class DevasGameEngine {
 
     const camX = Math.floor(lp.x - W / 2);
     const camY = Math.floor(lp.y - H / 2);
+    const viewMinX = camX - 96;
+    const viewMaxX = camX + W + 96;
+    const viewMinY = camY - 96;
+    const viewMaxY = camY + H + 96;
 
     ctx.save();
     ctx.translate(-camX, -camY);
@@ -13472,6 +13760,7 @@ class DevasGameEngine {
       ctx.fill();
     }
     for (const b of this.buildings) {
+      if (b.x < viewMinX || b.x > viewMaxX || b.y < viewMinY || b.y > viewMaxY) continue;
       const spr = b.flashTimer > 0 ? getFlashSprite(b.sprite) : getSprite(b.sprite);
       ctx.drawImage(spr, Math.round(b.x - 32), Math.round(b.y - 32));
       if (b.hp < b.maxHp) {
@@ -13482,12 +13771,30 @@ class DevasGameEngine {
       }
     }
 
-    // 6. XP Gems
-    for (const g of this.xpGems) {
+    // 6. Condensed XP Gems (Viewport-culled & tiered by combined XP!)
+    for (let i = 0; i < this.xpGems.length; i++) {
+      const g = this.xpGems[i];
+      if (g.x < viewMinX || g.x > viewMaxX || g.y < viewMinY || g.y > viewMaxY) continue;
+      const sz = g.size || 10;
+      const half = sz >> 1;
+      const gx = Math.round(g.x);
+      const gy = Math.round(g.y);
+      if (sz >= 14) {
+        ctx.fillStyle = g.color + '44';
+        ctx.fillRect(gx - half - 2, gy - half - 2, sz + 4, sz + 4);
+      }
       ctx.fillStyle = g.color;
-      ctx.fillRect(Math.round(g.x - 5), Math.round(g.y - 5), 10, 10);
+      ctx.fillRect(gx - half, gy - half, sz, sz);
       ctx.fillStyle = '#FFFFFF';
-      ctx.fillRect(Math.round(g.x - 2), Math.round(g.y - 2), 4, 4);
+      ctx.fillRect(gx - 2, gy - 2, 4, 4);
+      if ((g.count || 1) >= 4 || g.xp >= 120) {
+        ctx.font = 'bold 10px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#000';
+        ctx.fillText(`+${Math.round(g.xp)}`, gx + 1, gy - half - 2);
+        ctx.fillStyle = g.color;
+        ctx.fillText(`+${Math.round(g.xp)}`, gx, gy - half - 3);
+      }
     }
 
     // 7. Dash Afterimages
@@ -13657,8 +13964,9 @@ class DevasGameEngine {
       this._renderPlayer(ctx, p);
     }
 
-    // 11. Projectiles, Slash Arcs, Rings, Lightning Arcs, Particles & Floating Damage Numbers
+    // 11. Projectiles, Slash Arcs, Rings, Lightning Arcs, Particles & Floating Damage Numbers (Viewport-culled!)
     for (const pr of this.projectiles) {
+      if (pr.x < viewMinX - 80 || pr.x > viewMaxX + 80 || pr.y < viewMinY - 80 || pr.y > viewMaxY + 80) continue;
       if (pr.isWaltzEcho && pr.waveHalfWidth > 0) {
         // Render 2-block-wide (128px) glowing violet crescent shockwave!
         ctx.save();
@@ -13740,11 +14048,13 @@ class DevasGameEngine {
     }
 
     for (const pt of this.particles) {
+      if (pt.x < viewMinX || pt.x > viewMaxX || pt.y < viewMinY || pt.y > viewMaxY) continue;
       ctx.fillStyle = pt.color;
       ctx.fillRect(Math.round(pt.x), Math.round(pt.y), pt.size, pt.size);
     }
 
     for (const ft of this.floatingTexts) {
+      if (ft.x < viewMinX || ft.x > viewMaxX || ft.y < viewMinY || ft.y > viewMaxY) continue;
       ctx.save();
       ctx.globalAlpha = Math.min(1, ft.life / ft.maxLife + 0.2);
       ctx.font = ft.bold ? 'bold 15px sans-serif' : 'bold 12px monospace';
@@ -13799,8 +14109,12 @@ class DevasGameEngine {
     // 13. Screen-Space Directional Arrows for Off-Screen Teammates & Active Pings!
     this._renderTeammateAndPingArrows(ctx, W, H, camX, camY);
 
-    // Render Minimap in Top-Right
-    this._renderMinimap();
+    // Render Minimap in Top-Right (throttled to ~15 Hz to eliminate redundant 60fps crystal/tile redraws!)
+    this.minimapTimer = (this.minimapTimer || 0) + dt;
+    if (this.minimapTimer >= 0.066) {
+      this.minimapTimer = 0;
+      this._renderMinimap();
+    }
   }
 
   _drawDirectionalArrowBadge(ctx, cx, cy, ang, color, label, subLabel, avatarSpriteKey = null, urgent = false) {
@@ -14832,6 +15146,8 @@ class CoopNetworkManager {
 
     this.roster = []; // Full ordered list [{ playerId, name, colorIdx, isHost }]
     this.peers = new Map(); // Other players only: playerId -> { playerId, name, colorIdx, isHost }
+    this.rttMs = null; // Live ping in ms (WS mode)
+    this._rttTimer = null;
 
     // Multi-listener support so UI Lobby AND Game Engine never overwrite each other!
     this._listeners = new Set();
@@ -14852,6 +15168,11 @@ class CoopNetworkManager {
   }
 
   disconnect() {
+    if (this._rttTimer) {
+      clearInterval(this._rttTimer);
+      this._rttTimer = null;
+    }
+    this.rttMs = null;
     if (this.ws) {
       try {
         if (this.ws.readyState === 1) {
@@ -14910,6 +15231,14 @@ class CoopNetworkManager {
             name: this.localName,
             wantHost: asHost
           }));
+          // Measure live RTT every 3s for real-time ping display & connection health
+          if (this._rttTimer) clearInterval(this._rttTimer);
+          this._rttTimer = setInterval(() => {
+            if (this.ws?.readyState === 1) {
+              this.ws.send(JSON.stringify({ type: 'rtt_ping', t: performance.now() }));
+            }
+          }, 3000);
+          ws.send(JSON.stringify({ type: 'rtt_ping', t: performance.now() }));
           onStatus?.(`連線至伺服器驗證房間 [${this.roomCode}] 中...`);
         };
         ws.onmessage = (ev) => {
@@ -15020,18 +15349,27 @@ class CoopNetworkManager {
     }
   }
 
-  send(payload) {
+  send(payload, droppable = false) {
     if (!this.connected) return;
-    const msg = {
-      ...payload,
-      senderId: this.playerId,
-      senderName: this.localName,
-      senderColorIdx: this.localColorIdx,
-      room: this.roomCode
-    };
     if (this.mode === 'ws' && this.ws?.readyState === 1) {
+      // Drop stale high-freq snapshots if browser send buffer backs up > 128 KB
+      if (droppable && this.ws.bufferedAmount > 131072) return;
+      const msg = {
+        ...payload,
+        senderId: this.playerId,
+        senderName: this.localName,
+        senderColorIdx: this.localColorIdx,
+        room: this.roomCode
+      };
       this.ws.send(JSON.stringify(msg));
     } else if (this.mode === 'local_tabs' && this.bc) {
+      const msg = {
+        ...payload,
+        senderId: this.playerId,
+        senderName: this.localName,
+        senderColorIdx: this.localColorIdx,
+        room: this.roomCode
+      };
       this.bc.postMessage(msg);
     }
   }
@@ -15065,6 +15403,12 @@ class CoopNetworkManager {
       if (this.ws?.readyState === 1) {
         this.ws.send(JSON.stringify({ type: 'client_pong', t: msg.t }));
       }
+      return;
+    }
+
+    if (msg.type === 'rtt_pong' && typeof msg.t === 'number') {
+      const sample = Math.max(1, Math.round(performance.now() - msg.t));
+      this.rttMs = this.rttMs == null ? sample : Math.round(this.rttMs * 0.6 + sample * 0.4);
       return;
     }
 
@@ -19957,9 +20301,20 @@ class DevasUIController {
 
     const m = Math.floor(game.elapsedSec / 60).toString().padStart(2, '0');
     const s = Math.floor(game.elapsedSec % 60).toString().padStart(2, '0');
-    document.getElementById('hud-timer').textContent = `${m}:${s} / 25:00`;
-    document.getElementById('hud-biome').innerHTML =
-      `<span>${game.world.getBiomeNameAtPx(p.x, p.y)}</span><span>${ico('eff_sword', 'xs')} ${game.runKills}</span><span>${ico('ico_gold', 'xs')} ${game.runGoldEarned}</span>`;
+    const timerTxt = `${m}:${s} / 25:00`;
+    if (timerTxt !== this._lastTimerTxt) {
+      document.getElementById('hud-timer').textContent = timerTxt;
+      this._lastTimerTxt = timerTxt;
+    }
+    const pingBadge = game.net?.connected && game.net?.mode === 'ws' && game.net?.rttMs != null
+      ? `<span style="color:${game.net.rttMs < 80 ? '#68d391' : game.net.rttMs < 160 ? '#f6e05e' : '#fc8181'};font-family:monospace;">● ${game.net.rttMs}ms</span>`
+      : '';
+    const biomeHtml =
+      `<span>${game.world.getBiomeNameAtPx(p.x, p.y)}</span><span>${ico('eff_sword', 'xs')} ${game.runKills}</span><span>${ico('ico_gold', 'xs')} ${game.runGoldEarned}</span>${pingBadge}`;
+    if (biomeHtml !== this._lastBiomeHtml) {
+      document.getElementById('hud-biome').innerHTML = biomeHtml;
+      this._lastBiomeHtml = biomeHtml;
+    }
 
     // Dramatic Top-Center Boss Health Bar (shows Boss HP, Phase 2 Enrage & Incoming Attack Telegraph!)
     const activeBoss = game.monsters.find(mon => !mon.dead && mon.isBoss);

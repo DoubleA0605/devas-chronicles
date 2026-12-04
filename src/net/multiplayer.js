@@ -16,6 +16,8 @@ export class CoopNetworkManager {
 
     this.roster = []; // Full ordered list [{ playerId, name, colorIdx, isHost }]
     this.peers = new Map(); // Other players only: playerId -> { playerId, name, colorIdx, isHost }
+    this.rttMs = null; // Live ping in ms (WS mode)
+    this._rttTimer = null;
 
     // Multi-listener support so UI Lobby AND Game Engine never overwrite each other!
     this._listeners = new Set();
@@ -36,6 +38,11 @@ export class CoopNetworkManager {
   }
 
   disconnect() {
+    if (this._rttTimer) {
+      clearInterval(this._rttTimer);
+      this._rttTimer = null;
+    }
+    this.rttMs = null;
     if (this.ws) {
       try {
         if (this.ws.readyState === 1) {
@@ -94,6 +101,14 @@ export class CoopNetworkManager {
             name: this.localName,
             wantHost: asHost
           }));
+          // Measure live RTT every 3s for real-time ping display & connection health
+          if (this._rttTimer) clearInterval(this._rttTimer);
+          this._rttTimer = setInterval(() => {
+            if (this.ws?.readyState === 1) {
+              this.ws.send(JSON.stringify({ type: 'rtt_ping', t: performance.now() }));
+            }
+          }, 3000);
+          ws.send(JSON.stringify({ type: 'rtt_ping', t: performance.now() }));
           onStatus?.(`連線至伺服器驗證房間 [${this.roomCode}] 中...`);
         };
         ws.onmessage = (ev) => {
@@ -204,18 +219,27 @@ export class CoopNetworkManager {
     }
   }
 
-  send(payload) {
+  send(payload, droppable = false) {
     if (!this.connected) return;
-    const msg = {
-      ...payload,
-      senderId: this.playerId,
-      senderName: this.localName,
-      senderColorIdx: this.localColorIdx,
-      room: this.roomCode
-    };
     if (this.mode === 'ws' && this.ws?.readyState === 1) {
+      // Drop stale high-freq snapshots if browser send buffer backs up > 128 KB
+      if (droppable && this.ws.bufferedAmount > 131072) return;
+      const msg = {
+        ...payload,
+        senderId: this.playerId,
+        senderName: this.localName,
+        senderColorIdx: this.localColorIdx,
+        room: this.roomCode
+      };
       this.ws.send(JSON.stringify(msg));
     } else if (this.mode === 'local_tabs' && this.bc) {
+      const msg = {
+        ...payload,
+        senderId: this.playerId,
+        senderName: this.localName,
+        senderColorIdx: this.localColorIdx,
+        room: this.roomCode
+      };
       this.bc.postMessage(msg);
     }
   }
@@ -249,6 +273,12 @@ export class CoopNetworkManager {
       if (this.ws?.readyState === 1) {
         this.ws.send(JSON.stringify({ type: 'client_pong', t: msg.t }));
       }
+      return;
+    }
+
+    if (msg.type === 'rtt_pong' && typeof msg.t === 'number') {
+      const sample = Math.max(1, Math.round(performance.now() - msg.t));
+      this.rttMs = this.rttMs == null ? sample : Math.round(this.rttMs * 0.6 + sample * 0.4);
       return;
     }
 
