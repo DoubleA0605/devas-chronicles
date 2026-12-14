@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 3000);
-const HOST = process.env.HOST || '0.0.0.0';
+const BIND_HOST = '0.0.0.0';
 const MAX_ROOM_PLAYERS = 5;
 
 const MIME_TYPES = {
@@ -99,11 +99,11 @@ const server = http.createServer((req, res) => {
         headers['Content-Encoding'] = 'gzip';
         headers['Content-Length'] = entry.gz.length;
         res.writeHead(200, headers);
-        res.end(entry.gz);
+        res.end(req.method === 'HEAD' ? undefined : entry.gz);
       } else {
         headers['Content-Length'] = entry.raw.length;
         res.writeHead(200, headers);
-        res.end(entry.raw);
+        res.end(req.method === 'HEAD' ? undefined : entry.raw);
       }
     };
 
@@ -469,10 +469,10 @@ function sendWsJson(sock, obj) {
   } catch {}
 }
 
-server.listen(PORT, HOST, () => {
+server.listen(PORT, BIND_HOST, () => {
   console.log(`\n========================================================`);
   console.log(`  Devas Web Chronicles (1-5P Co-op Server v2.3 Cloud-Ready)`);
-  console.log(`  Listening on: http://${HOST}:${PORT} (Health: /healthz)`);
+  console.log(`  Listening on: http://${BIND_HOST}:${PORT} (Health: /healthz)`);
   console.log(`========================================================\n`);
 });
 

@@ -77,14 +77,14 @@ function makeWhiteFlash(sourceCanvas) {
   return c;
 }
 
-function registerProceduralSprite(key, drawFn, size = 64, withOutline = true, exportIcon = true, outlineStep = null) {
+function registerProceduralSprite(key, drawFn, size = 64, withOutline = true, exportIcon = true, outlineStep = null, forceIconOverwrite = false) {
   const { c, ctx } = createCanvas(size);
   drawFn(ctx);
   const step = outlineStep ?? (size >= 96 ? 3 : 2);
   const finalCanvas = withOutline ? outlineCanvas(c, step) : c;
   spriteCache.set(key, finalCanvas);
   flashCache.set(key, makeWhiteFlash(finalCanvas));
-  if (exportIcon && !iconUrlCache.has(key)) {
+  if (exportIcon && (forceIconOverwrite || !iconUrlCache.has(key))) {
     iconUrlCache.set(key, finalCanvas.toDataURL('image/png'));
   }
   return finalCanvas;
@@ -675,7 +675,56 @@ export function initAllPixelSprites() {
     hd(ctx, 31, 22, 2, 14, '#fef08a');
   }, 64, true, false, 1);
 
-  // 2. HD WEAPON / SHIELD / UI PIXEL ICONS (Upgraded 64x64 native HD pixel art for all procedural weapons!)
+  // 2. HD WEAPON / SHIELD / UI PIXEL ICONS (Upgraded 64x64 native HD pixel art + repair 4 blank PACK_ASSETS icons!)
+  registerProceduralSprite('hud_heart', (ctx) => {
+    hd(ctx, 12, 16, 16, 14, '#dc2626');
+    hd(ctx, 36, 16, 16, 14, '#dc2626');
+    hd(ctx, 10, 22, 44, 14, '#ef4444');
+    hd(ctx, 15, 34, 34, 10, '#dc2626');
+    hd(ctx, 21, 43, 22, 7, '#b91c1c');
+    hd(ctx, 27, 49, 10, 6, '#991b1b');
+    // Glossy ruby specular shine
+    hd(ctx, 16, 19, 8, 6, '#fca5a5');
+    hd(ctx, 17, 20, 4, 3, '#ffffff');
+  }, 64, true, true, 1, true);
+
+  registerProceduralSprite('hud_absorb', (ctx) => {
+    hd(ctx, 12, 16, 16, 14, '#d97706');
+    hd(ctx, 36, 16, 16, 14, '#d97706');
+    hd(ctx, 10, 22, 44, 14, '#f59e0b');
+    hd(ctx, 15, 34, 34, 10, '#eab308');
+    hd(ctx, 21, 43, 22, 7, '#ca8a04');
+    hd(ctx, 27, 49, 10, 6, '#a16207');
+    hd(ctx, 16, 19, 9, 6, '#fef08a');
+    hd(ctx, 17, 20, 4, 3, '#ffffff');
+  }, 64, true, true, 1, true);
+
+  registerProceduralSprite('hud_armor', (ctx) => {
+    hd(ctx, 14, 12, 36, 12, '#64748b');
+    hd(ctx, 18, 16, 28, 30, '#94a3b8');
+    hd(ctx, 22, 20, 20, 22, '#cbd5e0');
+    hd(ctx, 26, 22, 12, 10, '#f8fafc');
+    hd(ctx, 14, 12, 10, 14, '#e2e8f0');
+    hd(ctx, 40, 12, 10, 14, '#e2e8f0');
+    hd(ctx, 20, 40, 24, 5, '#d97706');
+    hd(ctx, 29, 39, 6, 7, '#fde047');
+  }, 64, true, true, 1, true);
+
+  registerProceduralSprite('wpn_great_bow', (ctx) => {
+    // Elegant Golden-Trimmed Recurve Great Bow (replaces blank 150-char pack sprite!)
+    hd(ctx, 18, 8, 2, 48, '#e2e8f0');
+    hd(ctx, 20, 7, 14, 5, '#92400e');
+    hd(ctx, 32, 11, 9, 42, '#b45309');
+    hd(ctx, 35, 14, 5, 36, '#d97706');
+    hd(ctx, 37, 18, 2, 28, '#fde68a');
+    hd(ctx, 20, 52, 14, 5, '#92400e');
+    hd(ctx, 31, 26, 11, 12, '#5a3210');
+    hd(ctx, 33, 28, 7, 8, '#f59e0b');
+    hd(ctx, 15, 30, 34, 3, '#f6e05e');
+    hd(ctx, 47, 27, 8, 9, '#edf2f7');
+    hd(ctx, 50, 29, 4, 5, '#ffffff');
+  }, 64, true, true, 1, true);
+
   registerProceduralSprite('wpn_fist', (ctx) => {
     // Gilded martial gauntlet fist (64x64 HD)
     hd(ctx, 16, 24, 30, 20, '#b7791f');

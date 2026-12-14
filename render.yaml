@@ -1,0 +1,13 @@
+# Render.com Free Blueprint — One-Click Full-Stack Deploy (Frontend + 5P Co-op WebSocket Server)
+services:
+  - type: web
+    name: devas-chronicles
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm run build
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: 22.14.0
