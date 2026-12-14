@@ -4,7 +4,7 @@ import {
   ELEMENTS, ELEMENT_KEYS, RARITY, MAX_MAIN_WEAPONS, MAX_OFFHANDS,
   MAX_TACTICAL_SLOTS, MAX_ABILITY_ITEMS, ATK_INTERVAL_MULT, BOW_LT_FACTOR, MAGIC_DMG_MULT, MANA_REGEN_MULT, PLAYER_COLORS
 } from './constants.js';
-import { getSprite, getFlashSprite } from './graphics/pixelArt.js';
+import { getSprite, getFlashSprite, getHeroFrameSprite } from './graphics/pixelArt.js';
 import { WEAPON_MAP, FIST_WEAPON, LEGENDARY_WEAPONS, MYTHIC_WEAPONS, BLOCK } from './data/weapons.js';
 import {
   PERKS, PERK_MAP, SIGNATURES, SIGNATURE_MAP,
@@ -394,10 +394,10 @@ export class DevasGameEngine {
     // Optional AI Co-op Companions if user toggled AI Squad in Lobby (great for solo testing 5-man Devas team auras!)
     const aiCount = Math.min(5 - this.players.length, options.aiCompanions || 0);
     const aiTemplates = [
-      { name: '騎士・艾倫 (AI)', wpn: 'iron_sword', off: 'iron_shield', perks: ['tank', 'guardian'] },
-      { name: '遊俠・凜 (AI)', wpn: 'great_bow', off: null, perks: ['shooter_2'] },
-      { name: '導師・梅露 (AI)', wpn: 'healing_staff', off: null, perks: ['book_of_wisdom'] },
-      { name: '刺客・夜影 (AI)', wpn: 'torrent_dagger', off: 'wooden_shield', perks: ['vikings'] }
+      { name: '騎士・艾倫 (AI)', wpn: 'iron_sword', off: 'iron_shield', perks: ['tank', 'guardian'], ult: 'ult_glory_heart' },
+      { name: '遊俠・凜 (AI)', wpn: 'great_bow', off: null, perks: ['shooter_2'], ult: 'ult_skybreaker' },
+      { name: '導師・梅露 (AI)', wpn: 'healing_staff', off: null, perks: ['book_of_wisdom'], ult: 'ult_purify' },
+      { name: '刺客・夜影 (AI)', wpn: 'torrent_dagger', off: 'wooden_shield', perks: ['vikings'], ult: 'ult_death_mark' }
     ];
     for (let i = 0; i < aiCount; i++) {
       const tpl = aiTemplates[i % aiTemplates.length];
@@ -408,6 +408,7 @@ export class DevasGameEngine {
         { mainWeapons: [tpl.wpn], offhands: tpl.off ? [tpl.off] : [], spells: [], abilityItems: [], perks: tpl.perks }
       );
       bot.isAi = true;
+      bot.ultimateId = tpl.ult;
       this.players.push(bot);
     }
 
@@ -553,6 +554,8 @@ export class DevasGameEngine {
       shieldBlockCd: 0,
       shieldGuardTimer: 0,
       parryWindowTimer: 0,
+      idleAnim: Math.random() * 4,
+      atkAnimTimer: 0,
       bowCharge: 0,
       spellCds: {},
       effects: {},
@@ -914,7 +917,8 @@ export class DevasGameEngine {
     const aim = Math.round(this.getAimAngle(lp) * 100) / 100;
     const rhp = Math.round(lp.hp);
     const cageR = lp.cageExpanding ? Math.round(lp.cageRadius || 0) : 0;
-    const stateSig = `${rx},${ry},${vx},${vy},${aim},${rhp},${lp.maxHp},${Math.round(lp.extraHealth || 0)},${lp.downed ? 1 : 0},${lp.activeMainIdx || 0},${lp.activeOffhandIdx || 0},${cageR},${lp.shieldGuardTimer > 0 ? 1 : 0},${lp.bladedShieldElement || ''}`;
+    const atkA = (lp.atkAnimTimer || 0) > 0 ? 1 : 0;
+    const stateSig = `${rx},${ry},${vx},${vy},${aim},${rhp},${lp.maxHp},${Math.round(lp.extraHealth || 0)},${lp.downed ? 1 : 0},${lp.activeMainIdx || 0},${lp.activeOffhandIdx || 0},${cageR},${atkA},${lp.ultimateId || ''},${lp.shieldGuardTimer > 0 ? 1 : 0},${lp.bladedShieldElement || ''}`;
 
     // Skip redundant packets when standing still & unchanged (drops idle rate from 30Hz to 5Hz!)
     if (!force && stateSig === this._lastPlayerNetSig && (this._idlePlayerSyncTimer || 0) < 0.2) {
@@ -939,11 +943,13 @@ export class DevasGameEngine {
       type: 'player_state',
       name: lp.name,
       colorIdx: lp.colorIdx,
+      ultId: lp.ultimateId || 'ult_rampage',
       x: rx, y: ry, vx, vy, aim,
       hp: rhp, maxHp: lp.maxHp,
       extraHealth: Math.round(lp.extraHealth || 0),
       downed: Boolean(lp.downed), facing: lp.facing,
       walkAnim: Math.round(lp.walkAnim * 10) / 10,
+      atkA,
       shieldGuard: Math.round((lp.shieldGuardTimer || 0) * 100) / 100,
       bladedElem: lp.bladedShieldElement || 'fire',
       activeMainIdx: lp.activeMainIdx || 0,
@@ -955,9 +961,16 @@ export class DevasGameEngine {
   }
 
   _updateSinglePlayer(p, dt) {
+    // Tick 16-frame character idle & attack timers for every hero!
+    p.idleAnim = (p.idleAnim || 0) + dt * 5.0;
+    if ((p.atkAnimTimer || 0) > 0) p.atkAnimTimer = Math.max(0, p.atkAnimTimer - dt);
+
     // Remote peer: NEVER run local recomputePlayer HP scaling or local DoTs on them!
     // Their HP, MaxHP, Downed state & position come 100% authoritatively from their own client's player_state!
     if (p.isRemote) {
+      const spdSq = (p.remoteVx || 0) * (p.remoteVx || 0) + (p.remoteVy || 0) * (p.remoteVy || 0);
+      p.isMovingNow = spdSq > 225;
+      if (p.isMovingNow) p.walkAnim = (p.walkAnim || 0) + dt * 12;
       if (p.downed) {
         const rescuer = this.players.find(other => !other.isRemote && !other.downed && Math.hypot(other.x - p.x, other.y - p.y) <= 90);
         if (rescuer || (p.reviveProgress || 0) >= 10) {
@@ -1138,13 +1151,14 @@ export class DevasGameEngine {
     if (this.keys.has('KeyD') || this.keys.has('ArrowRight')) mx += 1;
 
     const moving = mx !== 0 || my !== 0;
+    p.isMovingNow = moving;
     if (moving) {
       const len = Math.hypot(mx, my);
       mx /= len; my /= len;
       p.moveVx = mx * st.speedPx;
       p.moveVy = my * st.speedPx;
       if (mx !== 0) p.facing = mx > 0 ? 1 : -1;
-      p.walkAnim += dt * 8;
+      p.walkAnim += dt * 13;
       const nx = Math.max(48, Math.min(WORLD_PX - 48, p.x + mx * st.speedPx * dt));
       const ny = Math.max(48, Math.min(WORLD_PX - 48, p.y + my * st.speedPx * dt));
       // Light obstacle slide around resource nodes
@@ -1247,18 +1261,25 @@ export class DevasGameEngine {
     const distLeader = Math.hypot(leader.x - bot.x, leader.y - bot.y);
     const nearestMob = this.getNearestMonster(bot.x, bot.y, 380);
 
+    bot.isMovingNow = false;
     if (distLeader > 260) {
       const a = Math.atan2(leader.y - bot.y, leader.x - bot.x);
-      bot.x += Math.cos(a) * bot.computed.speedPx * dt;
+      const dx = Math.cos(a) * bot.computed.speedPx * dt;
+      bot.x += dx;
       bot.y += Math.sin(a) * bot.computed.speedPx * dt;
-      bot.walkAnim += dt * 7;
+      if (Math.abs(dx) > 0.1) bot.facing = dx > 0 ? 1 : -1;
+      bot.walkAnim += dt * 12;
+      bot.isMovingNow = true;
     } else if (nearestMob) {
       const dMob = Math.hypot(nearestMob.x - bot.x, nearestMob.y - bot.y);
       const a = Math.atan2(nearestMob.y - bot.y, nearestMob.x - bot.x);
+      if (Math.abs(Math.cos(a)) > 0.1) bot.facing = Math.cos(a) > 0 ? 1 : -1;
       const wantDist = bot.computed.mainWpn.category === 'melee' ? 75 : 220;
       if (dMob > wantDist) {
         bot.x += Math.cos(a) * bot.computed.speedPx * 0.85 * dt;
         bot.y += Math.sin(a) * bot.computed.speedPx * 0.85 * dt;
+        bot.walkAnim += dt * 11;
+        bot.isMovingNow = true;
       }
       if (bot.atkCd <= 0) {
         if (bot.computed.mainWpn.category === 'bow') {
@@ -2469,6 +2490,8 @@ export class DevasGameEngine {
         rp.activeOffhandIdx = msg.activeOffhandIdx || 0;
         rp.cageExpanding = (msg.cageR || 0) > 0;
         rp.cageRadius = msg.cageR || 0;
+        if (msg.ultId) rp.ultimateId = msg.ultId;
+        if (msg.atkA) rp.atkAnimTimer = Math.max(rp.atkAnimTimer || 0, 0.22);
         if (msg.loadout) rp.loadout = msg.loadout;
       }
     } else if (msg.type === 'player_ping') {
@@ -2658,6 +2681,17 @@ export class DevasGameEngine {
       this.finishRun(false, '全隊力竭倒下 — 觸發保底撤離結算！');
     } else if (msg.type === 'boss_drop' && msg.weaponId) {
       this._grantSharedBossWeaponToTeam(msg.weaponId);
+    } else if (msg.type === 'ult_cutin' && msg.ultId) {
+      const u = ULTIMATE_MAP[msg.ultId];
+      if (u) this.triggerUltimateCutIn(u, msg.caster || msg.senderName || '隊友', false);
+    }
+  }
+
+  triggerUltimateCutIn(ult, casterName = '', broadcast = false) {
+    if (!ult) return;
+    this.ui?.showUltimateCutIn?.(ult, casterName || this.localPlayer?.name || '英雄');
+    if (broadcast && this.net?.connected) {
+      this.net.send({ type: 'ult_cutin', ultId: ult.id, caster: casterName || this.localPlayer?.name || '英雄' });
     }
   }
 
@@ -2757,7 +2791,30 @@ export class DevasGameEngine {
   }
 
   spawnAfterimage(player, x, y) {
-    this.afterimages.push({ x, y, colorIdx: player.colorIdx, life: 0.28 });
+    this.afterimages.push({
+      x, y,
+      colorIdx: player.colorIdx,
+      ultId: player.ultimateId || null,
+      frame: this._resolveHeroFrame(player),
+      facing: player.facing || 1,
+      life: 0.28
+    });
+  }
+
+  _resolveHeroFrame(p) {
+    // 16-Frame HD Character Animation State Machine:
+    // Frames 12..15: 4-frame Attack / Cast lunge & energy burst
+    // Frames 4..11:  8-frame Smooth Anatomical Run Cycle
+    // Frames 0..3:   4-frame Idle Breathing & Hair/Cape Breeze
+    if ((p.atkAnimTimer || 0) > 0) {
+      const prog = 1 - Math.min(1, p.atkAnimTimer / 0.28);
+      return 12 + Math.min(3, Math.floor(prog * 4));
+    }
+    const moving = p.isMovingNow || Math.hypot(p.moveVx || 0, p.moveVy || 0) > 12;
+    if (moving) {
+      return 4 + (Math.floor(p.walkAnim || 0) % 8);
+    }
+    return Math.floor(p.idleAnim || 0) % 4;
   }
 
   _updateVisualEffects(dt) {
@@ -2808,18 +2865,30 @@ export class DevasGameEngine {
     ctx.save();
     ctx.translate(-camX, -camY);
 
-    // 1. Visible Biome Ground Tiles
+    // 1. Visible Multi-Variant HD Biome Ground Tiles (16 rich handcrafted tile variants!)
     const startTx = Math.max(0, Math.floor(camX / TILE_SIZE) - 1);
     const endTx = Math.min(WORLD_TILES - 1, Math.ceil((camX + W) / TILE_SIZE) + 1);
     const startTy = Math.max(0, Math.floor(camY / TILE_SIZE) - 1);
     const endTy = Math.min(WORLD_TILES - 1, Math.ceil((camY + H) / TILE_SIZE) + 1);
     const tileKeys = ['tile_grass', 'tile_forest', 'tile_mine', 'tile_ruin'];
+    const tileVariants = this.world.tileVariants;
 
     for (let ty = startTy; ty <= endTy; ty++) {
+      const rowIdx = ty * WORLD_TILES;
       for (let tx = startTx; tx <= endTx; tx++) {
-        const b = this.world.tiles[ty * WORLD_TILES + tx];
-        ctx.drawImage(getSprite(tileKeys[b]), tx * TILE_SIZE, ty * TILE_SIZE);
+        const idx = rowIdx + tx;
+        const b = this.world.tiles[idx];
+        const v = tileVariants ? tileVariants[idx] : 0;
+        ctx.drawImage(getSprite(`${tileKeys[b]}_${v}`), tx * TILE_SIZE, ty * TILE_SIZE);
       }
+    }
+
+    // 1B. Non-Blocking HD Scenery Props (Wildflowers, Glowing Mushrooms, Crystal Rubble, Ruin Pillars!)
+    const props = this.world.sceneryProps || [];
+    for (let i = 0; i < props.length; i++) {
+      const prp = props[i];
+      if (prp.x < viewMinX || prp.x > viewMaxX || prp.y < viewMinY || prp.y > viewMaxY) continue;
+      ctx.drawImage(getSprite(prp.sprite), Math.round(prp.x - 32), Math.round(prp.y - 32));
     }
 
     // 2. Active Field Arrays & Building Aura Rings
@@ -2877,9 +2946,27 @@ export class DevasGameEngine {
       ctx.restore();
     }
 
-    // 4. Resource Nodes (with White Hit Flash & HP bar)
+    const nowAnim = performance.now();
+    const animFrame4 = Math.floor(nowAnim / 140) % 4;
+
+    // 4. HD Resource Nodes (with Ground Shadows, Crystal Glow Halos, White Hit Flash & HP bar)
     for (const r of this.world.resources) {
       if (r.x < camX - 80 || r.x > camX + W + 80 || r.y < camY - 80 || r.y > camY + H + 80) continue;
+      // Soft elliptical ground shadow
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.30)';
+      ctx.beginPath();
+      ctx.ellipse(r.x, r.y + 22, 24, 9, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Subtle ambient crystal aura for elemental crystal veins
+      if (r.kind.startsWith('crystal_')) {
+        const ek = r.kind.replace('crystal_', '');
+        const cCol = ELEMENTS[ek]?.color || '#63B3ED';
+        const pulseR = 36 + Math.sin(nowAnim * 0.005 + r.id) * 6;
+        ctx.fillStyle = cCol + '22';
+        ctx.beginPath();
+        ctx.arc(r.x, r.y + 4, pulseR, 0, Math.PI * 2);
+        ctx.fill();
+      }
       const spr = r.flashTimer > 0 ? getFlashSprite(r.sprite) : getSprite(r.sprite);
       ctx.drawImage(spr, Math.round(r.x - 32), Math.round(r.y - 32));
       if (r.hp < r.maxHp) {
@@ -2933,7 +3020,34 @@ export class DevasGameEngine {
     }
     for (const b of this.buildings) {
       if (b.x < viewMinX || b.x > viewMaxX || b.y < viewMinY || b.y > viewMaxY) continue;
-      const spr = b.flashTimer > 0 ? getFlashSprite(b.sprite) : getSprite(b.sprite);
+      // Soft ground shadow
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
+      ctx.beginPath();
+      ctx.ellipse(b.x, b.y + 22, 26, 10, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Dynamic warm firelight pool for Campfire & arcane light pool for Forge!
+      if (b.type === 'campfire') {
+        const flick = 115 + Math.sin(nowAnim * 0.014 + b.id) * 14;
+        const grd = ctx.createRadialGradient(b.x, b.y, 6, b.x, b.y, flick);
+        grd.addColorStop(0, 'rgba(255, 165, 60, 0.30)');
+        grd.addColorStop(0.55, 'rgba(255, 110, 35, 0.11)');
+        grd.addColorStop(1, 'rgba(255, 90, 20, 0)');
+        ctx.fillStyle = grd;
+        ctx.beginPath(); ctx.arc(b.x, b.y, flick, 0, Math.PI * 2); ctx.fill();
+      } else if (b.type === 'arcane_forge') {
+        const pulse = 96 + Math.sin(nowAnim * 0.008 + b.id) * 10;
+        const grd = ctx.createRadialGradient(b.x, b.y, 6, b.x, b.y, pulse);
+        grd.addColorStop(0, 'rgba(54, 214, 255, 0.26)');
+        grd.addColorStop(1, 'rgba(54, 214, 255, 0)');
+        ctx.fillStyle = grd;
+        ctx.beginPath(); ctx.arc(b.x, b.y, pulse, 0, Math.PI * 2); ctx.fill();
+      }
+      const bSprKey = b.type === 'campfire'
+        ? `bld_campfire_${animFrame4}`
+        : b.type === 'arcane_forge'
+          ? `bld_forge_${animFrame4}`
+          : b.sprite;
+      const spr = b.flashTimer > 0 ? getFlashSprite(bSprKey) : getSprite(bSprKey);
       ctx.drawImage(spr, Math.round(b.x - 32), Math.round(b.y - 32));
       if (b.hp < b.maxHp) {
         ctx.fillStyle = '#1A202C';
@@ -2969,21 +3083,29 @@ export class DevasGameEngine {
       }
     }
 
-    // 7. Dash Afterimages
+    // 7. HD Hero Dash Afterimages
     for (const af of this.afterimages) {
       ctx.save();
-      ctx.globalAlpha = (af.life / 0.28) * 0.45;
-      ctx.drawImage(getSprite(`player_${af.colorIdx}_0`), Math.round(af.x - 32), Math.round(af.y - 32));
+      ctx.globalAlpha = (af.life / 0.28) * 0.48;
+      ctx.translate(Math.round(af.x), Math.round(af.y));
+      if ((af.facing || 1) < 0) ctx.scale(-1, 1);
+      ctx.drawImage(getHeroFrameSprite(af.ultId, af.frame || 6, af.colorIdx), -38, -42, 76, 76);
       ctx.restore();
     }
 
-    // 8. Monsters & Bosses (with Special Attack Flash, HP Bar, 6-Element Toughness Bars & Active Debuff Timers!)
+    // 8. Monsters & Bosses (with Ground Contact Shadows, Special Attack Flash, HP Bar, 6-Element Toughness Bars & Active Debuff Timers!)
     for (const m of this.monsters) {
       if (m.dead) continue;
       if (m.x < camX - 140 || m.x > camX + W + 140 || m.y < camY - 140 || m.y > camY + H + 140) continue;
 
       const sz = m.isBoss ? 96 : 64;
       const half = sz / 2;
+
+      // Ground contact shadow beneath every monster & boss
+      ctx.fillStyle = m.isBoss ? 'rgba(0, 0, 0, 0.44)' : 'rgba(0, 0, 0, 0.30)';
+      ctx.beginPath();
+      ctx.ellipse(m.x, m.y + half * 0.62, m.isBoss ? 36 : 20, m.isBoss ? 13 : 8, 0, 0, Math.PI * 2);
+      ctx.fill();
 
       // Boss Phase 2 Enrage Aura
       if (m.isBoss && m.bossEnraged) {
@@ -3278,6 +3400,9 @@ export class DevasGameEngine {
 
     ctx.restore();
 
+    // 12B. Biome Atmosphere Motes (26 pooled drifting fireflies / spores / crystal sparkles / void embers) + Cinematic Vignette!
+    this._renderBiomeAtmosphere(ctx, W, H, lp, dt);
+
     // 13. Screen-Space Directional Arrows for Off-Screen Teammates & Active Pings!
     this._renderTeammateAndPingArrows(ctx, W, H, camX, camY);
 
@@ -3412,17 +3537,64 @@ export class DevasGameEngine {
     }
   }
 
+  _renderBiomeAtmosphere(ctx, W, H, lp, dt) {
+    const biome = this.world.getBiomeAtPx(lp.x, lp.y);
+    const biomeColors = ['#fef08a', '#5eead4', '#90cdf4', '#c4b5fd'];
+    const col = biomeColors[biome] || '#fef08a';
+    if (!this._ambientMotes) {
+      this._ambientMotes = Array.from({ length: 26 }, () => ({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        vx: (Math.random() - 0.5) * 26,
+        vy: -10 - Math.random() * 18,
+        r: 1.4 + Math.random() * 2.2,
+        ph: Math.random() * Math.PI * 2
+      }));
+    }
+    const t = performance.now() * 0.0025;
+    ctx.save();
+    for (let i = 0; i < this._ambientMotes.length; i++) {
+      const mt = this._ambientMotes[i];
+      mt.x = (mt.x + (mt.vx + Math.sin(t + mt.ph) * 14) * dt + W) % W;
+      mt.y = (mt.y + mt.vy * dt + H) % H;
+      const a = 0.24 + 0.36 * (0.5 + 0.5 * Math.sin(t * 1.8 + mt.ph));
+      ctx.globalAlpha = a;
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.arc(mt.x, mt.y, mt.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    // Soft atmospheric border vignette for dramatic depth
+    if (!this._vignetteGrad || this._vignetteW !== W || this._vignetteH !== H) {
+      this._vignetteW = W; this._vignetteH = H;
+      const vg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.36, W / 2, H / 2, Math.max(W, H) * 0.72);
+      vg.addColorStop(0, 'rgba(0,0,0,0)');
+      vg.addColorStop(1, 'rgba(6, 5, 12, 0.38)');
+      this._vignetteGrad = vg;
+    }
+    ctx.fillStyle = this._vignetteGrad;
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+  }
+
   _renderPlayer(ctx, p) {
     ctx.save();
     if (p.downed) ctx.globalAlpha = 0.4;
     else if (p.computed?.invisible) ctx.globalAlpha = 0.46;
+
+    // Crisp soft ground contact shadow
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
+    ctx.beginPath();
+    ctx.ellipse(p.x, p.y + 24, 20, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
 
     // Glowing Taunt Halo
     if (p.computed?.selfGlowing && !p.downed) {
       ctx.strokeStyle = '#FFF570';
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.arc(p.x, p.y, 28, 0, Math.PI * 2);
+      ctx.arc(p.x, p.y, 30, 0, Math.PI * 2);
       ctx.stroke();
     }
 
@@ -3431,7 +3603,7 @@ export class DevasGameEngine {
       ctx.strokeStyle = p.parryWindowTimer > 0 ? '#FFD700' : '#63B3ED';
       ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.arc(p.x, p.y, 32, 0, Math.PI * 2);
+      ctx.arc(p.x, p.y, 34, 0, Math.PI * 2);
       ctx.stroke();
     }
 
@@ -3440,24 +3612,33 @@ export class DevasGameEngine {
       ctx.drawImage(getSprite('mount_pegasus'), Math.round(p.x - 32), Math.round(p.y - 16));
     }
 
-    const frame = Math.floor(p.walkAnim) % 2;
-    ctx.drawImage(getSprite(`player_${p.colorIdx}_${frame}`), Math.round(p.x - 32), Math.round(p.y - 32));
+    // High-Resolution 64x64 16-Frame Hero Sprite (rendered crisply at 76x76 with directional flip!)
+    const heroFrame = this._resolveHeroFrame(p);
+    const heroSpr = getHeroFrameSprite(p.ultimateId, heroFrame, p.colorIdx);
+    ctx.save();
+    ctx.translate(Math.round(p.x), Math.round(p.y));
+    if ((p.facing || 1) < 0) ctx.scale(-1, 1);
+    ctx.drawImage(heroSpr, -38, -42, 76, 76);
+    ctx.restore();
 
-    // Held Mainhand Weapon & Offhand Shield Sprite (Authentic 3D Baked Models + Fist!)
+    // Held Mainhand Weapon & Offhand Shield Sprite (96x96 HD models + dynamic attack lunge!)
     const wpn = p.computed?.mainWpn;
     if (wpn && !p.downed) {
       const aim = p === this.localPlayer ? this.getAimAngle(p) : (p.remoteAim || 0);
       const mhSpr = wpn.id === 'bladed_shield' ? `shd_bladed_${p.bladedShieldElement || 'fire'}` : wpn.sprite;
+      const atkProg = (p.atkAnimTimer || 0) > 0 ? Math.sin((1 - p.atkAnimTimer / 0.28) * Math.PI) : 0;
+      const thrust = 20 + atkProg * 12;
+      const swingRot = atkProg * 0.55;
       ctx.save();
-      ctx.translate(p.x + Math.cos(aim) * 18, p.y + Math.sin(aim) * 18);
-      ctx.rotate(aim + Math.PI / 4);
-      ctx.drawImage(getSprite(mhSpr), -22, -22, 44, 44);
+      ctx.translate(p.x + Math.cos(aim) * thrust, p.y + Math.sin(aim) * thrust);
+      ctx.rotate(aim + Math.PI / 4 + swingRot);
+      ctx.drawImage(getSprite(mhSpr), -25, -25, 50, 50);
       ctx.restore();
     }
     const off = p.computed?.offWpn;
     if (off && !p.downed) {
       const shdSpr = off.id === 'bladed_shield' ? `shd_bladed_${p.bladedShieldElement || 'fire'}` : off.sprite;
-      ctx.drawImage(getSprite(shdSpr), Math.round(p.x - 30), Math.round(p.y - 10), 34, 34);
+      ctx.drawImage(getSprite(shdSpr), Math.round(p.x - 34), Math.round(p.y - 10), 38, 38);
     }
 
     // Orbiting Fireballs (Staff of Inferno)

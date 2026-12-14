@@ -70,76 +70,137 @@ export class CoopNetworkManager {
     this.onRosterChange?.([], true, []);
   }
 
-  connectRoom(roomCode, playerName, asHost = true, onStatus) {
+  getCustomServerUrl() {
+    try {
+      const qs = new URLSearchParams(location.search).get('server');
+      if (qs && qs.trim()) return qs.trim().replace(/\/+$/, '');
+      if (window.DEVAS_SERVER_URL) return String(window.DEVAS_SERVER_URL).trim().replace(/\/+$/, '');
+      return (localStorage.getItem('devas_cloud_server_url') || '').trim().replace(/\/+$/, '');
+    } catch {
+      return '';
+    }
+  }
+
+  setCustomServerUrl(url) {
+    const clean = String(url || '').trim().replace(/\/+$/, '');
+    try {
+      if (clean) localStorage.setItem('devas_cloud_server_url', clean);
+      else localStorage.removeItem('devas_cloud_server_url');
+    } catch {}
+  }
+
+  _resolveCloudWsTarget() {
+    const custom = this.getCustomServerUrl();
+    if (custom) {
+      let httpBase = custom;
+      if (!/^https?:\/\//i.test(httpBase) && !/^wss?:\/\//i.test(httpBase)) {
+        httpBase = 'https://' + httpBase;
+      }
+      const wsUrl = httpBase.replace(/^http:/i, 'ws:').replace(/^https:/i, 'wss:').replace(/\/ws$/i, '') + '/ws';
+      const healthUrl = httpBase.replace(/^ws:/i, 'http:').replace(/^wss:/i, 'https:').replace(/\/ws$/i, '') + '/healthz';
+      return { wsUrl, healthUrl, isCustom: true, isStaticHost: false };
+    }
+    const isStaticHost = /\.github\.io$/i.test(location.hostname) || location.protocol === 'file:';
+    if (isStaticHost) {
+      return { wsUrl: null, healthUrl: null, isCustom: false, isStaticHost: true };
+    }
+    const wsProto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    return {
+      wsUrl: `${wsProto}//${location.host}/ws`,
+      healthUrl: `${location.protocol}//${location.host}/healthz`,
+      isCustom: false,
+      isStaticHost: false
+    };
+  }
+
+  connectRoom(roomCode, playerName, asHost = true, onStatus, ultimateId = 'ult_rampage') {
     this.disconnect();
     this.roomCode = (roomCode || 'DEVAS1').trim().toUpperCase().slice(0, 8);
     this.localName = (playerName || '冒險者').trim().slice(0, 16) || '冒險者';
+    this.localUltimateId = ultimateId || 'ult_rampage';
     this.isHost = asHost;
 
-    if (location.protocol.startsWith('http')) {
-      const wsProto = location.protocol === 'https:' ? 'wss:' : 'ws:';
-      const url = `${wsProto}//${location.host}/ws`;
-      try {
-        const ws = new WebSocket(url);
-        let opened = false;
-        const fallbackTimer = setTimeout(() => {
-          if (!opened) {
-            try { ws.close(); } catch {}
-            this._connectBroadcastFallback(this.localName, asHost, onStatus);
-          }
-        }, 2200);
-
-        ws.onopen = () => {
-          opened = true;
-          clearTimeout(fallbackTimer);
-          this.ws = ws;
-          this.mode = 'ws';
-          ws.send(JSON.stringify({
-            type: asHost ? 'create_room' : 'join_room',
-            room: this.roomCode,
-            playerId: this.playerId,
-            name: this.localName,
-            wantHost: asHost
-          }));
-          // Measure live RTT every 3s for real-time ping display & connection health
-          if (this._rttTimer) clearInterval(this._rttTimer);
-          this._rttTimer = setInterval(() => {
-            if (this.ws?.readyState === 1) {
-              this.ws.send(JSON.stringify({ type: 'rtt_ping', t: performance.now() }));
+    const target = this._resolveCloudWsTarget();
+    if (target.wsUrl) {
+      const openWs = () => {
+        try {
+          const ws = new WebSocket(target.wsUrl);
+          let opened = false;
+          // Generous 12s timeout when waking up a free-tier Render.com instance!
+          const timeoutMs = target.isCustom || /\.onrender\.com$/i.test(location.hostname) ? 12000 : 3200;
+          const fallbackTimer = setTimeout(() => {
+            if (!opened) {
+              try { ws.close(); } catch {}
+              onStatus?.('⚠️ 雲端伺服器回應超時，已切換至本機多分頁模式');
+              this._connectBroadcastFallback(this.localName, asHost, onStatus);
             }
-          }, 3000);
-          ws.send(JSON.stringify({ type: 'rtt_ping', t: performance.now() }));
-          onStatus?.(`連線至伺服器驗證房間 [${this.roomCode}] 中...`);
-        };
-        ws.onmessage = (ev) => {
-          try {
-            const msg = JSON.parse(ev.data);
-            this._handleMessage(msg, onStatus);
-          } catch {}
-        };
-        ws.onerror = () => {
-          if (!opened) {
+          }, timeoutMs);
+
+          ws.onopen = () => {
+            opened = true;
             clearTimeout(fallbackTimer);
-            this._connectBroadcastFallback(this.localName, asHost, onStatus);
-          }
-        };
-        ws.onclose = () => {
-          if (this.mode === 'ws' && this.connected) {
-            this.connected = false;
-            this.isHost = true;
-            this.roster = [];
-            this.peers.clear();
-            onStatus?.('已與連線伺服器斷開連線');
-            this.onRosterChange?.([], true, []);
-          }
-        };
-        return;
-      } catch {
-        this._connectBroadcastFallback(this.localName, asHost, onStatus);
-        return;
+            this.ws = ws;
+            this.mode = 'ws';
+            ws.send(JSON.stringify({
+              type: asHost ? 'create_room' : 'join_room',
+              room: this.roomCode,
+              playerId: this.playerId,
+              name: this.localName,
+              ultimateId: this.localUltimateId,
+              wantHost: asHost
+            }));
+            // Measure live RTT every 3s for real-time ping display & connection health
+            if (this._rttTimer) clearInterval(this._rttTimer);
+            this._rttTimer = setInterval(() => {
+              if (this.ws?.readyState === 1) {
+                this.ws.send(JSON.stringify({ type: 'rtt_ping', t: performance.now() }));
+              }
+            }, 3000);
+            ws.send(JSON.stringify({ type: 'rtt_ping', t: performance.now() }));
+            onStatus?.(`連線至伺服器驗證房間 [${this.roomCode}] 中...`);
+          };
+          ws.onmessage = (ev) => {
+            try {
+              const msg = JSON.parse(ev.data);
+              this._handleMessage(msg, onStatus);
+            } catch {}
+          };
+          ws.onerror = () => {
+            if (!opened) {
+              clearTimeout(fallbackTimer);
+              this._connectBroadcastFallback(this.localName, asHost, onStatus);
+            }
+          };
+          ws.onclose = () => {
+            if (this.mode === 'ws' && this.connected) {
+              this.connected = false;
+              this.isHost = true;
+              this.roster = [];
+              this.peers.clear();
+              onStatus?.('已與連線伺服器斷開連線');
+              this.onRosterChange?.([], true, []);
+            }
+          };
+        } catch {
+          this._connectBroadcastFallback(this.localName, asHost, onStatus);
+        }
+      };
+
+      // If connecting to an external Render backend (e.g. from GitHub Pages), wake /healthz first!
+      if (target.isCustom && target.healthUrl) {
+        onStatus?.(`⏳ 正在喚醒雲端伺服器 (${this.getCustomServerUrl()})...`);
+        fetch(target.healthUrl, { mode: 'cors' })
+          .catch(() => {})
+          .finally(() => openWs());
+      } else {
+        openWs();
       }
+      return;
     }
 
+    if (target.isStaticHost) {
+      onStatus?.('🌐 GitHub Pages 純靜態模式：填入 Render 免費後端網址即可跨網連線，目前使用本機多分頁模式');
+    }
     this._connectBroadcastFallback(this.localName, asHost, onStatus);
   }
 
@@ -252,6 +313,7 @@ export class CoopNetworkManager {
       playerId: p.playerId,
       name: p.name || `隊友_${idx + 1}`,
       colorIdx: p.colorIdx ?? (idx % 5),
+      ultimateId: p.ultimateId || 'ult_rampage',
       isHost: p.playerId === msg.hostId
     }));
     const me = this.roster.find(p => p.playerId === this.playerId);

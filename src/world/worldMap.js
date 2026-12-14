@@ -17,6 +17,8 @@ export class WorldMap {
     this.seed = seed;
     this.rng = createSeededRng(seed);
     this.tiles = new Uint8Array(WORLD_TILES * WORLD_TILES); // 0: grass, 1: forest, 2: mine, 3: ruin
+    this.tileVariants = new Uint8Array(WORLD_TILES * WORLD_TILES); // 0..3 HD variant per tile!
+    this.sceneryProps = []; // Non-blocking HD decorative props (flowers, mushrooms, rubble, ruin pillars)
     this.resources = [];
     this.nextResId = 1;
     this.respawnTimer = 0;
@@ -43,6 +45,8 @@ export class WorldMap {
         else biome = 0;             // Grasslands (center)
 
         this.tiles[ty * WORLD_TILES + tx] = biome;
+        // Deterministic PRNG distribution across all 4 rich HD ground tile variants (0..3)
+        this.tileVariants[ty * WORLD_TILES + tx] = Math.floor(this.rng() * 4);
 
         // Keep central 6-tile spawn clearing open (with a starter Campfire & starter Crystals nearby)
         if (dist < 4.5) continue;
@@ -50,31 +54,45 @@ export class WorldMap {
         if (tx < 2 || ty < 2 || tx >= WORLD_TILES - 2 || ty >= WORLD_TILES - 2) continue;
 
         const r = this.rng();
+        let placedResource = false;
         if (biome === 0) {
-          if (r < 0.055) this.spawnResourceTile(tx, ty, 'tree_oak');
-          else if (r < 0.085) this.spawnResourceTile(tx, ty, 'stone');
-          else if (r < 0.092 && dist > 9) this.spawnResourceTile(tx, ty, 'iron');
+          if (r < 0.055) { this.spawnResourceTile(tx, ty, 'tree_oak'); placedResource = true; }
+          else if (r < 0.085) { this.spawnResourceTile(tx, ty, 'stone'); placedResource = true; }
+          else if (r < 0.092 && dist > 9) { this.spawnResourceTile(tx, ty, 'iron'); placedResource = true; }
         } else if (biome === 1) {
-          if (r < 0.085) this.spawnResourceTile(tx, ty, 'tree_mist');
-          else if (r < 0.105) this.spawnResourceTile(tx, ty, 'stone');
-          else if (r < 0.118) this.spawnResourceTile(tx, ty, 'iron');
-          else if (r < 0.128) this.spawnResourceTile(tx, ty, this.rng() < 0.5 ? 'crystal_wind' : 'crystal_earth');
+          if (r < 0.085) { this.spawnResourceTile(tx, ty, 'tree_mist'); placedResource = true; }
+          else if (r < 0.105) { this.spawnResourceTile(tx, ty, 'stone'); placedResource = true; }
+          else if (r < 0.118) { this.spawnResourceTile(tx, ty, 'iron'); placedResource = true; }
+          else if (r < 0.128) { this.spawnResourceTile(tx, ty, this.rng() < 0.5 ? 'crystal_wind' : 'crystal_earth'); placedResource = true; }
         } else if (biome === 2) {
-          if (r < 0.045) this.spawnResourceTile(tx, ty, 'stone');
-          else if (r < 0.085) this.spawnResourceTile(tx, ty, 'iron');
+          if (r < 0.045) { this.spawnResourceTile(tx, ty, 'stone'); placedResource = true; }
+          else if (r < 0.085) { this.spawnResourceTile(tx, ty, 'iron'); placedResource = true; }
           else if (r < 0.125) {
             const cList = ['crystal_fire', 'crystal_water', 'crystal_wind', 'crystal_earth'];
             this.spawnResourceTile(tx, ty, cList[Math.floor(this.rng() * cList.length)]);
+            placedResource = true;
           }
         } else if (biome === 3) {
-          if (r < 0.030) this.spawnResourceTile(tx, ty, 'iron');
+          if (r < 0.030) { this.spawnResourceTile(tx, ty, 'iron'); placedResource = true; }
           else if (r < 0.075) {
             const cList = ['crystal_light', 'crystal_dark', 'crystal_fire', 'crystal_water', 'crystal_wind', 'crystal_earth'];
             const pick = this.rng() < 0.55
               ? (this.rng() < 0.5 ? 'crystal_light' : 'crystal_dark')
               : cList[Math.floor(this.rng() * cList.length)];
             this.spawnResourceTile(tx, ty, pick);
+            placedResource = true;
           }
+        }
+
+        // Sprinkle non-blocking HD decorative scenery props across empty biome tiles!
+        if (!placedResource && r > 0.945) {
+          const propMap = ['prop_meadow_flowers', 'prop_forest_mushroom', 'prop_mine_rubble', 'prop_ruin_pillar'];
+          this.sceneryProps.push({
+            x: tx * TILE_SIZE + TILE_SIZE / 2,
+            y: ty * TILE_SIZE + TILE_SIZE / 2,
+            sprite: propMap[biome] || 'prop_meadow_flowers',
+            biome
+          });
         }
       }
     }

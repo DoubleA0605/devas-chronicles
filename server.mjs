@@ -9,10 +9,12 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 3000);
+const HOST = process.env.HOST || '0.0.0.0';
 const MAX_ROOM_PLAYERS = 5;
 
 const MIME_TYPES = {
@@ -22,19 +24,52 @@ const MIME_TYPES = {
   '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
   '.png': 'image/png',
-  '.svg': 'image/svg+xml'
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.svg': 'image/svg+xml',
+  '.ico': 'image/x-icon'
 };
+
+const COMPRESSIBLE_EXTS = new Set(['.html', '.js', '.mjs', '.css', '.json', '.svg']);
+const staticCache = new Map(); // safePath -> { mtimeMs, raw, gz }
 
 // rooms: Map<roomCode, {
 //   hostId: string,
 //   inRun: boolean,
 //   seed: number | null,
-//   clients: Map<socket, { playerId, name, colorIdx }>
+//   clients: Map<socket, { playerId, name, colorIdx, ultimateId }>
 // }>
 const rooms = new Map();
 
 const server = http.createServer((req, res) => {
+  // CORS headers so GitHub Pages static frontend can check /healthz & connect to Render WS backend!
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204);
+    res.end();
+    return;
+  }
+
   const urlPath = (req.url || '/').split('?')[0];
+  if (urlPath === '/healthz' || urlPath === '/api/status') {
+    let totalPlayers = 0;
+    for (const rm of rooms.values()) totalPlayers += rm.clients.size;
+    const body = JSON.stringify({
+      ok: true,
+      service: 'devas-chronicles-coop',
+      version: '2.3',
+      rooms: rooms.size,
+      players: totalPlayers,
+      uptimeSec: Math.round(process.uptime())
+    });
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(body);
+    return;
+  }
+
   const relPath = urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, '');
   const safePath = path.normalize(path.join(__dirname, relPath));
   if (!safePath.startsWith(__dirname)) {
@@ -43,18 +78,52 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  fs.readFile(safePath, (err, data) => {
-    if (err) {
+  fs.stat(safePath, (statErr, stats) => {
+    if (statErr || !stats.isFile()) {
       res.writeHead(404);
       res.end('Not found');
       return;
     }
     const ext = path.extname(safePath).toLowerCase();
-    res.writeHead(200, {
-      'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
-      'Cache-Control': 'no-cache'
+    const isAsset = relPath.startsWith('assets/');
+    const cacheCtrl = isAsset ? 'public, max-age=86400' : 'no-cache';
+    const acceptGzip = COMPRESSIBLE_EXTS.has(ext) && /\bgzip\b/i.test(req.headers['accept-encoding'] || '');
+
+    const serveEntry = (entry) => {
+      const headers = {
+        'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
+        'Cache-Control': cacheCtrl,
+        'Vary': 'Accept-Encoding'
+      };
+      if (acceptGzip && entry.gz) {
+        headers['Content-Encoding'] = 'gzip';
+        headers['Content-Length'] = entry.gz.length;
+        res.writeHead(200, headers);
+        res.end(entry.gz);
+      } else {
+        headers['Content-Length'] = entry.raw.length;
+        res.writeHead(200, headers);
+        res.end(entry.raw);
+      }
+    };
+
+    const cached = staticCache.get(safePath);
+    if (cached && cached.mtimeMs === stats.mtimeMs) {
+      serveEntry(cached);
+      return;
+    }
+
+    fs.readFile(safePath, (err, data) => {
+      if (err) {
+        res.writeHead(404);
+        res.end('Not found');
+        return;
+      }
+      const gz = COMPRESSIBLE_EXTS.has(ext) ? zlib.gzipSync(data, { level: 6 }) : null;
+      const entry = { mtimeMs: stats.mtimeMs, raw: data, gz };
+      if (staticCache.size < 120) staticCache.set(safePath, entry);
+      serveEntry(entry);
     });
-    res.end(data);
   });
 });
 
@@ -73,6 +142,7 @@ function getRoomSnapshot(code) {
     playerId: p.playerId,
     name: p.name,
     colorIdx: p.colorIdx,
+    ultimateId: p.ultimateId || 'ult_rampage',
     isHost: p.playerId === rm.hostId
   }));
   return {
@@ -228,7 +298,8 @@ server.on('upgrade', (req, socket) => {
 
       currentRoom = code;
       const colorIdx = isCreate && rm.clients.size === 0 ? 0 : pickFreeColorIdx(rm);
-      rm.clients.set(sock, { playerId: pId, name: pName, colorIdx });
+      const ultId = String(msg.ultimateId || 'ult_rampage').slice(0, 32);
+      rm.clients.set(sock, { playerId: pId, name: pName, colorIdx, ultimateId: ultId });
 
       sendWsJson(sock, {
         type: 'join_accepted',
@@ -291,9 +362,10 @@ server.on('upgrade', (req, socket) => {
       return;
     }
 
-    // Update name in roster if changed
-    if (msg.type === 'update_profile' && msg.name) {
-      senderInfo.name = String(msg.name).trim().slice(0, 16) || senderInfo.name;
+    // Update name or Ultimate Hero portrait in roster if changed
+    if (msg.type === 'update_profile') {
+      if (msg.name) senderInfo.name = String(msg.name).trim().slice(0, 16) || senderInfo.name;
+      if (msg.ultimateId) senderInfo.ultimateId = String(msg.ultimateId).slice(0, 32);
       broadcastRoster(currentRoom);
       return;
     }
@@ -397,9 +469,16 @@ function sendWsJson(sock, obj) {
   } catch {}
 }
 
-server.listen(PORT, () => {
+server.listen(PORT, HOST, () => {
   console.log(`\n========================================================`);
-  console.log(`  Devas Web Chronicles (1-5P Co-op Server v2.2 Optimized) Running!`);
-  console.log(`  Open in browser: http://localhost:${PORT}`);
+  console.log(`  Devas Web Chronicles (1-5P Co-op Server v2.3 Cloud-Ready)`);
+  console.log(`  Listening on: http://${HOST}:${PORT} (Health: /healthz)`);
   console.log(`========================================================\n`);
 });
+
+for (const sig of ['SIGTERM', 'SIGINT']) {
+  process.on(sig, () => {
+    server.close(() => process.exit(0));
+    setTimeout(() => process.exit(0), 2000).unref();
+  });
+}

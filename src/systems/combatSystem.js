@@ -30,6 +30,7 @@ export function performPrimaryAttack(player, aimAngle, game) {
   const st = player.computed;
   const wpn = st.mainWpn;
   const ms = wpn.stats || {};
+  player.atkAnimTimer = 0.28;
 
   // Break temporary invisibility on attack
   if (player.effects.invis > 0) player.effects.invis = 0;
@@ -268,6 +269,7 @@ export function performRightClickSkill(player, aimAngle, game) {
   const st = player.computed;
   const wpn = st.mainWpn;
   const ms = wpn.stats || {};
+  player.atkAnimTimer = 0.28;
 
   // Hive Staff RMB — Buzzing Assault: 3000 Mana + 2 HP, 0.75s CD, summons Bee (max 5, dies 5s after first hit)
   if (wpn.id === 'hive_staff') {
@@ -384,6 +386,7 @@ export function fireBowShot(player, aimAngle, chargeSec, game, isKazeyaibaBow = 
   const wpn = st.mainWpn;
   const ms = wpn.stats || {};
   const ultDestroyer = player.effects.ult_destroyer > 0;
+  player.atkAnimTimer = 0.28;
 
   const reqLoad = isKazeyaibaBow ? (2.0 * st.loadTimeMult * BOW_LT_FACTOR) : getEffectiveBowLoadTime(player);
 
@@ -905,6 +908,8 @@ export function triggerUltimate(player, game) {
   }
 
   player.ultEnergy -= ult.chargeCost;
+  player.atkAnimTimer = 0.36;
+  game.triggerUltimateCutIn?.(ult, player.name, true);
   game.spawnBurstParticles(player.x, player.y, ult.color, 32);
   game.createExplosionRing(player.x, player.y, 220, ult.color);
   game.spawnFloatingText(player.x, player.y - 54, `🌟 終極技能：【${ult.name}】!`, ult.color, true);

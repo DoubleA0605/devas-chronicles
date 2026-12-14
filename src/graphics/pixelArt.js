@@ -1,10 +1,13 @@
-// Enhanced Pixel Art & Authentic Devas-Resource-Pack Asset Engine (imageSmoothingEnabled = false)
-import { ELEMENTS } from '../constants.js';
+// HD Pixel Art, 16-Frame Hero Animator, Weapon Illustration Enhancer & Rich Biome Scenery Engine
+import { ELEMENTS, RARITY } from '../constants.js';
 import { PACK_ASSETS } from '../data/packAssets.js';
+import { ULTIMATE_MAP } from '../data/items_perks.js';
 
 const spriteCache = new Map();
 const flashCache = new Map();
 const iconUrlCache = new Map();
+const heroFrameCache = new Map();
+const weaponShowcaseCache = new Map();
 
 // Pre-populate iconUrlCache with all baked Devas-Resource-Pack PNG Data URLs
 for (const [k, uri] of Object.entries(PACK_ASSETS)) {
@@ -25,13 +28,27 @@ function p(ctx, x, y, w, h, color, scale = 2) {
   ctx.fillRect(Math.floor(x) * scale, Math.floor(y) * scale, Math.ceil(w) * scale, Math.ceil(h) * scale);
 }
 
-function outlineCanvas(sourceCanvas, step = 2) {
+// Native 1:1 HD pixel helper (for 64x64 high-density pixel art!)
+function hd(ctx, x, y, w, h, color) {
+  ctx.fillStyle = color;
+  ctx.fillRect(Math.round(x), Math.round(y), Math.max(1, Math.round(w)), Math.max(1, Math.round(h)));
+}
+
+function shadeHex(hex, factor) {
+  if (!hex || hex[0] !== '#' || hex.length < 7) return hex || '#888888';
+  const r = Math.max(0, Math.min(255, Math.round(parseInt(hex.slice(1, 3), 16) * factor)));
+  const g = Math.max(0, Math.min(255, Math.round(parseInt(hex.slice(3, 5), 16) * factor)));
+  const b = Math.max(0, Math.min(255, Math.round(parseInt(hex.slice(5, 7), 16) * factor)));
+  return `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${b.toString(16).padStart(2, '0')}`;
+}
+
+function outlineCanvas(sourceCanvas, step = 2, inkColor = '#0d0b14') {
   const size = sourceCanvas.width;
   const { c, ctx } = createCanvas(size);
   const sctx = sourceCanvas.getContext('2d');
   const img = sctx.getImageData(0, 0, size, size);
   const d = img.data;
-  ctx.fillStyle = '#100e18';
+  ctx.fillStyle = inkColor;
   for (let y = 0; y < size; y += step) {
     for (let x = 0; x < size; x += step) {
       if (d[(y * size + x) * 4 + 3] > 20) continue;
@@ -60,10 +77,11 @@ function makeWhiteFlash(sourceCanvas) {
   return c;
 }
 
-function registerProceduralSprite(key, drawFn, size = 64, withOutline = true, exportIcon = true) {
+function registerProceduralSprite(key, drawFn, size = 64, withOutline = true, exportIcon = true, outlineStep = null) {
   const { c, ctx } = createCanvas(size);
   drawFn(ctx);
-  const finalCanvas = withOutline ? outlineCanvas(c, size >= 96 ? 3 : 2) : c;
+  const step = outlineStep ?? (size >= 96 ? 3 : 2);
+  const finalCanvas = withOutline ? outlineCanvas(c, step) : c;
   spriteCache.set(key, finalCanvas);
   flashCache.set(key, makeWhiteFlash(finalCanvas));
   if (exportIcon && !iconUrlCache.has(key)) {
@@ -73,15 +91,41 @@ function registerProceduralSprite(key, drawFn, size = 64, withOutline = true, ex
 }
 
 function registerPackSprite(key, dataUri, size = 64) {
-  const { c, ctx } = createCanvas(size);
+  const isWeapon = key.startsWith('wpn_') || key.startsWith('shd_');
+  const targetSize = isWeapon ? 96 : size;
+  const { c, ctx } = createCanvas(targetSize);
   spriteCache.set(key, c);
   flashCache.set(key, c);
   const img = new Image();
   const apply = () => {
-    ctx.clearRect(0, 0, size, size);
+    ctx.clearRect(0, 0, targetSize, targetSize);
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(img, 0, 0, size, size);
+    if (isWeapon) {
+      // Enhanced HD weapon render: subtle warm/cool rim depth + razor-crisp upscale
+      ctx.save();
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
+      ctx.shadowBlur = 4;
+      ctx.shadowOffsetY = 2;
+      ctx.drawImage(img, 6, 6, targetSize - 12, targetSize - 12);
+      ctx.restore();
+      // Subtle top-left metallic sheen accent
+      ctx.save();
+      ctx.globalCompositeOperation = 'source-atop';
+      const sheen = ctx.createLinearGradient(0, 0, targetSize, targetSize);
+      sheen.addColorStop(0, 'rgba(255,255,255,0.22)');
+      sheen.addColorStop(0.35, 'rgba(255,255,255,0)');
+      sheen.addColorStop(0.7, 'rgba(255,255,255,0)');
+      sheen.addColorStop(1, 'rgba(15,10,30,0.18)');
+      ctx.fillStyle = sheen;
+      ctx.fillRect(0, 0, targetSize, targetSize);
+      ctx.restore();
+    } else {
+      ctx.drawImage(img, 0, 0, targetSize, targetSize);
+    }
     flashCache.set(key, makeWhiteFlash(c));
+    if (isWeapon) {
+      weaponShowcaseCache.clear(); // Refresh showcase cards once async image finishes decoding
+    }
   };
   img.onload = apply;
   img.src = dataUri;
@@ -100,89 +144,605 @@ export function getIconUrl(key) {
   return iconUrlCache.get(key) || iconUrlCache.get('cat_weapon') || '';
 }
 
+// ===================== HD WEAPON ILLUSTRATION SHOWCASE RENDERER =====================
+// Renders any weapon onto a rich 180x180 gilded fantasy illustration card with rarity aura,
+// arcane geometry, elemental glow, dramatic rim lighting & metallic sparkle!
+export function getWeaponShowcaseUrl(weapon, bladedElem = 'fire') {
+  if (!weapon) return getIconUrl('wpn_fist');
+  const sprKey = weapon.id === 'bladed_shield' ? `shd_bladed_${bladedElem}` : weapon.sprite;
+  const cacheKey = `${weapon.id}:${sprKey}`;
+  if (weaponShowcaseCache.has(cacheKey)) return weaponShowcaseCache.get(cacheKey);
+  if (typeof document === 'undefined') return getIconUrl(sprKey);
+
+  const S = 180;
+  const { c, ctx } = createCanvas(S);
+  ctx.imageSmoothingEnabled = true;
+
+  const rCol = weapon.nameColor || RARITY[weapon.rarity]?.color || '#e2b857';
+  const s = weapon.stats || {};
+  let elemCol = rCol;
+  for (const ek of ['fire', 'water', 'wind', 'earth', 'light', 'dark']) {
+    if (s[`em_${ek}`] > 0) { elemCol = ELEMENTS[ek]?.color || rCol; break; }
+  }
+  if (weapon.id === 'bladed_shield') elemCol = ELEMENTS[bladedElem]?.color || rCol;
+
+  // 1. Deep dark medieval velvet backdrop with radial rarity glow
+  const bg = ctx.createRadialGradient(S / 2, S / 2, 10, S / 2, S / 2, S * 0.54);
+  bg.addColorStop(0, elemCol + '42');
+  bg.addColorStop(0.55, rCol + '1a');
+  bg.addColorStop(1, 'rgba(12, 9, 8, 0.0)');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, S, S);
+
+  // 2. Intricate Arcane Runic Halo Rings (Legendary/Mythic get double rings + star rays!)
+  ctx.save();
+  ctx.translate(S / 2, S / 2);
+  ctx.strokeStyle = rCol + '55';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.arc(0, 0, 68, 0, Math.PI * 2); ctx.stroke();
+
+  ctx.strokeStyle = elemCol + '44';
+  ctx.setLineDash([6, 5]);
+  ctx.beginPath(); ctx.arc(0, 0, 56, 0, Math.PI * 2); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Geometric diamond crest
+  ctx.strokeStyle = rCol + '40';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(0, -76); ctx.lineTo(76, 0); ctx.lineTo(0, 76); ctx.lineTo(-76, 0);
+  ctx.closePath(); ctx.stroke();
+
+  if (weapon.rarity === 'legendary' || weapon.rarity === 'mythic') {
+    const rays = weapon.rarity === 'mythic' ? 12 : 8;
+    for (let i = 0; i < rays; i++) {
+      const a = (Math.PI * 2 * i) / rays;
+      ctx.strokeStyle = (i % 2 === 0 ? rCol : elemCol) + '55';
+      ctx.lineWidth = i % 2 === 0 ? 2 : 1;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * 38, Math.sin(a) * 38);
+      ctx.lineTo(Math.cos(a) * 78, Math.sin(a) * 78);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+
+  // 3. Draw high-res weapon sprite at hero display angle with dramatic aura glow
+  const spr = getSprite(sprKey);
+  if (spr) {
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.shadowColor = elemCol;
+    ctx.shadowBlur = weapon.rarity === 'mythic' ? 22 : weapon.rarity === 'legendary' ? 16 : 10;
+    ctx.drawImage(spr, 26, 26, S - 52, S - 52);
+    // Second pass sharp crisp pixel detail
+    ctx.shadowBlur = 0;
+    ctx.drawImage(spr, 26, 26, S - 52, S - 52);
+    ctx.restore();
+  }
+
+  // 4. Floating spark motes & specular star glints
+  const sparks = [[36, 44, 3], [142, 38, 4], [146, 134, 3], [42, 138, 2.5], [90, 22, 2.5], [156, 86, 2]];
+  for (let i = 0; i < sparks.length; i++) {
+    const [sx, sy, sr] = sparks[i];
+    ctx.fillStyle = i % 2 === 0 ? '#ffffff' : elemCol;
+    ctx.beginPath(); ctx.arc(sx, sy, sr * 0.65, 0, Math.PI * 2); ctx.fill();
+    if (sr >= 3) {
+      ctx.strokeStyle = '#ffffffaa';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(sx - sr * 2, sy); ctx.lineTo(sx + sr * 2, sy);
+      ctx.moveTo(sx, sy - sr * 2); ctx.lineTo(sx, sy + sr * 2);
+      ctx.stroke();
+    }
+  }
+
+  const url = c.toDataURL('image/png');
+  weaponShowcaseCache.set(cacheKey, url);
+  return url;
+}
+
+// ===================== HD 64x64 NATIVE 16-FRAME HERO PIXEL ANIMATOR =====================
+// Frames 0..3:  Idle Breathing (4 frames: chest breathe, hair sway, cape flutter, blink on frame 3)
+// Frames 4..11: Smooth 8-Phase Run Cycle (8 anatomical stride phases + dynamic cape & hair flow)
+// Frames 12..15: Attack / Cast Cycle (wind-up, explosive lunge, peak energy flash, follow-through)
+const FALLBACK_PALETTES = [
+  { hair: '#ecc94b', hairAccent: '#fef08a', eye: '#38bdf8', skin: '#fde2cc', armor: '#2d3748', armorHi: '#a0aec0', cape: '#2b6cb0', trim: '#63b3ed', style: 'ponytail' },
+  { hair: '#edf2f7', hairAccent: '#fc8181', eye: '#ef4444', skin: '#fde2cc', armor: '#1f2937', armorHi: '#d4af37', cape: '#c53030', trim: '#fc8181', style: 'valkyrie' },
+  { hair: '#fbd38d', hairAccent: '#68d391', eye: '#22c55e', skin: '#fde2cc', armor: '#14532d', armorHi: '#86efac', cape: '#2f855a', trim: '#68d391', style: 'ranger' },
+  { hair: '#feb2b2', hairAccent: '#c084fc', eye: '#a855f7', skin: '#fce4d8', armor: '#3b0764', armorHi: '#d8b4fe', cape: '#805ad5', trim: '#b794f4', style: 'witch' },
+  { hair: '#4fd1c5', hairAccent: '#fef08a', eye: '#facc15', skin: '#fde2cc', armor: '#27272a', armorHi: '#facc15', cape: '#d69e2e', trim: '#f6e05e', style: 'halo' }
+];
+
+function drawHdHeroFrame(ctx, pal, frameIdx) {
+  const f = ((frameIdx % 16) + 16) % 16;
+  const isIdle = f < 4;
+  const isWalk = f >= 4 && f < 12;
+  const isAtk = f >= 12;
+
+  const hairDark = shadeHex(pal.hair, 0.72);
+  const hairLight = shadeHex(pal.hair, 1.22);
+  const armorDark = shadeHex(pal.armor, 0.68);
+  const armorMid = pal.armor;
+  const armorHi = pal.armorHi || shadeHex(pal.armor, 1.35);
+  const capeDark = shadeHex(pal.cape, 0.68);
+  const capeMid = pal.cape;
+  const skinDark = shadeHex(pal.skin, 0.86);
+
+  // Compute exact animation kinematics across all 16 frames!
+  let bobY = 0;
+  let leanX = 0;
+  let leftLegX = 0, leftLegY = 0, rightLegX = 0, rightLegY = 0;
+  let leftArmX = 0, leftArmY = 0, rightArmX = 0, rightArmY = 0;
+  let capeWave = 0;
+  let hairWave = 0;
+  let blink = false;
+  let atkGlow = 0;
+
+  if (isIdle) {
+    // 4-frame gentle breathing & breeze
+    const breathe = [0, 0, -1, 0][f];
+    bobY = breathe;
+    capeWave = [0, 1, 2, 1][f];
+    hairWave = [0, 1, 1, 0][f];
+    blink = (f === 3);
+  } else if (isWalk) {
+    // 8-frame anatomical run cycle (phase 0..7)
+    const wp = f - 4;
+    const rad = (wp / 8) * Math.PI * 2;
+    const stride = Math.sin(rad);
+    const liftL = Math.max(0, -Math.cos(rad));
+    const liftR = Math.max(0, Math.cos(rad));
+    bobY = Math.round(-Math.abs(Math.sin(rad)) * 2.2);
+    leanX = 1;
+    leftLegX = Math.round(stride * 5.5);
+    leftLegY = Math.round(-liftL * 3.5);
+    rightLegX = Math.round(-stride * 5.5);
+    rightLegY = Math.round(-liftR * 3.5);
+    leftArmX = Math.round(-stride * 4);
+    leftArmY = Math.round(liftR * 1.5);
+    rightArmX = Math.round(stride * 4);
+    rightArmY = Math.round(liftL * 1.5);
+    capeWave = Math.round(3 + Math.sin(rad - 0.8) * 2.5);
+    hairWave = Math.round(2 + Math.cos(rad) * 2);
+  } else if (isAtk) {
+    // 4-frame attack / cast sequence: 12=windup, 13=lunge, 14=peak impact, 15=recovery
+    const ap = f - 12;
+    leanX = [-2, 3, 4, 1][ap];
+    bobY = [1, -2, -1, 0][ap];
+    leftLegX = [-2, -4, -3, -1][ap];
+    rightLegX = [1, 5, 5, 2][ap];
+    rightArmX = [-5, 7, 8, 3][ap];
+    rightArmY = [-3, -2, 0, 1][ap];
+    leftArmX = [2, -4, -5, -1][ap];
+    capeWave = [1, 6, 7, 3][ap];
+    hairWave = [-1, 5, 6, 2][ap];
+    atkGlow = [0.25, 0.75, 1.0, 0.35][ap];
+  }
+
+  const cx = 32 + leanX;
+  const baseY = 12 + bobY;
+
+  // --- 1. Back Silhouette Special Props (Wings / Halo / Chains / Twin-tails / Long Hair) ---
+  if (pal.style === 'wings') {
+    // Apocalyptic tattered obsidian-crimson energy wings
+    const wf = Math.round(Math.sin((f / 16) * Math.PI * 2) * 2);
+    hd(ctx, cx - 22, baseY + 14 + wf, 12, 16, '#18181b');
+    hd(ctx, cx - 26, baseY + 10 + wf, 9, 10, '#7f1d1d');
+    hd(ctx, cx - 24, baseY + 12 + wf, 4, 4, '#ef4444');
+    hd(ctx, cx + 10, baseY + 14 - wf, 12, 16, '#18181b');
+    hd(ctx, cx + 17, baseY + 10 - wf, 9, 10, '#7f1d1d');
+    hd(ctx, cx + 20, baseY + 12 - wf, 4, 4, '#ef4444');
+  } else if (pal.style === 'halo') {
+    // Floating geometric teal spacetime halo behind shoulders
+    const hf = f % 4 === 1 || f % 4 === 2 ? -1 : 0;
+    hd(ctx, cx - 15, baseY + 6 + hf, 30, 2, '#5eead4');
+    hd(ctx, cx - 17, baseY + 10 + hf, 3, 12, '#2dd4bf');
+    hd(ctx, cx + 14, baseY + 10 + hf, 3, 12, '#2dd4bf');
+    hd(ctx, cx - 15, baseY + 22 + hf, 30, 2, '#14b8a6');
+  } else if (pal.style === 'warden') {
+    // Floating amethyst lock-chains & monolith shards
+    const cf = Math.round(Math.sin((f / 8) * Math.PI) * 2);
+    hd(ctx, cx - 20, baseY + 14 + cf, 4, 14, '#7e22ce');
+    hd(ctx, cx - 19, baseY + 16 + cf, 2, 10, '#d8b4fe');
+    hd(ctx, cx + 16, baseY + 12 - cf, 4, 14, '#7e22ce');
+    hd(ctx, cx + 17, baseY + 14 - cf, 2, 10, '#d8b4fe');
+  } else if (pal.style === 'dancer') {
+    // Swirling floating mint-jade silk dancer ribbons
+    const rf = Math.round(Math.sin((f / 8) * Math.PI * 2) * 3);
+    hd(ctx, cx - 22 - capeWave * 0.4, baseY + 20 + rf, 10, 4, '#a7f3d0');
+    hd(ctx, cx - 25 - capeWave * 0.5, baseY + 24 + rf, 7, 10, '#6ee7b7');
+    hd(ctx, cx + 13, baseY + 18 - rf, 10, 4, '#a7f3d0');
+    hd(ctx, cx + 18, baseY + 22 - rf, 6, 11, '#34d399');
+  }
+
+  // --- 2. Flowing Multi-Layer Cape / Cloak ---
+  const cShift = Math.round(capeWave);
+  hd(ctx, cx - 13 - cShift, baseY + 17, 25 + Math.round(cShift * 0.6), 21, capeDark);
+  hd(ctx, cx - 11 - Math.round(cShift * 0.7), baseY + 16, 22 + Math.round(cShift * 0.4), 19, capeMid);
+  // Gilded / glowing bottom trim on cape
+  hd(ctx, cx - 12 - cShift, baseY + 35, 24 + Math.round(cShift * 0.6), 3, pal.trim);
+
+  // Back long hair for long-haired styles
+  if (['valkyrie', 'priestess', 'twintails', 'ponytail', 'goggles', 'strategist', 'wings', 'witch', 'warden', 'dancer'].includes(pal.style)) {
+    const hw = Math.round(hairWave);
+    if (pal.style === 'twintails' || pal.style === 'goggles') {
+      hd(ctx, cx - 16 - hw, baseY + 6, 7, 22, hairDark);
+      hd(ctx, cx - 15 - hw, baseY + 7, 5, 19, pal.hair);
+      hd(ctx, cx - 14 - hw, baseY + 12, 2, 10, pal.hairAccent);
+      hd(ctx, cx + 9 + Math.round(hw * 0.4), baseY + 6, 7, 22, hairDark);
+      hd(ctx, cx + 10 + Math.round(hw * 0.4), baseY + 7, 5, 19, pal.hair);
+      hd(ctx, cx + 12 + Math.round(hw * 0.4), baseY + 12, 2, 10, pal.hairAccent);
+    } else if (pal.style === 'ponytail') {
+      hd(ctx, cx - 17 - hw, baseY + 5, 10, 18, hairDark);
+      hd(ctx, cx - 15 - hw, baseY + 6, 7, 15, pal.hair);
+      hd(ctx, cx - 14 - hw, baseY + 9, 3, 10, pal.hairAccent);
+    } else {
+      hd(ctx, cx - 12 - Math.round(hw * 0.6), baseY + 7, 24, 20, hairDark);
+      hd(ctx, cx - 10 - Math.round(hw * 0.4), baseY + 8, 20, 17, pal.hair);
+    }
+  }
+
+  // --- 3. Animated Legs & Armored Boots (High-Density 8-Phase Stride!) ---
+  const legBaseY = 44 + Math.round(bobY * 0.4);
+  // Left leg
+  hd(ctx, cx - 7 + leftLegX, legBaseY + leftLegY, 5, 7, armorDark);
+  hd(ctx, cx - 7 + leftLegX, legBaseY + 6 + leftLegY, 6, 5, '#2b1e19');
+  hd(ctx, cx - 6 + leftLegX, legBaseY + 6 + leftLegY, 4, 2, pal.trim);
+  // Right leg
+  hd(ctx, cx + 2 + rightLegX, legBaseY + rightLegY, 5, 7, armorDark);
+  hd(ctx, cx + 2 + rightLegX, legBaseY + 6 + rightLegY, 6, 5, '#3b2922');
+  hd(ctx, cx + 3 + rightLegX, legBaseY + 6 + rightLegY, 4, 2, pal.trim);
+
+  // --- 4. Torso, Armored Cuirass / Gown, Shoulder Pauldrons & Belt ---
+  hd(ctx, cx - 9, baseY + 17, 18, 16, armorDark);
+  hd(ctx, cx - 8, baseY + 18, 16, 13, armorMid);
+  // Chest highlight & central emblem
+  hd(ctx, cx - 5, baseY + 19, 10, 7, armorHi);
+  hd(ctx, cx - 2, baseY + 20, 4, 4, pal.trim);
+  // Skirt / Coat-tails over thighs
+  hd(ctx, cx - 10, baseY + 31, 20, 5, armorMid);
+  hd(ctx, cx - 9, baseY + 34, 18, 2, pal.trim);
+  // Ornate Belt & Buckle
+  hd(ctx, cx - 9, baseY + 29, 18, 3, '#3b2314');
+  hd(ctx, cx - 2, baseY + 29, 4, 3, '#f6e05e');
+  // Detailed Pauldrons / Mantle
+  hd(ctx, cx - 12, baseY + 17, 6, 6, armorHi);
+  hd(ctx, cx - 12, baseY + 17, 6, 2, pal.trim);
+  hd(ctx, cx + 6, baseY + 17, 6, 6, armorHi);
+  hd(ctx, cx + 6, baseY + 17, 6, 2, pal.trim);
+
+  // --- 5. Animated Arms & Gauntlets ---
+  // Back arm
+  hd(ctx, cx - 11 + leftArmX, baseY + 22 + leftArmY, 4, 8, armorDark);
+  hd(ctx, cx - 11 + leftArmX, baseY + 28 + leftArmY, 4, 3, pal.skin);
+  // Front weapon arm
+  hd(ctx, cx + 7 + rightArmX, baseY + 22 + rightArmY, 4, 8, armorHi);
+  hd(ctx, cx + 7 + rightArmX, baseY + 28 + rightArmY, 4, 3, pal.skin);
+
+  // --- 6. High-Definition Anime Head, Expressive Eyes & Hair ---
+  // Neck
+  hd(ctx, cx - 3, baseY + 14, 6, 4, skinDark);
+  // Face silhouette (16x15 HD pixels!)
+  hd(ctx, cx - 8, baseY + 2, 16, 13, pal.skin);
+  hd(ctx, cx - 6, baseY + 14, 12, 2, skinDark);
+  // Subtle anime blush
+  hd(ctx, cx - 6, baseY + 11, 2, 1, '#fda4af');
+  hd(ctx, cx + 5, baseY + 11, 2, 1, '#fda4af');
+
+  // Expressive Eyes (blink on idle frame 3!)
+  if (blink) {
+    hd(ctx, cx - 5, baseY + 9, 4, 1, '#1e1b2e');
+    hd(ctx, cx + 2, baseY + 9, 4, 1, '#1e1b2e');
+  } else {
+    // Left eye
+    hd(ctx, cx - 5, baseY + 7, 4, 4, '#ffffff');
+    hd(ctx, cx - 4, baseY + 7, 3, 4, pal.eye);
+    hd(ctx, cx - 4, baseY + 7, 1, 1, '#ffffff');
+    hd(ctx, cx - 5, baseY + 6, 4, 1, '#1a1525');
+    // Right eye
+    hd(ctx, cx + 2, baseY + 7, 4, 4, '#ffffff');
+    hd(ctx, cx + 3, baseY + 7, 3, 4, pal.eye);
+    hd(ctx, cx + 3, baseY + 7, 1, 1, '#ffffff');
+    hd(ctx, cx + 2, baseY + 6, 4, 1, '#1a1525');
+
+    // Special hero eye accents: Strategist glasses / Inquisitor glowing golden truth eye!
+    if (pal.style === 'strategist') {
+      hd(ctx, cx - 6, baseY + 7, 5, 1, '#eab308');
+      hd(ctx, cx + 1, baseY + 7, 5, 1, '#eab308');
+      hd(ctx, cx - 1, baseY + 8, 2, 1, '#eab308');
+    } else if (pal.style === 'inquisitor') {
+      hd(ctx, cx + 1, baseY + 6, 6, 6, 'rgba(255,245,112,0.45)');
+      hd(ctx, cx + 3, baseY + 8, 2, 2, '#ffffff');
+    }
+  }
+
+  // Front Hair Crown, Layered Bangs & Highlight Streaks
+  hd(ctx, cx - 10, baseY - 2, 20, 7, pal.hair);
+  hd(ctx, cx - 9, baseY - 3, 18, 3, hairLight);
+  hd(ctx, cx - 10, baseY + 2, 4, 10, pal.hair);
+  hd(ctx, cx + 6, baseY + 2, 4, 10, pal.hair);
+  // Stylized jagged anime bangs
+  hd(ctx, cx - 7, baseY + 3, 3, 4, pal.hair);
+  hd(ctx, cx - 3, baseY + 2, 3, 5, pal.hair);
+  hd(ctx, cx + 1, baseY + 3, 3, 4, pal.hair);
+  hd(ctx, cx + 4, baseY + 2, 3, 4, pal.hair);
+  // Colored hair accent streak
+  hd(ctx, cx - 2, baseY - 1, 2, 6, pal.hairAccent);
+  hd(ctx, cx + 5, baseY + 1, 2, 5, pal.hairAccent);
+
+  // --- 7. Iconic Hero Headgear (Valkyrie wings, Witch hat, Goggles, Priestess hood/crown!) ---
+  if (pal.style === 'valkyrie') {
+    hd(ctx, cx - 12, baseY - 4, 4, 6, '#f8fafc');
+    hd(ctx, cx - 10, baseY - 2, 3, 4, '#d4af37');
+    hd(ctx, cx + 8, baseY - 4, 4, 6, '#f8fafc');
+    hd(ctx, cx + 7, baseY - 2, 3, 4, '#d4af37');
+  } else if (pal.style === 'witch') {
+    // Wide-brimmed starry amethyst witch hat!
+    hd(ctx, cx - 15, baseY - 2, 30, 3, '#2e1065');
+    hd(ctx, cx - 14, baseY - 1, 28, 1, '#facc15');
+    hd(ctx, cx - 9, baseY - 8, 18, 6, '#3b0764');
+    hd(ctx, cx - 5, baseY - 12, 11, 5, '#4c1d95');
+    hd(ctx, cx - 1, baseY - 10, 3, 2, '#fde047');
+  } else if (pal.style === 'goggles') {
+    hd(ctx, cx - 8, baseY + 1, 16, 3, '#78350f');
+    hd(ctx, cx - 7, baseY, 5, 4, '#f59e0b');
+    hd(ctx, cx - 6, baseY + 1, 3, 2, '#38bdf8');
+    hd(ctx, cx + 2, baseY, 5, 4, '#f59e0b');
+    hd(ctx, cx + 3, baseY + 1, 3, 2, '#38bdf8');
+  } else if (pal.style === 'priestess' || pal.style === 'dancer') {
+    hd(ctx, cx - 8, baseY - 2, 16, 2, '#eab308');
+    hd(ctx, cx - 1, baseY - 4, 3, 3, pal.eye);
+  }
+
+  // --- 8. Attack / Cast Kinetic Energy Aura (Frames 12..15) ---
+  if (atkGlow > 0) {
+    ctx.save();
+    ctx.globalAlpha = atkGlow * 0.65;
+    hd(ctx, cx + 8 + rightArmX, baseY + 20 + rightArmY, 6, 12, pal.trim);
+    hd(ctx, cx + 10 + rightArmX, baseY + 22 + rightArmY, 3, 8, '#ffffff');
+    ctx.restore();
+  }
+}
+
+export function getHeroFrameSprite(ultId, frameIdx = 0, colorIdx = 0) {
+  const f = ((Math.floor(frameIdx) % 16) + 16) % 16;
+  const key = ultId && ULTIMATE_MAP[ultId] ? ultId : `fallback_${(colorIdx || 0) % 5}`;
+  let frames = heroFrameCache.get(key);
+  if (!frames) {
+    const pal = (ultId && ULTIMATE_MAP[ultId]?.palette) || FALLBACK_PALETTES[(colorIdx || 0) % FALLBACK_PALETTES.length];
+    frames = new Array(16);
+    for (let i = 0; i < 16; i++) {
+      const { c, ctx } = createCanvas(64);
+      drawHdHeroFrame(ctx, pal, i);
+      frames[i] = outlineCanvas(c, 1, '#0c0914');
+    }
+    heroFrameCache.set(key, frames);
+  }
+  return frames[f];
+}
+
+export function getHeroIconUrl(ultId, colorIdx = 0) {
+  const key = `hero_ico_${ultId || ('c' + (colorIdx || 0))}`;
+  if (iconUrlCache.has(key)) return iconUrlCache.get(key);
+  const spr = getHeroFrameSprite(ultId, 0, colorIdx);
+  const url = spr.toDataURL('image/png');
+  iconUrlCache.set(key, url);
+  return url;
+}
+
 export function initAllPixelSprites() {
   if (spriteCache.size > 0) return;
 
-  // 0. Load ALL Authentic Devas-Resource-Pack Baked Models & Textures
+  // 0. Load ALL Authentic Devas-Resource-Pack Baked Models & Textures (weapons upgraded to 96x96 HD!)
   for (const [key, uri] of Object.entries(PACK_ASSETS)) {
     const sz = key.startsWith('eff_') || key.startsWith('cat_') || key.startsWith('ico_') || key.startsWith('kanji_') ? 32 : 64;
     registerPackSprite(key, uri, sz);
   }
 
-  // 1. RICH SHADED BIOME GROUND TILES (64x64)
+  // 1. RICH MULTI-VARIANT HD BIOME GROUND TILES (4 variants × 4 biomes = 16 lush 64x64 native HD tiles!)
   const biomes = [
-    { key: 'tile_grass',  base: '#2b5332', c1: '#33613b', c2: '#234529', blade: '#529e50', dot: '#86d66b' },
-    { key: 'tile_forest', base: '#1b3828', c1: '#224532', c2: '#142b1f', blade: '#357350', dot: '#4fd1c5' },
-    { key: 'tile_mine',   base: '#34323d', c1: '#3e3c4a', c2: '#282630', blade: '#555366', dot: '#90cdf4' },
-    { key: 'tile_ruin',   base: '#251d33', c1: '#302642', c2: '#1b1526', blade: '#4c3a6e', dot: '#b794f4' }
+    { key: 'tile_grass',  base: '#2b5433', c1: '#33633c', c2: '#23462a', c3: '#3c7143', blade: '#5ab058', dot: '#9ae675', accent: '#fef08a' },
+    { key: 'tile_forest', base: '#1a3829', c1: '#214533', c2: '#132a1f', c3: '#295440', blade: '#38825b', dot: '#5eead4', accent: '#63b3ed' },
+    { key: 'tile_mine',   base: '#31303b', c1: '#3c3b48', c2: '#25242e', c3: '#474657', blade: '#5e5d72', dot: '#90cdf4', accent: '#cbd5e0' },
+    { key: 'tile_ruin',   base: '#231b31', c1: '#2d2340', c2: '#191324', c3: '#3a2d52', blade: '#5a4382', dot: '#c4b5fd', accent: '#e2b857' }
   ];
   for (const b of biomes) {
-    registerProceduralSprite(b.key, (ctx) => {
-      p(ctx, 0, 0, 32, 32, b.base);
-      const patches = [[2,3,5,4],[14,2,6,3],[23,8,5,5],[6,14,7,4],[18,17,6,4],[3,25,6,4],[22,25,6,5]];
-      patches.forEach(([x, y, w, h], i) => p(ctx, x, y, w, h, i % 2 === 0 ? b.c1 : b.c2));
-      const tufts = [[5,6],[11,11],[26,5],[8,21],[19,13],[27,21],[14,28]];
-      tufts.forEach(([x, y], i) => {
-        p(ctx, x, y, 1, 2, b.blade);
-        if (i % 3 === 0) p(ctx, x + 1, y, 1, 1, b.dot);
-      });
-      if (b.key === 'tile_ruin') {
-        p(ctx, 0, 0, 32, 1, '#392d52');
-        p(ctx, 0, 0, 1, 32, '#392d52');
-        p(ctx, 15, 15, 2, 2, '#6b46c1');
-      } else if (b.key === 'tile_mine') {
-        p(ctx, 15, 8, 3, 2, '#4a5568');
-        p(ctx, 7, 24, 4, 2, '#4a5568');
-      }
-    }, 64, false, false);
+    for (let v = 0; v < 4; v++) {
+      const drawTile = (ctx) => {
+        hd(ctx, 0, 0, 64, 64, b.base);
+        // Deterministic rich organic patches & micro-shading
+        const seedBase = v * 17 + b.key.length * 7;
+        for (let i = 0; i < 14; i++) {
+          const px = ((i * 23 + seedBase * 11) % 56);
+          const py = ((i * 19 + seedBase * 13) % 56);
+          const pw = 6 + ((i + v) % 8);
+          const ph = 4 + ((i * 3 + v) % 7);
+          hd(ctx, px, py, pw, ph, i % 3 === 0 ? b.c1 : i % 3 === 1 ? b.c2 : b.c3);
+        }
+
+        if (b.key === 'tile_grass') {
+          // Layered swaying grass blades + tiny pebbles + occasional wildflowers
+          for (let i = 0; i < 14; i++) {
+            const gx = (i * 17 + v * 13) % 58 + 2;
+            const gy = (i * 29 + v * 7) % 56 + 3;
+            hd(ctx, gx, gy, 2, 4, b.blade);
+            hd(ctx, gx + 2, gy + 1, 1, 3, b.dot);
+          }
+          if (v === 1 || v === 3) {
+            // Tiny meadow blossoms
+            const fx = v === 1 ? 18 : 44, fy = v === 1 ? 22 : 42;
+            hd(ctx, fx, fy, 3, 3, v === 1 ? '#fef08a' : '#fbb6ce');
+            hd(ctx, fx + 1, fy + 1, 1, 1, '#ffffff');
+            hd(ctx, fx + 24 % 48, fy + 18 % 44, 2, 2, '#90cdf4');
+          }
+          if (v === 2) {
+            // Mossy meadow stepping stone
+            hd(ctx, 24, 28, 12, 8, '#5a6b65');
+            hd(ctx, 26, 29, 8, 5, '#7a8f87');
+            hd(ctx, 27, 30, 4, 2, '#a3b8b0');
+          }
+        } else if (b.key === 'tile_forest') {
+          // Moss tufts, fallen pine/autumn leaves & faint bioluminescent spore specks
+          for (let i = 0; i < 12; i++) {
+            const fx = (i * 21 + v * 9) % 58 + 2;
+            const fy = (i * 13 + v * 17) % 56 + 3;
+            hd(ctx, fx, fy, 2, 3, b.blade);
+            if (i % 4 === 0) hd(ctx, fx + 2, fy + 1, 2, 2, '#744210');
+          }
+          if (v === 2 || v === 3) {
+            const mx = v === 2 ? 14 : 46, my = v === 2 ? 42 : 16;
+            hd(ctx, mx, my, 4, 3, '#4fd1c5');
+            hd(ctx, mx + 1, my, 2, 1, '#e6fffa');
+          }
+        } else if (b.key === 'tile_mine') {
+          // Basalt flagstones, fractured cracks & glittering ore flecks
+          hd(ctx, 0, 31, 64, 1, '#201f28');
+          hd(ctx, 31, 0, 1, 64, '#201f28');
+          hd(ctx, 2, 2, 28, 2, '#4a495c');
+          hd(ctx, 34, 34, 28, 2, '#4a495c');
+          if (v === 1 || v === 3) {
+            hd(ctx, 12 + v * 6, 18, 9, 2, '#1a1922');
+            hd(ctx, 16 + v * 6, 20, 6, 2, '#1a1922');
+            hd(ctx, 42, 46, 3, 2, '#63b3ed');
+            hd(ctx, 43, 46, 1, 1, '#ffffff');
+          }
+        } else if (b.key === 'tile_ruin') {
+          // Ancient carved temple stone blocks with gilded/arcane runic seams!
+          hd(ctx, 0, 0, 64, 2, '#161020');
+          hd(ctx, 0, 0, 2, 64, '#161020');
+          hd(ctx, 2, 2, 60, 2, '#3d2f57');
+          hd(ctx, 2, 2, 2, 60, '#3d2f57');
+          hd(ctx, 31, 2, 2, 60, '#1a1326');
+          hd(ctx, 2, 31, 60, 2, '#1a1326');
+          if (v === 0 || v === 2) {
+            // Arcane inlaid corner rune
+            hd(ctx, 12, 12, 8, 2, '#6b46c1');
+            hd(ctx, 12, 12, 2, 8, '#6b46c1');
+            hd(ctx, 14, 14, 3, 3, v === 2 ? '#e2b857' : '#b794f4');
+          }
+          if (v === 3) {
+            // Glowing void crevice
+            hd(ctx, 20, 40, 18, 2, '#9f7aea');
+            hd(ctx, 24, 41, 10, 1, '#f3e8ff');
+          }
+        }
+      };
+      registerProceduralSprite(`${b.key}_${v}`, drawTile, 64, false, false);
+      if (v === 0) spriteCache.set(b.key, spriteCache.get(`${b.key}_0`));
+    }
   }
 
-  // 2. COMPLEMENTARY WEAPON / SHIELD / UI PIXEL ICONS (Fist, Mace, Heavy Bow, Extra Shields, Materials, Stats)
-  // Fist (徒手 1 DMG, 0 Cost)
+  // 1B. HD NON-BLOCKING WORLD SCENERY PROPS (64x64 native HD detail!)
+  registerProceduralSprite('prop_meadow_flowers', (ctx) => {
+    hd(ctx, 18, 38, 28, 10, 'rgba(0,0,0,0.20)');
+    for (const [fx, fy, c] of [[22, 30, '#fef08a'], [32, 26, '#fbb6ce'], [40, 33, '#90cdf4'], [28, 37, '#ffffff']]) {
+      hd(ctx, fx, fy + 4, 2, 7, '#38a169');
+      hd(ctx, fx - 2, fy, 6, 5, c);
+      hd(ctx, fx, fy + 1, 2, 2, '#ffffff');
+    }
+  }, 64, false, false);
+  registerProceduralSprite('prop_forest_mushroom', (ctx) => {
+    hd(ctx, 20, 42, 24, 8, 'rgba(0,0,0,0.25)');
+    hd(ctx, 24, 33, 5, 11, '#cbd5e0');
+    hd(ctx, 18, 25, 17, 10, '#319795');
+    hd(ctx, 20, 23, 13, 6, '#4fd1c5');
+    hd(ctx, 23, 25, 3, 2, '#e6fffa');
+    hd(ctx, 30, 27, 2, 2, '#e6fffa');
+    // Small companion shroom
+    hd(ctx, 38, 38, 4, 7, '#cbd5e0');
+    hd(ctx, 34, 33, 11, 6, '#63b3ed');
+    hd(ctx, 37, 34, 3, 2, '#ebf8ff');
+  }, 64, false, false);
+  registerProceduralSprite('prop_mine_rubble', (ctx) => {
+    hd(ctx, 16, 40, 32, 9, 'rgba(0,0,0,0.28)');
+    hd(ctx, 18, 32, 16, 12, '#4a5568');
+    hd(ctx, 20, 30, 12, 8, '#718096');
+    hd(ctx, 33, 35, 13, 9, '#2d3748');
+    hd(ctx, 35, 33, 8, 6, '#4a5568');
+    // Tiny crystal glint
+    hd(ctx, 29, 27, 5, 10, '#36d6ff');
+    hd(ctx, 30, 28, 2, 6, '#ffffff');
+  }, 64, false, false);
+  registerProceduralSprite('prop_ruin_pillar', (ctx) => {
+    hd(ctx, 18, 46, 28, 10, 'rgba(0,0,0,0.34)');
+    hd(ctx, 21, 14, 22, 36, '#2d2340');
+    hd(ctx, 23, 16, 18, 32, '#43345e');
+    hd(ctx, 19, 12, 26, 6, '#5c4982');
+    hd(ctx, 19, 44, 26, 6, '#5c4982');
+    // Glowing golden rune line down the ruined column
+    hd(ctx, 30, 20, 4, 18, '#9f7aea');
+    hd(ctx, 31, 22, 2, 14, '#fef08a');
+  }, 64, true, false, 1);
+
+  // 2. HD WEAPON / SHIELD / UI PIXEL ICONS (Upgraded 64x64 native HD pixel art for all procedural weapons!)
   registerProceduralSprite('wpn_fist', (ctx) => {
-    p(ctx, 9, 12, 14, 11, '#d69e2e');
-    p(ctx, 10, 9, 3, 4, '#fbd38d');
-    p(ctx, 14, 8, 3, 5, '#fbd38d');
-    p(ctx, 18, 9, 3, 4, '#fbd38d');
-    p(ctx, 21, 11, 3, 4, '#ecc94b');
-    p(ctx, 8, 14, 3, 5, '#fbd38d');
-    p(ctx, 10, 21, 12, 5, '#744210');
-    p(ctx, 12, 22, 8, 2, '#ecc94b');
-  });
+    // Gilded martial gauntlet fist (64x64 HD)
+    hd(ctx, 16, 24, 30, 20, '#b7791f');
+    hd(ctx, 18, 22, 26, 18, '#e2b857');
+    hd(ctx, 18, 16, 7, 10, '#fbd38d');
+    hd(ctx, 26, 14, 7, 12, '#fef08a');
+    hd(ctx, 34, 16, 7, 10, '#fbd38d');
+    hd(ctx, 41, 20, 6, 10, '#ecc94b');
+    hd(ctx, 14, 28, 7, 12, '#fbd38d');
+    hd(ctx, 18, 42, 26, 11, '#5a3210');
+    hd(ctx, 20, 44, 22, 4, '#f6e05e');
+    hd(ctx, 28, 45, 6, 4, '#36d6ff');
+  }, 64, true, true, 1);
 
   registerProceduralSprite('wpn_mace', (ctx) => {
-    for (let i = 0; i < 13; i++) p(ctx, 6 + i, 25 - i, 2, 2, '#744210');
-    p(ctx, 16, 5, 10, 10, '#4a5568');
-    p(ctx, 17, 6, 8, 8, '#a0aec0');
-    p(ctx, 19, 8, 4, 4, '#edf2f7');
-    p(ctx, 15, 4, 2, 2, '#e2e8f0');
-    p(ctx, 25, 4, 2, 2, '#e2e8f0');
-    p(ctx, 25, 14, 2, 2, '#e2e8f0');
-  });
+    // Heavy Flanged Steel & Gold War Mace (64x64 HD)
+    for (let i = 0; i < 28; i++) {
+      hd(ctx, 10 + i, 52 - i, 5, 5, i % 4 === 0 ? '#5a3210' : '#8b5a2b');
+      hd(ctx, 11 + i, 52 - i, 2, 2, '#d69e2e');
+    }
+    hd(ctx, 31, 10, 22, 22, '#2d3748');
+    hd(ctx, 34, 13, 16, 16, '#718096');
+    hd(ctx, 37, 15, 10, 10, '#cbd5e0');
+    hd(ctx, 39, 17, 5, 5, '#ffffff');
+    // Flanged steel spikes
+    hd(ctx, 39, 4, 6, 7, '#e2e8f0');
+    hd(ctx, 52, 18, 7, 6, '#e2e8f0');
+    hd(ctx, 27, 8, 6, 6, '#ecc94b');
+    hd(ctx, 50, 8, 6, 6, '#ecc94b');
+    hd(ctx, 50, 30, 6, 6, '#ecc94b');
+  }, 64, true, true, 1);
 
   registerProceduralSprite('wpn_heavy_bow', (ctx) => {
-    p(ctx, 9, 5, 2, 22, '#cbd5e0');
-    p(ctx, 11, 4, 7, 3, '#4a5568');
-    p(ctx, 17, 7, 5, 18, '#718096');
-    p(ctx, 19, 9, 3, 14, '#cbd5e0');
-    p(ctx, 11, 25, 7, 3, '#4a5568');
-    p(ctx, 8, 15, 15, 2, '#ecc94b');
-  });
+    // Reinforced Steel-Reinforced Heavy Warbow (64x64 HD)
+    hd(ctx, 17, 9, 3, 46, '#e2e8f0'); // Bowstring
+    hd(ctx, 20, 7, 15, 6, '#2d3748');
+    hd(ctx, 33, 12, 11, 40, '#4a5568');
+    hd(ctx, 36, 15, 6, 34, '#a0aec0');
+    hd(ctx, 38, 19, 3, 26, '#edf2f7');
+    hd(ctx, 20, 51, 15, 6, '#2d3748');
+    hd(ctx, 32, 26, 13, 12, '#744210'); // Leather grip
+    hd(ctx, 34, 28, 9, 8, '#d69e2e');
+    // Nocked heavy golden war-arrow
+    hd(ctx, 14, 30, 36, 4, '#ecc94b');
+    hd(ctx, 48, 27, 8, 10, '#edf2f7');
+    hd(ctx, 52, 29, 5, 6, '#ffffff');
+  }, 64, true, true, 1);
 
   const extraShields = [
-    { key: 'shd_bone',    c1: '#edf2f7', c2: '#cbd5e0', rim: '#718096' },
-    { key: 'shd_rattan',  c1: '#975a16', c2: '#68d391', rim: '#744210' },
-    { key: 'shd_bedrock', c1: '#2d3748', c2: '#4a5568', rim: '#1a202c' },
-    { key: 'shd_mega',    c1: '#718096', c2: '#ecc94b', rim: '#2d3748' }
+    { key: 'shd_bone',    c1: '#edf2f7', c2: '#cbd5e0', rim: '#4a5568', gem: '#90cdf4' },
+    { key: 'shd_rattan',  c1: '#975a16', c2: '#48bb78', rim: '#5a3210', gem: '#9ae6b4' },
+    { key: 'shd_bedrock', c1: '#1e2430', c2: '#4a5568', rim: '#0f1117', gem: '#b794f4' },
+    { key: 'shd_mega',    c1: '#64748b', c2: '#e2b857', rim: '#1e293b', gem: '#fef08a' }
   ];
   for (const s of extraShields) {
     registerProceduralSprite(s.key, (ctx) => {
-      p(ctx, 8, 5, 16, 17, s.rim);
-      p(ctx, 10, 7, 12, 13, s.c1);
-      p(ctx, 13, 9, 6, 9, s.c2);
-      p(ctx, 10, 22, 12, 5, s.rim);
-      p(ctx, 12, 22, 8, 3, s.c1);
-    });
+      hd(ctx, 14, 8, 36, 36, s.rim);
+      hd(ctx, 18, 12, 28, 28, s.c1);
+      hd(ctx, 23, 16, 18, 20, s.c2);
+      hd(ctx, 18, 44, 28, 10, s.rim);
+      hd(ctx, 22, 44, 20, 7, s.c1);
+      hd(ctx, 27, 51, 10, 5, s.rim);
+      // Specular corner shine & center boss gem
+      hd(ctx, 20, 14, 8, 3, 'rgba(255,255,255,0.45)');
+      hd(ctx, 28, 23, 8, 8, s.gem);
+      hd(ctx, 30, 25, 3, 3, '#ffffff');
+    }, 64, true, true, 1);
   }
 
   // Pixel Material & Stat Icons (32x32 / 64x64 — replaces ALL emojis!)
@@ -277,36 +837,15 @@ export function initAllPixelSprites() {
     p(ctx, 7, 25, 18, 3, '#63b3ed');
   });
 
-  // 3. PLAYERS (5 Co-op Palettes, Detailed Shaded Adventurers)
-  const playerColors = [
-    { id: 0, cape: '#2b6cb0', trim: '#63b3ed', hair: '#ecc94b' },
-    { id: 1, cape: '#c53030', trim: '#fc8181', hair: '#edf2f7' },
-    { id: 2, cape: '#2f855a', trim: '#68d391', hair: '#fbd38d' },
-    { id: 3, cape: '#805ad5', trim: '#b794f4', hair: '#feb2b2' },
-    { id: 4, cape: '#d69e2e', trim: '#f6e05e', hair: '#4fd1c5' }
-  ];
-  for (const pc of playerColors) {
-    for (let frame = 0; frame < 2; frame++) {
-      registerProceduralSprite(`player_${pc.id}_${frame}`, (ctx) => {
-        const bob = frame === 1 ? 1 : 0;
-        p(ctx, 9, 27, 14, 3, 'rgba(0,0,0,0.38)');
-        p(ctx, 8, 13 + bob, 16, 12, pc.cape);
-        p(ctx, 9, 23 + bob, 14, 2, pc.trim);
-        p(ctx, 11, 24 + (frame === 0 ? 0 : -1), 4, 4, '#4a3525');
-        p(ctx, 17, 24 + (frame === 1 ? 0 : -1), 4, 4, '#4a3525');
-        p(ctx, 11, 13 + bob, 10, 10, '#2d3748');
-        p(ctx, 12, 14 + bob, 8, 7, '#a0aec0');
-        p(ctx, 14, 15 + bob, 4, 4, '#edf2f7');
-        p(ctx, 11, 20 + bob, 10, 2, '#744210');
-        p(ctx, 15, 20 + bob, 2, 2, '#ecc94b');
-        p(ctx, 11, 5 + bob, 10, 9, '#fbd38d');
-        p(ctx, 10, 3 + bob, 12, 4, pc.hair);
-        p(ctx, 9, 5 + bob, 3, 6, pc.hair);
-        p(ctx, 20, 5 + bob, 3, 6, pc.hair);
-        p(ctx, 13, 9 + bob, 2, 2, '#1a202c');
-        p(ctx, 18, 9 + bob, 2, 2, '#1a202c');
-      }, 64, true, frame === 0);
-    }
+  // 3. PLAYERS (Legacy keys backed by our NEW 64x64 HD 16-Frame Hero Animator!)
+  for (let cid = 0; cid < 5; cid++) {
+    const f0 = getHeroFrameSprite(null, 0, cid);
+    const f1 = getHeroFrameSprite(null, 6, cid);
+    spriteCache.set(`player_${cid}_0`, f0);
+    spriteCache.set(`player_${cid}_1`, f1);
+    flashCache.set(`player_${cid}_0`, makeWhiteFlash(f0));
+    flashCache.set(`player_${cid}_1`, makeWhiteFlash(f1));
+    iconUrlCache.set(`player_${cid}_0`, f0.toDataURL('image/png'));
   }
 
   registerProceduralSprite('mount_pegasus', (ctx) => {
@@ -326,57 +865,117 @@ export function initAllPixelSprites() {
     p(ctx, 13, 8, 6, 5, '#bee3f8');
   }, 64, true, false);
 
-  // 4. RESOURCE NODES & BUILDINGS (64x64)
+  // 4. HD RESOURCE NODES & ANIMATED BUILDINGS (64x64 native HD detail!)
   registerProceduralSprite('res_tree_oak', (ctx) => {
-    p(ctx, 13, 19, 6, 10, '#744210');
-    p(ctx, 6, 7, 20, 14, '#276749');
-    p(ctx, 8, 4, 16, 13, '#38a169');
-    p(ctx, 11, 5, 8, 6, '#68d391');
-  });
+    // Rich layered oak trunk with roots & lush sunlit leaf clusters
+    hd(ctx, 25, 36, 14, 22, '#5a3210');
+    hd(ctx, 28, 36, 7, 20, '#8b5a2b');
+    hd(ctx, 21, 53, 22, 5, '#4a250b');
+    // Canopy shadow, mid & bright crown
+    hd(ctx, 10, 16, 44, 26, '#1e523a');
+    hd(ctx, 14, 9, 36, 26, '#2f855a');
+    hd(ctx, 18, 6, 28, 19, '#48bb78');
+    hd(ctx, 22, 8, 16, 10, '#68d391');
+    hd(ctx, 26, 9, 8, 4, '#9ae6b4');
+    // Tiny sunlit blossom specks
+    hd(ctx, 18, 22, 3, 3, '#fef08a');
+    hd(ctx, 41, 18, 3, 3, '#9ae6b4');
+  }, 64, true, true, 1);
+
   registerProceduralSprite('res_tree_mist', (ctx) => {
-    p(ctx, 13, 19, 6, 10, '#44337a');
-    p(ctx, 7, 6, 18, 15, '#285e61');
-    p(ctx, 10, 3, 12, 11, '#38b2ac');
-    p(ctx, 12, 5, 6, 5, '#81e6d9');
-  });
+    // Enchanted misty azure-violet conifer tree
+    hd(ctx, 26, 38, 12, 20, '#322659');
+    hd(ctx, 29, 38, 5, 18, '#553c9a');
+    hd(ctx, 10, 22, 44, 20, '#1d4044');
+    hd(ctx, 14, 12, 36, 22, '#285e61');
+    hd(ctx, 18, 5, 28, 18, '#38b2ac');
+    hd(ctx, 23, 7, 16, 10, '#81e6d9');
+    hd(ctx, 28, 9, 6, 4, '#e6fffa');
+    // Hanging bioluminescent wisp berries
+    hd(ctx, 17, 36, 3, 4, '#5eead4');
+    hd(ctx, 44, 34, 3, 4, '#63b3ed');
+  }, 64, true, true, 1);
+
   registerProceduralSprite('res_stone', (ctx) => {
-    p(ctx, 5, 14, 22, 13, '#4a5568');
-    p(ctx, 8, 10, 16, 13, '#718096');
-    p(ctx, 10, 11, 9, 6, '#a0aec0');
-    p(ctx, 12, 12, 4, 2, '#e2e8f0');
-  });
+    hd(ctx, 10, 28, 44, 26, '#334155');
+    hd(ctx, 14, 20, 36, 28, '#475569');
+    hd(ctx, 18, 18, 26, 20, '#64748b');
+    hd(ctx, 20, 20, 16, 10, '#94a3b8');
+    hd(ctx, 23, 21, 8, 4, '#e2e8f0');
+    hd(ctx, 34, 34, 12, 2, '#1e293b');
+  }, 64, true, true, 1);
+
   registerProceduralSprite('res_iron', (ctx) => {
-    p(ctx, 5, 13, 22, 14, '#4a5568');
-    p(ctx, 8, 9, 16, 14, '#718096');
-    p(ctx, 10, 13, 4, 3, '#edf2f7');
-    p(ctx, 17, 11, 5, 4, '#fbd38d');
-    p(ctx, 14, 19, 5, 3, '#edf2f7');
-  });
+    hd(ctx, 10, 26, 44, 28, '#334155');
+    hd(ctx, 15, 18, 34, 28, '#475569');
+    hd(ctx, 19, 17, 24, 18, '#64748b');
+    // Metallic iron & amber ore veins
+    hd(ctx, 20, 24, 9, 7, '#e2e8f0');
+    hd(ctx, 22, 25, 4, 3, '#ffffff');
+    hd(ctx, 34, 21, 10, 8, '#f6ad55');
+    hd(ctx, 36, 22, 4, 3, '#fefcbf');
+    hd(ctx, 27, 36, 11, 7, '#cbd5e0');
+    hd(ctx, 29, 37, 4, 3, '#ffffff');
+  }, 64, true, true, 1);
+
   for (const [ek, el] of Object.entries(ELEMENTS)) {
+    const darkC = shadeHex(el.color, 0.58);
     registerProceduralSprite(`res_crystal_${ek}`, (ctx) => {
-      p(ctx, 6, 22, 20, 6, '#2d3748');
-      p(ctx, 12, 4, 8, 20, el.color);
-      p(ctx, 7, 10, 6, 14, el.color);
-      p(ctx, 19, 9, 6, 15, el.color);
-      p(ctx, 14, 6, 2, 11, '#ffffff');
-      p(ctx, 9, 12, 2, 7, '#ffffff');
-    });
+      hd(ctx, 12, 44, 40, 12, '#1e293b');
+      hd(ctx, 16, 42, 32, 10, '#334155');
+      // 3 faceted crystal spires
+      hd(ctx, 24, 8, 16, 38, darkC);
+      hd(ctx, 26, 6, 12, 36, el.color);
+      hd(ctx, 28, 10, 4, 22, '#ffffff');
+      hd(ctx, 13, 20, 13, 26, darkC);
+      hd(ctx, 15, 18, 9, 24, el.color);
+      hd(ctx, 17, 21, 3, 14, '#ffffff');
+      hd(ctx, 38, 18, 13, 28, darkC);
+      hd(ctx, 40, 16, 9, 26, el.color);
+      hd(ctx, 42, 20, 3, 14, '#ffffff');
+    }, 64, true, true, 1);
   }
 
-  registerProceduralSprite('bld_campfire', (ctx) => {
-    p(ctx, 7, 22, 18, 4, '#744210');
-    p(ctx, 9, 20, 14, 5, '#975a16');
-    p(ctx, 10, 9, 12, 12, '#ff4d36');
-    p(ctx, 12, 12, 8, 9, '#ecc94b');
-    p(ctx, 14, 14, 4, 6, '#ffffff');
-  });
-  registerProceduralSprite('bld_forge', (ctx) => {
-    p(ctx, 5, 18, 22, 10, '#2d3748');
-    p(ctx, 7, 12, 18, 7, '#718096');
-    p(ctx, 9, 10, 14, 3, '#e2e8f0');
-    p(ctx, 13, 3, 6, 6, '#36d6ff');
-    p(ctx, 15, 4, 2, 3, '#ffffff');
-  });
+  // Animated 4-frame Campfire!
+  for (let cf = 0; cf < 4; cf++) {
+    const sway = [0, 2, -1, 1][cf];
+    const tall = [0, 3, 1, -2][cf];
+    registerProceduralSprite(`bld_campfire_${cf}`, (ctx) => {
+      hd(ctx, 12, 44, 40, 10, '#4a250b');
+      hd(ctx, 15, 41, 34, 9, '#744210');
+      hd(ctx, 18, 39, 28, 7, '#975a16');
+      // Layered flickering flame tongues
+      hd(ctx, 19 + sway, 18 - tall, 26, 24 + tall, '#e53e3e');
+      hd(ctx, 22 + sway, 22 - Math.round(tall * 0.7), 20, 20 + Math.round(tall * 0.7), '#ed8936');
+      hd(ctx, 25 + Math.round(sway * 0.5), 27, 14, 15, '#f6e05e');
+      hd(ctx, 28, 31, 8, 10, '#ffffff');
+      // Rising floating spark
+      hd(ctx, 28 + sway * 2, 10 - cf * 2, 3, 3, '#fef08a');
+    }, 64, true, cf === 0, 1);
+  }
+  spriteCache.set('bld_campfire', spriteCache.get('bld_campfire_0'));
+  flashCache.set('bld_campfire', flashCache.get('bld_campfire_0'));
+  iconUrlCache.set('bld_campfire', spriteCache.get('bld_campfire_0').toDataURL('image/png'));
+
+  // Animated 4-frame Arcane Forge!
+  for (let ff = 0; ff < 4; ff++) {
+    const floatY = [0, -2, -3, -1][ff];
+    registerProceduralSprite(`bld_forge_${ff}`, (ctx) => {
+      hd(ctx, 10, 36, 44, 20, '#1e293b');
+      hd(ctx, 14, 24, 36, 15, '#475569');
+      hd(ctx, 18, 20, 28, 6, '#cbd5e0');
+      hd(ctx, 20, 21, 24, 2, '#ffffff');
+      // Glowing runic anvil inlay
+      hd(ctx, 24, 38, 16, 4, '#36d6ff');
+      // Levitating arcane crystal core
+      hd(ctx, 26, 6 + floatY, 12, 12, '#3182ce');
+      hd(ctx, 28, 4 + floatY, 8, 14, '#36d6ff');
+      hd(ctx, 30, 7 + floatY, 4, 8, '#ffffff');
+    }, 64, true, ff === 0, 1);
+  }
+  spriteCache.set('bld_forge', spriteCache.get('bld_forge_0'));
+  flashCache.set('bld_forge', flashCache.get('bld_forge_0'));
+  iconUrlCache.set('bld_forge', spriteCache.get('bld_forge_0').toDataURL('image/png'));
   registerProceduralSprite('bld_fence', (ctx) => {
     p(ctx, 4, 7, 5, 21, '#975a16');
     p(ctx, 23, 7, 5, 21, '#975a16');

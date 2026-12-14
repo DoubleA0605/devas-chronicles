@@ -145,23 +145,128 @@ export const GADGETS = [
   { id: 'gdg_grenade', name: '手榴彈', cd: 12, maxCharges: 3, icon: 'gdg_grenade', desc: '投擲破片手榴彈：造成 15 點範圍真實傷害並瞬間炸開樹木與礦石！' }
 ];
 
-// All 15 Ultimates — 10x Charge Cost (50-90 Energy), +1 Energy per monster kill, Zero Friendly Fire!
+// All 15 Ultimates — Full Anime Hero Personas, Portraits, Quotes & HD 16-Frame Sprite Palettes!
 export const ULTIMATES = [
-  { id: 'ult_rampage', name: '狂暴 Rampage', chargeCost: 70, icon: 'ico_atk_buff', color: '#FF4D36', desc: '15 秒內獲得 +15% 速度、+30 近戰與弓箭 STR，並大幅強化衝刺距離！' },
-  { id: 'ult_purify', name: '淨化 Purify', chargeCost: 50, icon: 'cat_healing', color: '#63B3ED', desc: '淨化全隊所有負面效果，賦予全隊 +15 吸收護盾與 30 秒元素護盾。' },
-  { id: 'ult_death_chain', name: '死亡連鎖 Death Chain', chargeCost: 70, icon: 'wpn_soul_scythe', color: '#9B4DFF', desc: '瞬移斬擊最近敵人並標記 7 秒；7 秒內擊殺自動連鎖瞬移下一名敵人並刷新時間！' },
-  { id: 'ult_starfall', name: '星塵 Starfall', chargeCost: 60, icon: 'kanji_light', color: '#FFF570', desc: '啟動 15 秒星辰守護：期間若受到致命傷將立即滿狀態原地復活並震飛怪群！' },
-  { id: 'ult_death_mark', name: '死亡印記 Death Mark', chargeCost: 90, icon: 'kanji_dark', color: '#CC1111', desc: '對大範圍內所有敵人施加倒數印記 (無友傷)：引爆時秒殺普通怪，對 Boss 造成 180 + 18% 最大HP真實傷害！' },
-  { id: 'ult_glory_heart', name: '榮耀之心 Glory Heart', chargeCost: 60, icon: 'hud_absorb', color: '#ECC94B', desc: '立即將自身吸收護盾 (ExtraHealth) 設置為 75 HP！' },
-  { id: 'ult_great_grenade', name: '自爆兵 Great Grenade', chargeCost: 90, icon: 'gdg_grenade', color: '#ED8936', desc: '釋放超新星爆破 (已關閉友傷)：對周圍大範圍所有怪物造成 90 點真實傷害！' },
-  { id: 'ult_instant_protect', name: '瞬移堡壘 Instant Protect', chargeCost: 50, icon: 'eff_shield', color: '#4FD1C5', desc: '瞬間支援交戰隊友(單人則原地展開)，自身與隊友獲得 +40 DEF 持續 20 秒！' },
-  { id: 'ult_inspire', name: '靈光乍現 Inspiration', chargeCost: 90, icon: 'hud_ult', color: '#F687B3', desc: '全隊所有成員立即獲得 +30 點終極技能充能能量 (自身返還 +30)！' },
-  { id: 'ult_all_seeing_eye', name: '全視之眼 All Seeing Eye', chargeCost: 50, icon: 'eff_seal', color: '#FFF570', desc: '對視野內所有怪物與 Boss 施加 15 秒封印 (-30% 最大HP) 與發光易傷標記！' },
-  { id: 'ult_destroyer_befall', name: '「毀滅者」再臨', chargeCost: 70, icon: 'wpn_destroyer', color: '#CC1111', desc: '15 秒內使弓箭/遠程攻擊附體未削弱神話「毀滅者」(120 POW 貫穿神箭，且無自封副作用)！' },
-  { id: 'ult_skybreaker', name: '破霄 Skybreaker', chargeCost: 50, icon: 'wpn_hurricane_bow', color: '#68D391', desc: '15 秒內大幅增加 +350 遠程射程與箭矢穿透能力！' },
-  { id: 'ult_ethereal_ignition', name: '瞬華 Ethereal Ignition', chargeCost: 70, icon: 'ico_mana_buff', color: '#B794F4', desc: '15 秒內獲得 +30 法杖 STR 與 +50% Mana 極速回復！' },
-  { id: 'ult_chaos_lockdown', name: '混沌禁錮 Chaos Lockdown', chargeCost: 80, icon: 'eff_chaos', color: '#805AD5', desc: '短暫詠唱後對大範圍內所有怪物與 Boss 施加 5 秒強制暈眩與麻痹！' },
-  { id: 'ult_breeze', name: '隨風而行 Along With The Breeze', chargeCost: 70, icon: 'kanji_wind', color: '#55FF66', desc: '創造持續 15 秒疾風聖域：領域內全隊獲得 +60% 移動速度並每秒恢復 10 HP！' }
+  {
+    id: 'ult_rampage', name: '狂暴 Rampage', chargeCost: 70, icon: 'ico_atk_buff', color: '#FF4D36',
+    heroTitle: '猩紅狂戰女武神', heroEn: 'Crimson Valkyrie',
+    heroQuote: '「讓戰火燃盡一切——跟我一起撕裂戰場！」',
+    portrait: './assets/portraits/ult_rampage.jpg',
+    palette: { hair: '#e2e8f0', hairAccent: '#ff3b30', eye: '#ff2e2e', skin: '#fce0cc', armor: '#1c1b22', armorHi: '#d4af37', cape: '#b91c1c', trim: '#f59e0b', style: 'valkyrie' },
+    desc: '15 秒內獲得 +15% 速度、+30 近戰與弓箭 STR，並大幅強化衝刺距離！'
+  },
+  {
+    id: 'ult_purify', name: '淨化 Purify', chargeCost: 50, icon: 'cat_healing', color: '#63B3ED',
+    heroTitle: '聖殿星典祭司', heroEn: 'Astral Sanctuary Priestess',
+    heroQuote: '「星輝與聖水將滌淨污穢，諸君請安心前行。」',
+    portrait: './assets/portraits/ult_purify.jpg',
+    palette: { hair: '#f6d365', hairAccent: '#fef08a', eye: '#38bdf8', skin: '#fff1e6', armor: '#e0f2fe', armorHi: '#ffffff', cape: '#f8fafc', trim: '#d4af37', style: 'priestess' },
+    desc: '淨化全隊所有負面效果，賦予全隊 +15 吸收護盾與 30 秒元素護盾。'
+  },
+  {
+    id: 'ult_death_chain', name: '死亡連鎖 Death Chain', chargeCost: 70, icon: 'wpn_soul_scythe', color: '#9B4DFF',
+    heroTitle: '冥界死神少女', heroEn: 'Underworld Reaper',
+    heroQuote: '「下一個靈魂是誰呢？鎖鏈已經綁住你囉♪」',
+    portrait: './assets/portraits/ult_death_chain.jpg',
+    palette: { hair: '#1e1b2e', hairAccent: '#9b4dff', eye: '#c084fc', skin: '#f8e7e0', armor: '#2e1065', armorHi: '#a855f7', cape: '#181024', trim: '#c4b5fd', style: 'twintails' },
+    desc: '瞬移斬擊最近敵人並標記 7 秒；7 秒內擊殺自動連鎖瞬移下一名敵人並刷新時間！'
+  },
+  {
+    id: 'ult_starfall', name: '星塵 Starfall', chargeCost: 60, icon: 'kanji_light', color: '#FFF570',
+    heroTitle: '墜落星辰少年', heroEn: 'Fallen Star Traveler',
+    heroQuote: '「只要星盤仍在轉動，我們就絕不會在此倒下。」',
+    portrait: './assets/portraits/ult_starfall.jpg',
+    palette: { hair: '#e5e7eb', hairAccent: '#fde047', eye: '#facc15', skin: '#fde6d4', armor: '#1e293b', armorHi: '#facc15', cape: '#1e1b4b', trim: '#fde047', style: 'traveler' },
+    desc: '啟動 15 秒星辰守護：期間若受到致命傷將立即滿狀態原地復活並震飛怪群！'
+  },
+  {
+    id: 'ult_death_mark', name: '死亡印記 Death Mark', chargeCost: 90, icon: 'kanji_dark', color: '#CC1111',
+    heroTitle: '血月暗殺貴公子', heroEn: 'Blood Moon Noble',
+    heroQuote: '「死印已刻下——請靜候鐘聲敲響的終焉。」',
+    portrait: './assets/portraits/ult_death_mark.jpg',
+    palette: { hair: '#f1f5f9', hairAccent: '#cbd5e1', eye: '#dc2626', skin: '#fae8df', armor: '#18181b', armorHi: '#d4af37', cape: '#7f1d1d', trim: '#ef4444', style: 'noble' },
+    desc: '對大範圍內所有敵人施加倒數印記 (無友傷)：引爆時秒殺普通怪，對 Boss 造成 180 + 18% 最大HP真實傷害！'
+  },
+  {
+    id: 'ult_glory_heart', name: '榮耀之心 Glory Heart', chargeCost: 60, icon: 'hud_absorb', color: '#ECC94B',
+    heroTitle: '黃金王國女騎士', heroEn: 'Golden Lion Captain',
+    heroQuote: '「以王國與榮耀之名，我將化為全隊最堅實的盾！」',
+    portrait: './assets/portraits/ult_glory_heart.jpg',
+    palette: { hair: '#f59e0b', hairAccent: '#ef4444', eye: '#f59e0b', skin: '#fde3d0', armor: '#f8fafc', armorHi: '#facc15', cape: '#b91c1c', trim: '#fde047', style: 'ponytail' },
+    desc: '立即將自身吸收護盾 (ExtraHealth) 設置為 75 HP！'
+  },
+  {
+    id: 'ult_great_grenade', name: '自爆兵 Great Grenade', chargeCost: 90, icon: 'gdg_grenade', color: '#ED8936',
+    heroTitle: '瘋狂鍊金爆破少女', heroEn: 'Supernova Alchemist',
+    heroQuote: '「哈哈哈哈！超新星配方完成——全場給我炸飛吧！」',
+    portrait: './assets/portraits/ult_great_grenade.jpg',
+    palette: { hair: '#f97316', hairAccent: '#ef4444', eye: '#fbbf24', skin: '#fde2cc', armor: '#451a03', armorHi: '#f59e0b', cape: '#9a3412', trim: '#fdba74', style: 'goggles' },
+    desc: '釋放超新星爆破 (已關閉友傷)：對周圍大範圍所有怪物造成 90 點真實傷害！'
+  },
+  {
+    id: 'ult_instant_protect', name: '瞬移堡壘 Instant Protect', chargeCost: 50, icon: 'eff_shield', color: '#4FD1C5',
+    heroTitle: '蒼翠時空衛士', heroEn: 'Spacetime Aegis',
+    heroQuote: '「空間折躍完成——有我在，沒人能傷你分毫。」',
+    portrait: './assets/portraits/ult_instant_protect.jpg',
+    palette: { hair: '#38bdf8', hairAccent: '#2dd4bf', eye: '#5eead4', skin: '#f7decb', armor: '#e2e8f0', armorHi: '#14b8a6', cape: '#0f766e', trim: '#5eead4', style: 'halo' },
+    desc: '瞬間支援交戰隊友(單人則原地展開)，自身與隊友獲得 +40 DEF 持續 20 秒！'
+  },
+  {
+    id: 'ult_inspire', name: '靈光乍現 Inspiration', chargeCost: 90, icon: 'hud_ult', color: '#F687B3',
+    heroTitle: '王立戰術軍師', heroEn: 'Royal Grand Strategist',
+    heroQuote: '「勝負早已寫入推演之中——諸位，釋放全力吧！」',
+    portrait: './assets/portraits/ult_inspire.jpg',
+    palette: { hair: '#f472b6', hairAccent: '#c084fc', eye: '#f472b6', skin: '#fce4d8', armor: '#f8fafc', armorHi: '#be185d', cape: '#831843', trim: '#f9a8d4', style: 'strategist' },
+    desc: '全隊所有成員立即獲得 +30 點終極技能充能能量 (自身返還 +30)！'
+  },
+  {
+    id: 'ult_all_seeing_eye', name: '全視之眼 All Seeing Eye', chargeCost: 50, icon: 'eff_seal', color: '#FFF570',
+    heroTitle: '太陽神殿審判官', heroEn: 'Solar Inquisitor',
+    heroQuote: '「一切破綻無所遁形——接受真理之眼的審判。」',
+    portrait: './assets/portraits/ult_all_seeing_eye.jpg',
+    palette: { hair: '#facc15', hairAccent: '#fef08a', eye: '#fef08a', skin: '#fce7d6', armor: '#f8fafc', armorHi: '#eab308', cape: '#fef9c3', trim: '#ca8a04', style: 'inquisitor' },
+    desc: '對視野內所有怪物與 Boss 施加 15 秒封印 (-30% 最大HP) 與發光易傷標記！'
+  },
+  {
+    id: 'ult_destroyer_befall', name: '「毀滅者」再臨', chargeCost: 70, icon: 'wpn_destroyer', color: '#CC1111',
+    heroTitle: '終焉神話降臨者', heroEn: 'Apocalyptic Avatar',
+    heroQuote: '「封印解放——見證毀滅神弓貫穿蒼穹之刻！」',
+    portrait: './assets/portraits/ult_destroyer_befall.jpg',
+    palette: { hair: '#111827', hairAccent: '#f59e0b', eye: '#ff1e1e', skin: '#f5ddd0', armor: '#18181b', armorHi: '#dc2626', cape: '#450a0a', trim: '#ef4444', style: 'wings' },
+    desc: '15 秒內使弓箭/遠程攻擊附體未削弱神話「毀滅者」(120 POW 貫穿神箭，且無自封副作用)！'
+  },
+  {
+    id: 'ult_skybreaker', name: '破霄 Skybreaker', chargeCost: 50, icon: 'wpn_hurricane_bow', color: '#68D391',
+    heroTitle: '疾風鷹眼獵人', heroEn: 'Gale Hawkeye Hunter',
+    heroQuote: '「千里之外一箭穿雲——這片天空由我主宰！」',
+    portrait: './assets/portraits/ult_skybreaker.jpg',
+    palette: { hair: '#15803d', hairAccent: '#4ade80', eye: '#facc15', skin: '#f6dcc9', armor: '#14532d', armorHi: '#cbd5e1', cape: '#166534', trim: '#86efac', style: 'ranger' },
+    desc: '15 秒內大幅增加 +350 遠程射程與箭矢穿透能力！'
+  },
+  {
+    id: 'ult_ethereal_ignition', name: '瞬華 Ethereal Ignition', chargeCost: 70, icon: 'ico_mana_buff', color: '#B794F4',
+    heroTitle: '紫晶魔導魔女', heroEn: 'Amethyst Arcane Witch',
+    heroQuote: '「魔力滿溢吧！就讓這場星月狂想曲震撼世界！」',
+    portrait: './assets/portraits/ult_ethereal_ignition.jpg',
+    palette: { hair: '#c4b5fd', hairAccent: '#a78bfa', eye: '#a855f7', skin: '#fce8df', armor: '#4c1d95', armorHi: '#e9d5ff', cape: '#2e1065', trim: '#facc15', style: 'witch' },
+    desc: '15 秒內獲得 +30 法杖 STR 與 +50% Mana 極速回復！'
+  },
+  {
+    id: 'ult_chaos_lockdown', name: '混沌禁錮 Chaos Lockdown', chargeCost: 80, icon: 'eff_chaos', color: '#805AD5',
+    heroTitle: '虛空鎖鏈典獄長', heroEn: 'Void Chain Warden',
+    heroQuote: '「萬物靜止——在混沌封魔陣前，連神明也無法動彈。」',
+    portrait: './assets/portraits/ult_chaos_lockdown.jpg',
+    palette: { hair: '#4c1d95', hairAccent: '#a855f7', eye: '#c084fc', skin: '#f5e2d8', armor: '#18181b', armorHi: '#9333ea', cape: '#3b0764', trim: '#d4af37', style: 'warden' },
+    desc: '短暫詠唱後對大範圍內所有怪物與 Boss 施加 5 秒強制暈眩與麻痹！'
+  },
+  {
+    id: 'ult_breeze', name: '隨風而行 Along With The Breeze', chargeCost: 70, icon: 'kanji_wind', color: '#55FF66',
+    heroTitle: '青嵐風靈舞姬', heroEn: 'Azure Gale Dancer',
+    heroQuote: '「微風輕拂傷痕，隨我一同踏風疾馳吧！」',
+    portrait: './assets/portraits/ult_breeze.jpg',
+    palette: { hair: '#6ee7b7', hairAccent: '#a7f3d0', eye: '#10b981', skin: '#fff0e5', armor: '#ecfdf5', armorHi: '#34d399', cape: '#059669', trim: '#fef08a', style: 'dancer' },
+    desc: '創造持續 15 秒疾風聖域：領域內全隊獲得 +60% 移動速度並每秒恢復 10 HP！'
+  }
 ];
 
 export const PERK_MAP = Object.fromEntries(PERKS.map(p => [p.id, p]));

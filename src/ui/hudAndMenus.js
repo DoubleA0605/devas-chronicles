@@ -11,7 +11,7 @@ import {
   ATK_INTERVAL_MULT, MELEE_DMG_MULT, MELEE_RANGE_MULT, BOW_LT_FACTOR, MAGIC_DMG_MULT,
   WAND_INTERVAL_FACTOR, DAGGER_INTERVAL_FACTOR
 } from '../constants.js';
-import { getIconUrl } from '../graphics/pixelArt.js';
+import { getIconUrl, getWeaponShowcaseUrl } from '../graphics/pixelArt.js';
 import {
   WEAPONS, WEAPON_MAP, FIST_WEAPON, getWeaponAbilityList
 } from '../data/weapons.js';
@@ -541,13 +541,20 @@ export class DevasUIController {
       ult.icon
     ].slice(0, 5);
 
-    // Build 5 Party Pedestals
+    // Build 5 Party Pedestals (with High-Precision Anime Hero Splash Portraits!)
     const aiDefs = [
-      { name: '騎士・艾倫', role: 'AI 前排傭兵', wpn: 'wpn_iron_sword', off: 'shd_iron' },
-      { name: '遊俠・凜', role: 'AI 弓箭傭兵', wpn: 'wpn_great_bow', off: 'wpn_torrent_dagger' },
-      { name: '導師・梅露', role: 'AI 治療法師', wpn: 'wpn_healing_staff', off: 'cat_healing' },
-      { name: '刺客・夜影', role: 'AI 暗影傭兵', wpn: 'wpn_dark_knife', off: 'wpn_vampire_tooth' }
+      { name: '騎士・艾倫', role: 'AI 前排傭兵', wpn: 'wpn_iron_sword', off: 'shd_iron', ultId: 'ult_glory_heart' },
+      { name: '遊俠・凜', role: 'AI 弓箭傭兵', wpn: 'wpn_great_bow', off: 'wpn_torrent_dagger', ultId: 'ult_skybreaker' },
+      { name: '導師・梅露', role: 'AI 治療法師', wpn: 'wpn_healing_staff', off: 'cat_healing', ultId: 'ult_purify' },
+      { name: '刺客・夜影', role: 'AI 暗影傭兵', wpn: 'wpn_dark_knife', off: 'wpn_vampire_tooth', ultId: 'ult_death_mark' }
     ];
+
+    const renderPedestalPortrait = (uObj) => `
+      <div class="pedestal-portrait-wrap" style="border-color:${uObj.color}99">
+        <img src="${uObj.portrait}" alt="${uObj.heroTitle || uObj.name}" loading="lazy" />
+        <div class="pedestal-hero-tag" style="color:${uObj.color}">${uObj.heroTitle || uObj.name.split(' ')[0]}</div>
+      </div>
+    `;
 
     const pedestals = [];
     if (this.net.connected) {
@@ -556,13 +563,14 @@ export class DevasUIController {
         if (mem) {
           const isMe = mem.playerId === this.net.playerId;
           const col = PLAYER_COLORS[(mem.colorIdx ?? i) % PLAYER_COLORS.length];
+          const memUlt = isMe ? ult : (ULTIMATE_MAP[mem.ultimateId] || ULTIMATES[(mem.colorIdx ?? i) % ULTIMATES.length]);
           pedestals.push(`
             <div class="party-pedestal ${isMe ? 'is-me' : ''} ${mem.isHost ? 'is-host' : ''}" style="border-top:3px solid ${col}">
-              <div class="pedestal-avatar">${ico(`player_${(mem.colorIdx ?? i) % 5}_0`, 'lg')}</div>
+              ${renderPedestalPortrait(memUlt)}
               <div class="pedestal-name" style="color:${col}">${mem.name}${isMe ? ' (你)' : ''}</div>
               <div class="pedestal-role">${mem.isHost ? '隊伍房主 · 領隊' : '協力冒險者'}</div>
               <div class="pedestal-gear-row">
-                ${isMe ? myGearIcons.map(g => ico(g, 'xs')).join('') : `${ico('cat_weapon', 'xs')}<span class="muted">已連線就緒</span>`}
+                ${isMe ? myGearIcons.map(g => ico(g, 'xs')).join('') : `${ico(memUlt.icon, 'xs')}<span class="muted">已連線就緒</span>`}
               </div>
               <span class="pedestal-ready">✓ 已就緒</span>
             </div>
@@ -571,9 +579,10 @@ export class DevasUIController {
           const aiIdx = i - roster.length;
           if (this.net.isHost && aiIdx < this.aiCompanions && aiDefs[aiIdx]) {
             const ai = aiDefs[aiIdx];
+            const aiUlt = ULTIMATE_MAP[ai.ultId] || ULTIMATES[0];
             pedestals.push(`
               <div class="party-pedestal" style="border-top:3px solid var(--rpg-gold)">
-                <div class="pedestal-avatar">${ico(`player_${(i) % 5}_0`, 'lg')}</div>
+                ${renderPedestalPortrait(aiUlt)}
                 <div class="pedestal-name">${ai.name}</div>
                 <div class="pedestal-role">${ai.role}</div>
                 <div class="pedestal-gear-row">${ico(ai.wpn, 'xs')}${ico(ai.off, 'xs')}</div>
@@ -596,7 +605,7 @@ export class DevasUIController {
       // Solo / Local + AI Pedestals
       pedestals.push(`
         <div class="party-pedestal is-me is-host" style="border-top:3px solid ${PLAYER_COLORS[0]}">
-          <div class="pedestal-avatar">${ico('player_0_0', 'lg')}</div>
+          ${renderPedestalPortrait(ult)}
           <div class="pedestal-name" style="color:${PLAYER_COLORS[0]}">${this.meta.playerName} (你)</div>
           <div class="pedestal-role">單人領隊 · Lv.${this.meta.metaLevel}</div>
           <div class="pedestal-gear-row">${myGearIcons.map(g => ico(g, 'xs')).join('')}</div>
@@ -606,9 +615,10 @@ export class DevasUIController {
       for (let i = 0; i < 4; i++) {
         if (i < this.aiCompanions) {
           const ai = aiDefs[i];
+          const aiUlt = ULTIMATE_MAP[ai.ultId] || ULTIMATES[0];
           pedestals.push(`
             <div class="party-pedestal" style="border-top:3px solid ${PLAYER_COLORS[(i + 1) % 5]}">
-              <div class="pedestal-avatar">${ico(`player_${(i + 1) % 5}_0`, 'lg')}</div>
+              ${renderPedestalPortrait(aiUlt)}
               <div class="pedestal-name" style="color:${PLAYER_COLORS[(i + 1) % 5]}">${ai.name}</div>
               <div class="pedestal-role">${ai.role}</div>
               <div class="pedestal-gear-row">${ico(ai.wpn, 'xs')}${ico(ai.off, 'xs')}</div>
@@ -703,6 +713,14 @@ export class DevasUIController {
             </div>
           `}
           <div id="lobby-conn-status" class="muted" style="margin-top:9px;font-size:11px;">狀態：${this.lobbyStatusText}</div>
+          <details class="cloud-server-box" ${this.net.getCustomServerUrl?.() ? 'open' : ''}>
+            <summary>🌐 雲端連線伺服器設定 (Render / GitHub Pages)</summary>
+            <div class="muted" style="font-size:10.5px;margin:5px 0 4px;">若使用 GitHub Pages 開啟前端，可填入免費 Render 後端網址（留空則自動連線同網域伺服器）：</div>
+            <div style="display:flex;gap:5px;">
+              <input id="lobby-server-url" class="lobby-input" type="text" value="${this.net.getCustomServerUrl?.() || ''}" placeholder="例如 https://devas-coop.onrender.com" style="font-size:11px;padding:5px 7px;" />
+              <button class="rpg-btn" id="btn-save-server-url" style="padding:4px 8px;font-size:11px;white-space:nowrap;">套用</button>
+            </div>
+          </details>
         </div>
       `;
 
@@ -819,29 +837,42 @@ export class DevasUIController {
       };
     }
 
+    const srvInp = container.querySelector('#lobby-server-url');
+    const saveSrvBtn = container.querySelector('#btn-save-server-url');
+    if (saveSrvBtn && srvInp) {
+      saveSrvBtn.onclick = () => {
+        const val = srvInp.value.trim();
+        this.net.setCustomServerUrl?.(val);
+        this.showToast(val ? `🌐 已設定雲端伺服器：${val}` : '🌐 已恢復預設同網域伺服器');
+        this.renderMetaHub();
+      };
+    }
+
     const hostBtn = container.querySelector('#btn-lobby-host');
     if (hostBtn) {
       hostBtn.onclick = () => {
+        if (srvInp) this.net.setCustomServerUrl?.(srvInp.value.trim());
         const code = (codeInp?.value.trim() || this.roomCodeDraft || 'DEVAS1').toUpperCase();
         this.roomCodeDraft = code;
         if (nameInput?.value.trim()) {
           this.meta.playerName = nameInput.value.trim().slice(0, 16);
           saveMetaSave(this.meta);
         }
-        this.net.connectRoom(code, this.meta.playerName, true, (st) => this.setLobbyStatus(st));
+        this.net.connectRoom(code, this.meta.playerName, true, (st) => this.setLobbyStatus(st), this.meta.selectedUltimate);
       };
     }
 
     const joinBtn = container.querySelector('#btn-lobby-join');
     if (joinBtn) {
       joinBtn.onclick = () => {
+        if (srvInp) this.net.setCustomServerUrl?.(srvInp.value.trim());
         const code = (codeInp?.value.trim() || this.roomCodeDraft || 'DEVAS1').toUpperCase();
         this.roomCodeDraft = code;
         if (nameInput?.value.trim()) {
           this.meta.playerName = nameInput.value.trim().slice(0, 16);
           saveMetaSave(this.meta);
         }
-        this.net.connectRoom(code, this.meta.playerName, false, (st) => this.setLobbyStatus(st));
+        this.net.connectRoom(code, this.meta.playerName, false, (st) => this.setLobbyStatus(st), this.meta.selectedUltimate);
       };
     }
 
@@ -1419,7 +1450,7 @@ export class DevasUIController {
       }
       actHtml = btns.join('');
     } else if (w.rarity === 'legendary' || w.rarity === 'mythic') {
-      const cap = w.rarity === 'mythic' ? 100 : 20;
+      const cap = w.rarity === 'mythic' ? RESONANCE_CAP.mythic : RESONANCE_CAP.legendary;
       const cur = this.meta.resonance[w.id] || 0;
       actHtml = `<div class="muted" style="border:1px solid var(--rpg-border);border-radius:4px;padding:8px;text-align:center;">僅限局內討伐首領掉落（共鳴進度 ${cur}/${cap}）</div>`;
     } else {
@@ -1427,7 +1458,7 @@ export class DevasUIController {
     }
 
     return `
-      <div class="val-spec-showcase">${ico(w.sprite, 'xl')}</div>
+      <div class="val-spec-showcase"><img class="wpn-hd-showcase" src="${getWeaponShowcaseUrl(w)}" alt="${w.name}" /></div>
       <h3 class="val-spec-name" style="color:${rCol}">${w.name}</h3>
       <div class="val-spec-sub">${w.en} · ${RARITY[w.rarity].name}</div>
       <div class="val-spec-rule"></div>
@@ -1867,13 +1898,20 @@ export class DevasUIController {
         </div>
 
         <div class="panel-card">
-          <h3 style="margin:0 0 8px;color:var(--rpg-gold-bright);">選擇終極大絕 Ultimate [Q]</h3>
-          <div style="display:flex;gap:12px;align-items:center;background:var(--rpg-gold-bg);border:1.5px solid var(--rpg-gold);border-radius:6px;padding:10px;margin-bottom:10px;">
-            ${ico(selUlt.icon, 'xl')}
-            <div>
-              <h4 style="margin:0;font-size:17px;color:${selUlt.color}">${selUlt.name}</h4>
-              <span class="pill gold">⚡ 充能需求 ${selUlt.chargeCost}</span>
-              <div style="font-size:12px;margin-top:5px;">${selUlt.desc}</div>
+          <h3 style="margin:0 0 8px;color:var(--rpg-gold-bright);">選擇終極大絕英雄 Ultimate [Q]（切換同時改變局內高精 16 幀人物外型與大招特寫！）</h3>
+          <div class="ult-hero-showcase" style="border-color:${selUlt.color}">
+            <div class="ult-hero-splash" style="border-color:${selUlt.color}">
+              <img src="${selUlt.portrait}" alt="${selUlt.heroTitle || selUlt.name}" />
+            </div>
+            <div class="ult-hero-info">
+              <div style="font-size:11px;font-weight:800;letter-spacing:1.2px;color:${selUlt.color};text-transform:uppercase;">${selUlt.heroTitle || ''} · ${selUlt.heroEn || ''}</div>
+              <h4 style="margin:0;font-size:20px;color:#fff;">${selUlt.name}</h4>
+              <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+                <span class="pill gold">⚡ 充能需求 ${selUlt.chargeCost}</span>
+                <span class="pill cost">✨ 16-Frame 專屬像素英雄</span>
+              </div>
+              ${selUlt.heroQuote ? `<div class="ult-hero-quote" style="border-left-color:${selUlt.color}">${selUlt.heroQuote}</div>` : ''}
+              <div style="font-size:12px;line-height:1.45;color:var(--rpg-ivory);">${selUlt.desc}</div>
             </div>
           </div>
 
@@ -1881,11 +1919,12 @@ export class DevasUIController {
             ${ULTIMATES.map(u => {
               const active = this.meta.selectedUltimate === u.id;
               return `
-                <div class="val-tile ${active ? 'equipped active-sel' : ''}" data-pick-ult="${u.id}">
-                  <div class="val-tile-art">${ico(u.icon, 'md')}</div>
-                  <div class="val-tile-foot">
-                    <span class="val-status ${active ? 'eq' : 'own'}">${active ? '✦ 已選用' : `${u.chargeCost} 能量`}</span>
-                    <div class="val-item-name">${u.name.split(' ')[0]}</div>
+                <div class="ult-portrait-tile ${active ? 'active-sel' : ''}" data-pick-ult="${u.id}" style="${active ? `border-color:${u.color};box-shadow:0 0 16px ${u.color}88;` : ''}">
+                  <img src="${u.portrait}" alt="${u.heroTitle || u.name}" loading="lazy" />
+                  <span class="ult-portrait-badge" style="color:${active ? '#fff570' : '#f7d983'}">${active ? '✦ 出戰中' : `${u.chargeCost}⚡`}</span>
+                  <div class="ult-portrait-overlay">
+                    <div class="ult-portrait-sub" style="color:${u.color}">${u.heroTitle || ''}</div>
+                    <div class="ult-portrait-title">${u.name.split(' ')[0]}</div>
                   </div>
                 </div>
               `;
@@ -1908,7 +1947,11 @@ export class DevasUIController {
     };
     container.querySelectorAll('[data-pick-ult]').forEach(el => el.onclick = () => {
       this.meta.selectedUltimate = el.dataset.pickUlt;
-      saveMetaSave(this.meta); this.renderMetaHub();
+      saveMetaSave(this.meta);
+      if (this.net.connected) {
+        this.net.send({ type: 'update_profile', name: this.meta.playerName, ultimateId: this.meta.selectedUltimate });
+      }
+      this.renderMetaHub();
     });
   }
 
@@ -2157,7 +2200,7 @@ export class DevasUIController {
         const owned = p.loadout.mainWeapons.includes(w.id) || p.loadout.offhands.includes(w.id) || p.backpack.weapons.includes(w.id);
         const rows = this._formatWeaponSpecRows(w);
         return `
-          <div class="val-spec-showcase">${ico(w.sprite, 'xl')}</div>
+          <div class="val-spec-showcase"><img class="wpn-hd-showcase" src="${getWeaponShowcaseUrl(w)}" alt="${w.name}" /></div>
           <h3 class="val-spec-name" style="color:${w.nameColor || RARITY[w.rarity].color}">${w.name}</h3>
           <div class="val-spec-sub">${w.en} · ${RARITY[w.rarity].name}</div>
           <div class="val-spec-rule"></div>
@@ -2448,7 +2491,7 @@ export class DevasUIController {
       const rows = this._formatWeaponSpecRows(w);
       const abList = getWeaponAbilityList(w);
       return `
-        <div class="val-spec-showcase">${ico(w.sprite, 'xl')}</div>
+        <div class="val-spec-showcase"><img class="wpn-hd-showcase" src="${getWeaponShowcaseUrl(w, this.game?.localPlayer?.bladedShieldElement || 'fire')}" alt="${w.name}" /></div>
         <h3 class="val-spec-name" style="color:${w.nameColor || RARITY[w.rarity].color}">${w.name}</h3>
         <div class="val-spec-sub">${w.en} · ${RARITY[w.rarity].name} · ${w.cost} Cost</div>
         <div class="val-spec-rule"></div>
@@ -2932,12 +2975,54 @@ export class DevasUIController {
     };
   }
 
-  // ===================== LIVE 60FPS HUD UPDATER =====================
+  showUltimateCutIn(ult, casterName = '英雄') {
+    const el = document.getElementById('ult-cutin-banner');
+    if (!el || !ult) return;
+    clearTimeout(this._cutInTimer);
+    el.style.setProperty('--cutin-col', ult.color || '#f7d983');
+    el.innerHTML = `
+      <div class="ult-cutin-inner">
+        <div class="ult-cutin-art">
+          <img src="${ult.portrait}" alt="${ult.heroTitle || ult.name}" />
+        </div>
+        <div class="ult-cutin-text">
+          <div class="ult-cutin-caster">${casterName} · ${ult.heroTitle || ult.heroEn || 'ULTIMATE'}</div>
+          <div class="ult-cutin-name">【${ult.name}】</div>
+          ${ult.heroQuote ? `<div class="ult-cutin-quote">${ult.heroQuote}</div>` : ''}
+        </div>
+      </div>
+    `;
+    el.classList.remove('hidden');
+    // Restart CSS keyframe animation cleanly
+    el.style.animation = 'none';
+    void el.offsetWidth;
+    el.style.animation = '';
+    this._cutInTimer = setTimeout(() => {
+      el.classList.add('hidden');
+    }, 1780);
+  }
+
+  // ===================== LIVE 15HZ HUD UPDATER =====================
   updateHud(game) {
     const p = game.localPlayer;
     if (!p || !p.computed) return;
     const st = p.computed;
     const ult = ULTIMATE_MAP[p.ultimateId] || ULTIMATE_MAP.ult_rampage;
+
+    // Update Hero Portrait Avatar beside HUD Bars (pulses gold when [Q] Ultimate is ready!)
+    const heroPortEl = document.getElementById('hud-hero-portrait');
+    if (heroPortEl) {
+      const ultReady = (p.ultEnergy || 0) >= ult.chargeCost;
+      if (this._lastHudHeroUltId !== ult.id) {
+        this._lastHudHeroUltId = ult.id;
+        heroPortEl.style.borderColor = ult.color || '#e2b857';
+        heroPortEl.innerHTML = `
+          <img src="${ult.portrait}" alt="${ult.heroTitle || ult.name}" />
+          <div class="hud-hero-qtag">[Q] ${ult.name.split(' ')[0]}</div>
+        `;
+      }
+      heroPortEl.classList.toggle('ult-ready', ultReady);
+    }
 
     const hpPct = Math.max(0, Math.min(100, (p.hp / p.maxHp) * 100));
     document.getElementById('bar-hp').style.width = `${hpPct}%`;

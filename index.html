@@ -40,29 +40,34 @@
   <!-- ==================== 局內戰鬥與建造 HUD ==================== -->
   <section id="inrun-hud" class="hidden">
     <div class="hud-topleft">
-      <div class="bar-row">
-        <span class="bar-ico" data-ico="hud_heart"></span>
-        <div class="bar-wrap"><div id="bar-hp" class="bar-fill hp"></div><div id="txt-hp" class="bar-text">HP</div></div>
-      </div>
-      <div class="bar-row">
-        <span class="bar-ico" data-ico="cat_mana"></span>
-        <div class="bar-wrap">
-          <div id="bar-mana" class="bar-fill mana"></div>
-          <div id="bar-basemana-mark" title="BaseMana 自動回充線 (按住 Shift 聚魔)"></div>
-          <div id="txt-mana" class="bar-text">Mana</div>
+      <div class="hud-hero-header">
+        <div id="hud-hero-portrait" class="hud-hero-portrait" title="目前出戰大招英雄"></div>
+        <div class="hud-bars-stack">
+          <div class="bar-row">
+            <span class="bar-ico" data-ico="hud_heart"></span>
+            <div class="bar-wrap"><div id="bar-hp" class="bar-fill hp"></div><div id="txt-hp" class="bar-text">HP</div></div>
+          </div>
+          <div class="bar-row">
+            <span class="bar-ico" data-ico="cat_mana"></span>
+            <div class="bar-wrap">
+              <div id="bar-mana" class="bar-fill mana"></div>
+              <div id="bar-basemana-mark" title="BaseMana 自動回充線 (按住 Shift 聚魔)"></div>
+              <div id="txt-mana" class="bar-text">Mana</div>
+            </div>
+          </div>
+          <div class="bar-row">
+            <span class="bar-ico" data-ico="ico_stamina"></span>
+            <div class="bar-wrap"><div id="bar-stamina" class="bar-fill stam"></div><div id="txt-stamina" class="bar-text">Stamina</div></div>
+          </div>
+          <div class="bar-row">
+            <span class="bar-ico" data-ico="hud_ult"></span>
+            <div class="bar-wrap"><div id="bar-ult" class="bar-fill ult"></div><div id="txt-ult" class="bar-text">Ultimate</div></div>
+          </div>
+          <div class="bar-row">
+            <span class="bar-ico" data-ico="eff_sword"></span>
+            <div class="bar-wrap"><div id="bar-xp" class="bar-fill xp"></div><div id="txt-xp" class="bar-text">Lv.1</div></div>
+          </div>
         </div>
-      </div>
-      <div class="bar-row">
-        <span class="bar-ico" data-ico="ico_stamina"></span>
-        <div class="bar-wrap"><div id="bar-stamina" class="bar-fill stam"></div><div id="txt-stamina" class="bar-text">Stamina</div></div>
-      </div>
-      <div class="bar-row">
-        <span class="bar-ico" data-ico="hud_ult"></span>
-        <div class="bar-wrap"><div id="bar-ult" class="bar-fill ult"></div><div id="txt-ult" class="bar-text">Ultimate</div></div>
-      </div>
-      <div class="bar-row">
-        <span class="bar-ico" data-ico="eff_sword"></span>
-        <div class="bar-wrap"><div id="bar-xp" class="bar-fill xp"></div><div id="txt-xp" class="bar-text">Lv.1</div></div>
       </div>
       <div id="hud-active-effects"></div>
       <div id="hud-squad-list" class="squad-list"></div>
@@ -104,6 +109,9 @@
 
   <!-- 頂部通知 -->
   <div id="toast-banner" class="hidden"></div>
+
+  <!-- [Q] 終極大招高精立繪動漫特寫 Cut-In -->
+  <div id="ult-cutin-banner" class="ult-cutin-banner hidden"></div>
 
   <!-- 底部工具欄華麗中世紀懸停提示卡 (Ornate Gold-Bordered Tooltip) -->
   <div id="hotbar-item-tooltip" class="rpg-hover-tooltip hidden"></div>
