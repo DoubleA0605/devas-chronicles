@@ -3083,28 +3083,28 @@ export class DevasGameEngine {
       }
     }
 
-    // 7. HD Hero Dash Afterimages
+    // 7. Ultra-HD 128x128 Hero Dash Afterimages
     for (const af of this.afterimages) {
       ctx.save();
       ctx.globalAlpha = (af.life / 0.28) * 0.48;
       ctx.translate(Math.round(af.x), Math.round(af.y));
       if ((af.facing || 1) < 0) ctx.scale(-1, 1);
-      ctx.drawImage(getHeroFrameSprite(af.ultId, af.frame || 6, af.colorIdx), -38, -42, 76, 76);
+      ctx.drawImage(getHeroFrameSprite(af.ultId, af.frame || 6, af.colorIdx), -50, -58, 100, 100);
       ctx.restore();
     }
 
-    // 8. Monsters & Bosses (with Ground Contact Shadows, Special Attack Flash, HP Bar, 6-Element Toughness Bars & Active Debuff Timers!)
+    // 8. Monsters (64x64 HD) & Bosses (256x256 Ultra-HD rendered crisply at 144x144!)
     for (const m of this.monsters) {
       if (m.dead) continue;
-      if (m.x < camX - 140 || m.x > camX + W + 140 || m.y < camY - 140 || m.y > camY + H + 140) continue;
+      if (m.x < camX - 180 || m.x > camX + W + 180 || m.y < camY - 180 || m.y > camY + H + 180) continue;
 
-      const sz = m.isBoss ? 96 : 64;
+      const sz = m.isBoss ? 144 : 64;
       const half = sz / 2;
 
       // Ground contact shadow beneath every monster & boss
-      ctx.fillStyle = m.isBoss ? 'rgba(0, 0, 0, 0.44)' : 'rgba(0, 0, 0, 0.30)';
+      ctx.fillStyle = m.isBoss ? 'rgba(0, 0, 0, 0.46)' : 'rgba(0, 0, 0, 0.30)';
       ctx.beginPath();
-      ctx.ellipse(m.x, m.y + half * 0.62, m.isBoss ? 36 : 20, m.isBoss ? 13 : 8, 0, 0, Math.PI * 2);
+      ctx.ellipse(m.x, m.y + half * 0.64, m.isBoss ? 52 : 20, m.isBoss ? 18 : 8, 0, 0, Math.PI * 2);
       ctx.fill();
 
       // Boss Phase 2 Enrage Aura
@@ -3180,7 +3180,7 @@ export class DevasGameEngine {
       const spr = (m.flashTimer > 0 || (m.specialWindup > 0 && Math.floor(performance.now() / 70) % 2 === 0))
         ? getFlashSprite(m.sprite)
         : getSprite(m.sprite);
-      ctx.drawImage(spr, Math.round(m.x - half), Math.round(m.y - half));
+      ctx.drawImage(spr, Math.round(m.x - half), Math.round(m.y - half), sz, sz);
 
       // Monster HP Bar
       const bw = m.isBoss ? 110 : 52;
@@ -3586,7 +3586,7 @@ export class DevasGameEngine {
     // Crisp soft ground contact shadow
     ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
     ctx.beginPath();
-    ctx.ellipse(p.x, p.y + 24, 20, 8, 0, 0, Math.PI * 2);
+    ctx.ellipse(p.x, p.y + 30, 22, 8, 0, 0, Math.PI * 2);
     ctx.fill();
 
     // Glowing Taunt Halo
@@ -3612,13 +3612,13 @@ export class DevasGameEngine {
       ctx.drawImage(getSprite('mount_pegasus'), Math.round(p.x - 32), Math.round(p.y - 16));
     }
 
-    // High-Resolution 64x64 16-Frame Hero Sprite (rendered crisply at 76x76 with directional flip!)
+    // Ultra-HD 128x128 16-Frame Key-Visual Hero Sprite (rendered crisply at 100x100 with directional flip!)
     const heroFrame = this._resolveHeroFrame(p);
     const heroSpr = getHeroFrameSprite(p.ultimateId, heroFrame, p.colorIdx);
     ctx.save();
     ctx.translate(Math.round(p.x), Math.round(p.y));
     if ((p.facing || 1) < 0) ctx.scale(-1, 1);
-    ctx.drawImage(heroSpr, -38, -42, 76, 76);
+    ctx.drawImage(heroSpr, -50, -58, 100, 100);
     ctx.restore();
 
     // Held Mainhand Weapon & Offhand Shield Sprite (96x96 HD models + dynamic attack lunge!)

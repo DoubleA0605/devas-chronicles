@@ -11,7 +11,7 @@ import {
   ATK_INTERVAL_MULT, MELEE_DMG_MULT, MELEE_RANGE_MULT, BOW_LT_FACTOR, MAGIC_DMG_MULT,
   WAND_INTERVAL_FACTOR, DAGGER_INTERVAL_FACTOR
 } from '../constants.js';
-import { getIconUrl, getWeaponShowcaseUrl } from '../graphics/pixelArt.js';
+import { getIconUrl, getWeaponShowcaseUrl, getHeroIconUrl } from '../graphics/pixelArt.js';
 import {
   WEAPONS, WEAPON_MAP, FIST_WEAPON, getWeaponAbilityList
 } from '../data/weapons.js';
@@ -109,7 +109,7 @@ export class DevasUIController {
     this._hoveredHotTipKey = null;
 
     document.querySelectorAll('[data-ico]').forEach(el => {
-      el.innerHTML = ico(el.dataset.ico, 'sm');
+      el.innerHTML = ico(el.dataset.ico, el.dataset.icoSz || 'sm');
     });
 
     document.querySelectorAll('[data-meta-tab]').forEach(btn => {
@@ -124,7 +124,7 @@ export class DevasUIController {
     }
 
     this.net.onError = (errMsg) => {
-      this.showToast(`⚠️ ${errMsg}`);
+      this.showToast(`◆ ${errMsg}`);
       this._updateLobbyRosterUi();
       if (!this.game?.running) this.renderMetaHub();
     };
@@ -433,6 +433,8 @@ export class DevasUIController {
     document.querySelectorAll('[data-meta-tab]').forEach(b => {
       b.classList.toggle('active', b.dataset.metaTab === tabName);
     });
+    const bodyEl = document.getElementById('meta-tab-body');
+    if (bodyEl) bodyEl.scrollTop = 0;
     this.renderMetaHub();
   }
 
@@ -442,13 +444,13 @@ export class DevasUIController {
     if (!this.net.connected) {
       badge.classList.remove('connected');
       badge.textContent = this.aiCompanions > 0
-        ? `🏰 單人 + ${this.aiCompanions} 傭兵`
-        : '🏰 出征大廳 · 單人';
+        ? `◆ 單人 + ${this.aiCompanions} 傭兵`
+        : '◆ 出征大廳 · 單人';
       return;
     }
     const roster = this.net.roster || [];
     badge.classList.add('connected');
-    badge.textContent = `${this.net.isHost ? '👑' : '🛡️'} 房號 ${this.net.roomCode} (${roster.length}/5)`;
+    badge.textContent = `${this.net.isHost ? '✦' : '◇'} 房號 ${this.net.roomCode} (${roster.length}/5)`;
   }
 
   _enterRunWithSeed(seed, roster = []) {
@@ -506,8 +508,8 @@ export class DevasUIController {
       const metaMaxCost = this._getMetaMaxCost();
       document.getElementById('meta-header-stats').innerHTML = `
         <span class="pill gold">${ico('ico_gold', 'xs')} <b>${this.meta.gold}</b></span>
-        <span class="pill xp" title="每 1 級局外等級提供 +1% 局內 EXP 獲取加成（目前 +${this.meta.metaLevel}% 局內 EXP）">${ico('hud_ult', 'xs')} <b>Lv.${this.meta.metaLevel}</b> <small>(${Math.floor(this.meta.metaXp)}/${reqXp}) · +${this.meta.metaLevel}% EXP</small></span>
-        <span class="pill cost ${costUsed >= metaMaxCost ? 'warn' : ''}" title="局外等級 Lv.50/100 各 +5 負重，Lv.600/700/800/900/1000 各 +1 負重 (最高 35 Cost)">${ico('ico_cost', 'xs')} 負重 <b>${costUsed}/${metaMaxCost}</b></span>
+        <span class="pill xp" title="Lv.${this.meta.metaLevel} (${Math.floor(this.meta.metaXp)}/${reqXp}) · 每 1 級局外等級提供 +1% 局內 EXP 加成 (目前 +${this.meta.metaLevel}%)">${ico('hud_ult', 'xs')} <b>Lv.${this.meta.metaLevel}</b></span>
+        <span class="pill cost ${costUsed >= metaMaxCost ? 'warn' : ''}" title="負重上限：Lv.50/100 各 +5，Lv.600/700/800/900/1000 各 +1 (最高 35 Cost)">${ico('ico_cost', 'xs')} <b>${costUsed}/${metaMaxCost}</b></span>
       `;
 
       const body = document.getElementById('meta-tab-body');
@@ -643,22 +645,22 @@ export class DevasUIController {
       ? Math.min(5, roster.length + (this.net.isHost ? this.aiCompanions : 0))
       : 1 + this.aiCompanions;
     const startBtnText = this.net.connected
-      ? (this.net.isHost ? `👑 房主開始遊戲 (${totalPartyCount}/5 人)` : `🔒 等待房主 (${owner?.name || '隊長'}) 開始...`)
-      : `⚔️ 開始遊戲 · 踏上征途 (${totalPartyCount}/5 人)`;
+      ? (this.net.isHost ? `房主出征 · 開始遊戲 (${totalPartyCount}/5 人)` : `等待領隊 (${owner?.name || '房主'}) 開始`)
+      : `踏上征途 · 開始遊戲 (${totalPartyCount}/5 人)`;
 
     const roomControlHtml = this.net.connected
       ? `
         <div class="lobby-card gilded">
           <div class="lobby-card-title">
-            <span>${this.net.isHost ? '👑 隊伍房間控制 (房主)' : '🛡️ 已加入連線隊伍'}</span>
-            <span style="font-size:11px;color:#9ae6b4;">● 連線中</span>
+            <span>◇ ${this.net.isHost ? '隊伍房間控制 · HOST' : '已加入連線隊伍'}</span>
+            <span style="font-size:11px;color:#aef0d4;">● 連線中</span>
           </div>
           <div class="lobby-code-hero">
             <div>
-              <div class="muted" style="font-size:10.5px;">集結房號 ROOM CODE</div>
+              <div class="muted" style="font-size:10.5px;letter-spacing:1px;">ROOM CODE · 集結房號</div>
               <strong>${this.net.roomCode}</strong>
             </div>
-            <button class="rpg-btn gold" id="btn-copy-room">📋 複製房號</button>
+            <button class="rpg-btn gold" id="btn-copy-room">複製房號</button>
           </div>
           <div id="lobby-conn-status" class="muted" style="margin-bottom:10px;line-height:1.45;">${this.lobbyStatusText}</div>
           ${this.net.isHost ? `
@@ -671,37 +673,37 @@ export class DevasUIController {
               `).join('')}
             </div>
           ` : `
-            <div class="muted" style="padding:8px;background:rgba(14,11,9,0.65);border-radius:4px;border:1px solid var(--rpg-border);">
-              🔒 只有 👑 房主可按下開始遊戲。等待期間可先前往「軍械庫配裝」或「王國商會」調整你的出戰流派！
+            <div class="muted" style="padding:8px;background:rgba(8,19,26,0.72);border:1px solid var(--rpg-border);">
+              僅隊伍領隊 (HOST) 可按下開始遊戲。等待期間可先前往「軍械庫配裝」或「王國商會」調整出戰流派。
             </div>
           `}
-          <button class="rpg-btn crimson" id="btn-lobby-leave" style="width:100%;margin-top:10px;">🚪 離開目前房間</button>
+          <button class="rpg-btn crimson" id="btn-lobby-leave" style="width:100%;margin-top:10px;">離開目前房間</button>
         </div>
       `
       : `
         <div class="lobby-card gilded">
           <div class="lobby-card-title">
-            <span>🏰 選擇出征模式 · 連線房間</span>
+            <span>◇ 連線房間</span>
           </div>
           <div class="lobby-mode-tabs">
-            <button class="lobby-mode-btn ${this.lobbyMode === 'host' ? 'active' : ''}" data-lobby-mode="host">👑 建立房間</button>
-            <button class="lobby-mode-btn ${this.lobbyMode === 'join' ? 'active' : ''}" data-lobby-mode="join">🔗 加入房間</button>
-            <button class="lobby-mode-btn ${this.lobbyMode === 'solo' ? 'active' : ''}" data-lobby-mode="solo">⚔️ 單人/傭兵</button>
+            <button class="lobby-mode-btn ${this.lobbyMode === 'host' ? 'active' : ''}" data-lobby-mode="host">建立房間</button>
+            <button class="lobby-mode-btn ${this.lobbyMode === 'join' ? 'active' : ''}" data-lobby-mode="join">加入房間</button>
+            <button class="lobby-mode-btn ${this.lobbyMode === 'solo' ? 'active' : ''}" data-lobby-mode="solo">單人 / 傭兵</button>
           </div>
 
           ${this.lobbyMode === 'host' ? `
-            <div class="muted" style="margin-bottom:8px;line-height:1.45;">建立專屬 1–5 人合作房間並成為 <b>👑 房主</b>，將房號分享給好友即可組隊開戰！</div>
+            <div class="muted" style="margin-bottom:8px;line-height:1.45;">建立專屬 1–5 人合作房間並成為 <b>領隊 HOST</b>，將房號分享給好友即可組隊開戰。</div>
             <div class="lobby-code-row">
               <input id="lobby-room-code" class="lobby-input" type="text" maxlength="8" value="${this.roomCodeDraft}" placeholder="輸入自訂房號" style="text-transform:uppercase;letter-spacing:1.5px;" />
-              <button class="rpg-btn" id="btn-rand-room" title="隨機生成房號">🎲 隨機</button>
+              <button class="rpg-btn" id="btn-rand-room" title="隨機生成房號">隨機</button>
             </div>
-            <button class="rpg-btn gold" id="btn-lobby-host" style="width:100%;padding:10px;font-size:13.5px;">👑 建立房間並成為房主</button>
+            <button class="rpg-btn gold" id="btn-lobby-host" style="width:100%;padding:10px;font-size:13.5px;">建立房間並成為房主</button>
           ` : this.lobbyMode === 'join' ? `
             <div class="muted" style="margin-bottom:8px;line-height:1.45;">輸入房主提供的集結房號，立即加入隊伍大廳並同步開局。</div>
             <div class="lobby-code-row">
               <input id="lobby-room-code" class="lobby-input" type="text" maxlength="8" value="${this.roomCodeDraft}" placeholder="輸入好友房號" style="text-transform:uppercase;letter-spacing:1.5px;" />
             </div>
-            <button class="rpg-btn gold" id="btn-lobby-join" style="width:100%;padding:10px;font-size:13.5px;">🔗 加入好友隊伍房間</button>
+            <button class="rpg-btn gold" id="btn-lobby-join" style="width:100%;padding:10px;font-size:13.5px;">加入好友隊伍房間</button>
           ` : `
             <div class="muted" style="margin-bottom:6px;line-height:1.45;">單人獨闖或招募 AI 傭兵同行，隨時可切換至連線模式。</div>
             <div class="ai-pill-grid">
@@ -714,10 +716,10 @@ export class DevasUIController {
           `}
           <div id="lobby-conn-status" class="muted" style="margin-top:9px;font-size:11px;">狀態：${this.lobbyStatusText}</div>
           <details class="cloud-server-box" ${this.net.getCustomServerUrl?.() ? 'open' : ''}>
-            <summary>🌐 雲端連線伺服器設定 (Render / GitHub Pages)</summary>
+            <summary>◇ 雲端連線伺服器設定 (Render / GitHub Pages)</summary>
             <div class="muted" style="font-size:10.5px;margin:5px 0 4px;">若使用 GitHub Pages 開啟前端，可填入免費 Render 後端網址（留空則自動連線同網域伺服器）：</div>
             <div style="display:flex;gap:5px;">
-              <input id="lobby-server-url" class="lobby-input" type="text" value="${this.net.getCustomServerUrl?.() || ''}" placeholder="例如 https://devas-coop.onrender.com" style="font-size:11px;padding:5px 7px;" />
+              <input id="lobby-server-url" class="lobby-input" type="text" value="${this.net.getCustomServerUrl?.() || ''}" placeholder="例如 https://devas-chronicles.onrender.com" style="font-size:11px;padding:5px 7px;" />
               <button class="rpg-btn" id="btn-save-server-url" style="padding:4px 8px;font-size:11px;white-space:nowrap;">套用</button>
             </div>
           </details>
@@ -742,30 +744,30 @@ export class DevasUIController {
         <aside class="lobby-left-col">
           <div class="lobby-card">
             <div class="lobby-card-title">
-              <span>🛡️ 冒險者檔案</span>
-              <span style="font-size:11px;color:#9ae6b4;">Lv.${this.meta.metaLevel} (${Math.floor(this.meta.metaXp)}/${reqXp})</span>
+              <span>◇ 冒險者檔案</span>
+              <span style="font-size:11px;color:#aef0d4;">Lv.${this.meta.metaLevel} (${Math.floor(this.meta.metaXp)}/${reqXp})</span>
             </div>
             <div class="lobby-profile-row">
-              <div class="val-avatar-box">${ico(`player_${myColorIdx % 5}_0`, 'md')}</div>
+              <div class="val-avatar-box" title="當前出戰 128×128 像素英雄外觀"><img class="hero-px-preview" src="${getHeroIconUrl(this.meta.selectedUltimate, myColorIdx)}" alt="" /></div>
               <div style="flex:1;min-width:0;">
                 <div class="muted" style="font-size:10.5px;margin-bottom:3px;">冒險者名號</div>
                 <input id="lobby-player-name" class="lobby-input" type="text" maxlength="16" value="${this.meta.playerName}" />
               </div>
             </div>
             <div style="display:flex;gap:6px;margin-top:10px;">
-              <button class="rpg-btn" style="flex:1;" id="btn-lobby-go-armory">⚔️ 流派配裝</button>
-              <button class="rpg-btn" style="flex:1;" id="btn-lobby-go-shop">💰 王國商會</button>
+              <button class="rpg-btn" style="flex:1;" id="btn-lobby-go-armory">${ico('cat_weapon', 'xs')} 流派配裝</button>
+              <button class="rpg-btn" style="flex:1;" id="btn-lobby-go-shop">${ico('ico_gold', 'xs')} 王國商會</button>
             </div>
           </div>
 
           ${roomControlHtml}
 
           <div class="lobby-card">
-            <div class="lobby-card-title"><span>📜 本局討伐須知</span></div>
-            <div class="muted" style="font-size:11.5px;line-height:1.55;">
-              • <b>25:00 終局神話首領</b> 討伐成功即凱旋通關；使用祭壇提前召喚的神話首領僅提供滿滿共鳴與神兵，不會提前結束戰局。<br/>
-              • <b>共鳴解鎖門檻</b>：傳說神兵 <b>5</b> 次、神話神兵 <b>10</b> 次即永久解鎖！<br/>
-              • <b>團隊方向標記</b>：局內按 <b>[P]</b> 或滑鼠中鍵可向全隊發送箭頭標記。
+            <div class="lobby-card-title"><span>◇ 討伐規則</span></div>
+            <div class="muted" style="font-size:11.5px;line-height:1.6;">
+              • <b>25:00 終局神話首領</b> 討伐成功即凱旋通關；祭壇提前召喚之首領僅提供共鳴與神兵，不會提前結束戰局。<br/>
+              • <b>共鳴解鎖門檻</b>：傳說神兵 <b>5</b> 次、神話神兵 <b>10</b> 次永久解鎖。<br/>
+              • <b>團隊方向信標</b>：局內按 <b>[P]</b> 或滑鼠中鍵向全隊發送箭頭標記。
             </div>
           </div>
         </aside>
@@ -773,7 +775,7 @@ export class DevasUIController {
         <section class="lobby-main-stage">
           <div class="party-stage-card">
             <div class="lobby-card-title" style="margin-bottom:12px;">
-              <span>⚔️ 出征小隊整備席位 (${totalPartyCount} / 5 人)</span>
+              <span>◇ 出征小隊整備席位 (${totalPartyCount} / 5 人)</span>
               <span class="muted">${this.net.connected ? `多人連線房間 [${this.net.roomCode}]` : '單人 / 本地 AI 傭兵編組'}</span>
             </div>
             <div class="party-stage-grid">${pedestals.join('')}</div>
@@ -782,15 +784,15 @@ export class DevasUIController {
           <div class="lobby-launch-deck">
             <div>
               <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:7px;">
-                <span style="font-size:12.5px;font-weight:800;color:var(--rpg-gold-bright);">當前出戰流派速覽 · 負重 ${costUsed}/${this._getMetaMaxCost()} Cost</span>
-                <button class="rpg-btn" id="btn-lobby-edit-build" style="padding:3px 9px;font-size:11px;">編輯完整流派 ▸</button>
+                <span style="font-size:12.5px;font-weight:700;color:var(--rpg-gold-bright);letter-spacing:0.4px;">◆ 當前出戰流派速覽 · 負重 ${costUsed}/${this._getMetaMaxCost()} Cost</span>
+                <button class="rpg-btn" id="btn-lobby-edit-build" style="padding:3px 10px;font-size:11px;">編輯完整流派 ▸</button>
               </div>
               <div class="lobby-build-strip">${buildSummaryChips}</div>
             </div>
 
             <div>
               <button class="lobby-big-start-btn" id="btn-lobby-start-run" ${canStart ? '' : 'disabled'}>
-                ${startBtnText}
+                <span>${startBtnText}</span>
               </button>
             </div>
           </div>
@@ -843,7 +845,7 @@ export class DevasUIController {
       saveSrvBtn.onclick = () => {
         const val = srvInp.value.trim();
         this.net.setCustomServerUrl?.(val);
-        this.showToast(val ? `🌐 已設定雲端伺服器：${val}` : '🌐 已恢復預設同網域伺服器');
+        this.showToast(val ? `◆ 已設定雲端伺服器：${val}` : '◆ 已恢復預設同網域伺服器');
         this.renderMetaHub();
       };
     }
@@ -889,7 +891,7 @@ export class DevasUIController {
     if (copyBtn) {
       copyBtn.onclick = () => {
         navigator.clipboard?.writeText(this.net.roomCode || '').catch(() => {});
-        this.showToast(`📋 已複製房號「${this.net.roomCode}」，快貼給好友加入！`);
+        this.showToast(`◆ 已複製房號「${this.net.roomCode}」，請分享給好友加入`);
       };
     }
 
@@ -911,7 +913,7 @@ export class DevasUIController {
     if (startBtn) {
       startBtn.onclick = () => {
         if (this.net.connected && !this.net.isHost) {
-          this.showToast('⚠️ 只有隊長 (👑 房主) 可以開始遊戲！');
+          this.showToast('◆ 只有隊伍領隊 (HOST) 可以開始遊戲');
           return;
         }
         const runSeed = Math.floor(100000 + Math.random() * 899999);
@@ -995,7 +997,7 @@ export class DevasUIController {
           <div class="val-mate-card" style="border-left:3px solid ${col}">
             <div class="val-avatar-box" style="width:36px;height:36px;">${ico(`player_${(peer.colorIdx ?? (i + 1)) % 5}_0`, 'sm')}</div>
             <div class="val-mate-info">
-              <div class="val-mate-name" style="color:${col}">${peer.isHost ? '👑 ' : ''}${peer.name}</div>
+              <div class="val-mate-name" style="color:${col}">${peer.isHost ? '✦ ' : ''}${peer.name}</div>
               <div class="val-mate-sub">已入隊整備中</div>
             </div>
           </div>
@@ -1028,10 +1030,10 @@ export class DevasUIController {
       <aside class="val-squad-col">
         <div class="rpg-char-sheet">
           <div class="rpg-char-head">
-            <div class="val-avatar-box">${ico(`player_${myColorIdx % 5}_0`, 'md')}</div>
+            <div class="val-avatar-box"><img class="hero-px-preview" src="${getHeroIconUrl(this.meta.selectedUltimate, myColorIdx)}" alt="" /></div>
             <div style="min-width:0;">
               <div style="font-size:13.5px;font-weight:800;color:var(--rpg-gold-bright);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
-                ${this.net.connected && this.net.isHost ? '👑 ' : ''}${this.meta.playerName}
+                ${this.net.connected && this.net.isHost ? '✦ ' : ''}${this.meta.playerName}
               </div>
               <div class="muted">Lv.${this.meta.metaLevel} (${Math.floor(this.meta.metaXp)}/${reqXp})</div>
             </div>
@@ -1041,9 +1043,9 @@ export class DevasUIController {
             </div>
           </div>
 
-          <div style="font-size:11px;font-weight:800;color:var(--rpg-gold);margin-top:7px;display:flex;justify-content:space-between;">
-            <span>⚔️ 流派即時面板 (${wpn.name})</span>
-            <a href="#" id="lnk-jump-stats" style="color:#90cdf4;text-decoration:none;">六維 ${ptUsed}/${ptBudget} ▸</a>
+          <div style="font-size:11px;font-weight:700;color:var(--rpg-gold);margin-top:8px;display:flex;justify-content:space-between;">
+            <span>◇ 流派即時面板 (${wpn.name})</span>
+            <a href="#" id="lnk-jump-stats" style="color:#8cd8f5;text-decoration:none;">六維 ${ptUsed}/${ptBudget} ▸</a>
           </div>
 
           <div class="live-stat-grid">
@@ -1186,7 +1188,7 @@ export class DevasUIController {
     const ultCard = `
       <div class="ov-slot-card" style="border-color:${ult.color}" id="ov-jump-ult" title="點擊更換終極大絕 [Q]：${ult.name}">
         <span class="sk">Q</span>
-        <span class="sc">${ult.chargeCost}⚡</span>
+        <span class="sc">${ult.chargeCost}</span>
         ${ico(ult.icon, 'md')}
         <div class="sname" style="color:${ult.color}">${ult.name.split(' ')[0]}</div>
       </div>
@@ -1866,7 +1868,7 @@ export class DevasUIController {
       <div class="split-2">
         <div class="panel-card">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-            <h3 style="margin:0;color:var(--rpg-gold-bright);">六維基礎天賦配點 (最高 Lv.1000)</h3>
+            <h3 style="margin:0;color:var(--rpg-gold-bright);font-family:var(--font-display);letter-spacing:0.6px;">◇ 六維天賦配點</h3>
             <span class="pill cost">可用點數 <b>${budget - used} / ${budget}</b></span>
           </div>
           <div class="muted" style="font-size:11px;margin-bottom:8px;">
@@ -1898,20 +1900,24 @@ export class DevasUIController {
         </div>
 
         <div class="panel-card">
-          <h3 style="margin:0 0 8px;color:var(--rpg-gold-bright);">選擇終極大絕英雄 Ultimate [Q]（切換同時改變局內高精 16 幀人物外型與大招特寫！）</h3>
+          <h3 style="margin:0 0 10px;color:var(--rpg-gold-bright);font-family:var(--font-display);letter-spacing:0.6px;">◇ 終極大絕英雄 · ULTIMATE [Q]</h3>
           <div class="ult-hero-showcase" style="border-color:${selUlt.color}">
             <div class="ult-hero-splash" style="border-color:${selUlt.color}">
               <img src="${selUlt.portrait}" alt="${selUlt.heroTitle || selUlt.name}" />
             </div>
+            <div class="ult-hero-pixel-stage" title="局內 128×128 高精 16 幀像素形象預覽">
+              <img src="${getHeroIconUrl(selUlt.id, 0)}" alt="${selUlt.name} 128×128" />
+              <small>128×128 PIXEL</small>
+            </div>
             <div class="ult-hero-info">
-              <div style="font-size:11px;font-weight:800;letter-spacing:1.2px;color:${selUlt.color};text-transform:uppercase;">${selUlt.heroTitle || ''} · ${selUlt.heroEn || ''}</div>
-              <h4 style="margin:0;font-size:20px;color:#fff;">${selUlt.name}</h4>
+              <div style="font-size:11px;font-weight:800;letter-spacing:1.3px;color:${selUlt.color};text-transform:uppercase;">${selUlt.heroTitle || ''} · ${selUlt.heroEn || ''}</div>
+              <h4 style="margin:0;font-size:20px;font-family:var(--font-display);color:#fff;">${selUlt.name}</h4>
               <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
-                <span class="pill gold">⚡ 充能需求 ${selUlt.chargeCost}</span>
-                <span class="pill cost">✨ 16-Frame 專屬像素英雄</span>
+                <span class="pill gold">✦ 充能需求 ${selUlt.chargeCost}</span>
+                <span class="pill cost">◇ 128×128 · 16-Frame 精繪</span>
               </div>
               ${selUlt.heroQuote ? `<div class="ult-hero-quote" style="border-left-color:${selUlt.color}">${selUlt.heroQuote}</div>` : ''}
-              <div style="font-size:12px;line-height:1.45;color:var(--rpg-ivory);">${selUlt.desc}</div>
+              <div style="font-size:12px;line-height:1.48;color:var(--rpg-ivory);">${selUlt.desc}</div>
             </div>
           </div>
 
@@ -1921,7 +1927,7 @@ export class DevasUIController {
               return `
                 <div class="ult-portrait-tile ${active ? 'active-sel' : ''}" data-pick-ult="${u.id}" style="${active ? `border-color:${u.color};box-shadow:0 0 16px ${u.color}88;` : ''}">
                   <img src="${u.portrait}" alt="${u.heroTitle || u.name}" loading="lazy" />
-                  <span class="ult-portrait-badge" style="color:${active ? '#fff570' : '#f7d983'}">${active ? '✦ 出戰中' : `${u.chargeCost}⚡`}</span>
+                  <span class="ult-portrait-badge" style="color:${active ? '#fff5b8' : '#f2e2b6'}">${active ? '✦ 出戰中' : `EN ${u.chargeCost}`}</span>
                   <div class="ult-portrait-overlay">
                     <div class="ult-portrait-sub" style="color:${u.color}">${u.heroTitle || ''}</div>
                     <div class="ult-portrait-title">${u.name.split(' ')[0]}</div>
@@ -1978,7 +1984,7 @@ export class DevasUIController {
     ];
     container.innerHTML = `
       <div class="panel-card">
-        <h3 style="margin:0 0 10px;color:var(--rpg-gold-bright);">操作與快捷鍵自訂綁定</h3>
+        <h3 style="margin:0 0 10px;color:var(--rpg-gold-bright);font-family:var(--font-display);letter-spacing:0.6px;">◇ 操作鍵位設定</h3>
         <div class="stat-alloc-list">
           ${labels.map(([k, ic, title]) => `
             <div class="stat-alloc-row">
@@ -2045,7 +2051,7 @@ export class DevasUIController {
       this.elPanelContent.innerHTML = `
         <div class="modal-head">
           <h3>${ico('bld_arrow_turret', 'md')} [B] 陣地防禦建造</h3>
-          <button class="rpg-btn" id="btn-close-panel">✕ 關閉 [Esc]</button>
+          <button class="diamond-close-btn" id="btn-close-panel" title="關閉 [Esc]"><span>✕</span></button>
         </div>
         <div class="val-buy-screen modal-mode">
           <div class="val-columns-board">
@@ -2136,7 +2142,7 @@ export class DevasUIController {
       const selRcp = allRecipes.find(r => r.id === this.inspectedCraftId) || allRecipes[0];
 
       const cols = [
-        ...(unlockedExtraRecipes.length > 0 ? [{ title: '✨ 已解鎖神兵 (免素材)', items: unlockedExtraRecipes }] : []),
+        ...(unlockedExtraRecipes.length > 0 ? [{ title: '✦ 已解鎖神兵 (免素材)', items: unlockedExtraRecipes }] : []),
         { title: '戰地煉金補給', items: CRAFTING_RECIPES.filter(r => r.type === 'consumable') },
         { title: '基礎行軍鍛造', items: CRAFTING_RECIPES.filter(r => r.type === 'weapon' && !r.requiresForge) },
         { title: '精良奧術兵裝', items: CRAFTING_RECIPES.filter(r => r.type === 'weapon' && r.requiresForge && WEAPON_MAP[r.weaponId]?.rarity === 'rare') },
@@ -2205,7 +2211,7 @@ export class DevasUIController {
           <div class="val-spec-sub">${w.en} · ${RARITY[w.rarity].name}</div>
           <div class="val-spec-rule"></div>
           ${isFreeUnlocked
-            ? `<div class="pill cost" style="margin-bottom:6px;display:inline-flex;">✨ 已永久解鎖 · 免素材 0 資源直接重鑄</div>`
+            ? `<div class="pill cost" style="margin-bottom:6px;display:inline-flex;">✦ 已永久解鎖 · 免素材 0 資源直接重鑄</div>`
             : this._formatMatChips(selRcp.cost, g.sharedResources)}
           <div class="val-spec-table">
             ${rows.map(([k, v]) => `<div class="val-spec-row"><span>${k}</span><b>${v}</b></div>`).join('')}
@@ -2214,7 +2220,7 @@ export class DevasUIController {
             ${owned
               ? `<button class="rpg-btn gold" disabled>✦ 已收錄於當前流派或行囊</button>`
               : `<button class="rpg-btn ${(affordable && forgeOk) ? 'gold' : ''}" data-do-craft="${selRcp.id}">
-                  ${isFreeUnlocked ? '✨ 免素材重鑄此武器 (0 消耗)' : !forgeOk ? '需靠近奧術鍛造台 [B]' : (affordable ? '⚒️ 鍛造並登錄永久帶出' : '素材或魔晶不足')}
+                  ${isFreeUnlocked ? '✦ 免素材重鑄此武器 (0 消耗)' : !forgeOk ? '需靠近奧術鍛造台 [B]' : (affordable ? '鍛造並登錄永久帶出' : '素材或魔晶不足')}
                  </button>`}
           </div>
           <div class="val-spec-abilities">
@@ -2231,7 +2237,7 @@ export class DevasUIController {
               ? `<span class="pill cost">✓ 已連接奧術鍛造台</span>`
               : `<span class="pill warn">未靠近鍛台（已解鎖武器隨時免素材重鑄）</span>`}
           </h3>
-          <button class="rpg-btn" id="btn-close-panel">✕ 關閉 [Esc]</button>
+          <button class="diamond-close-btn" id="btn-close-panel" title="關閉 [Esc]"><span>✕</span></button>
         </div>
         <div class="val-buy-screen modal-mode">
           <div class="val-columns-board">
@@ -2420,9 +2426,9 @@ export class DevasUIController {
             ${ico('cat_weapon', 'md')} [Tab] 戰場流派總覽與無盡行囊
             <span class="pill">HP ${Math.ceil(p.hp)}/${p.maxHp} · DEF ${Math.round(st.def)} (${defRed}%) · STR ${Math.round(st.meleeStr)}/${Math.round(st.bowStr)}/${Math.round(st.wandStr)}</span>
           </h3>
-          <div style="display:flex;gap:8px;align-items:center;">
+          <div style="display:flex;gap:10px;align-items:center;">
             <button class="rpg-btn gold" id="btn-switch-to-perks">${ico('cat_perk', 'xs')} [K] 已解鎖天賦頁 ▸</button>
-            <button class="rpg-btn" id="btn-close-panel">✕ 關閉 [Esc]</button>
+            <button class="diamond-close-btn" id="btn-close-panel" title="關閉 [Esc]"><span>✕</span></button>
           </div>
         </div>
 
@@ -2819,9 +2825,9 @@ export class DevasUIController {
             ${ico('cat_perk', 'md')} [K] 已解鎖天賦秘典 (共 ${unlockedPerksList.length} 項可用)
             <span class="pill cost">負重 ${costUsed} / ${runMaxCost} Cost</span>
           </h3>
-          <div style="display:flex;gap:8px;align-items:center;">
+          <div style="display:flex;gap:10px;align-items:center;">
             <button class="rpg-btn" id="btn-switch-to-bp">${ico('cat_weapon', 'xs')} [Tab] 返回行囊與裝備</button>
-            <button class="rpg-btn" id="btn-close-panel">✕ 關閉 [Esc]</button>
+            <button class="diamond-close-btn" id="btn-close-panel" title="關閉 [Esc]"><span>✕</span></button>
           </div>
         </div>
 
@@ -2909,7 +2915,8 @@ export class DevasUIController {
     this.elLevelModal.classList.remove('hidden');
     this.elLevelModal.innerHTML = `
       <div class="modal-box">
-        <h2 style="margin:0 0 4px;color:var(--rpg-gold-bright);">Lv.${newLevel} 諸神賜福抉擇</h2>
+        <h2 style="margin:0 0 2px;font-family:var(--font-display);letter-spacing:1.2px;color:var(--rpg-gold-bright);">◇ Lv.${newLevel} 諸神賜福抉擇 ◇</h2>
+        <div class="ornate-divider"></div>
         <p class="muted" style="margin:0;">選擇一項戰場強化（獲得之道具將自動裝入戰術槽 4·5·6，滿格則收入 [Tab] 行囊）</p>
         <div class="choice-row">
           ${cards.map((c, idx) => `
@@ -2941,21 +2948,22 @@ export class DevasUIController {
 
     this.elSettlementModal.innerHTML = `
       <div class="modal-box">
-        <h2 style="color:${summary.victory ? 'var(--rpg-gold-bright)' : '#90cdf4'};">
-          ${summary.victory ? '🏆 凱旋通關 · 諸神榮耀' : '🛡️ 戰役撤離結算'}
+        <h2 style="margin:0 0 2px;font-family:var(--font-display);letter-spacing:1.4px;color:${summary.victory ? 'var(--rpg-gold-bright)' : '#8cd8f5'};">
+          ${summary.victory ? '◇ 凱旋通關 · 諸神榮耀 ◇' : '◇ 戰役撤離結算 ◇'}
         </h2>
+        <div class="ornate-divider"></div>
         <p>${summary.summaryReason}</p>
         <div class="settle-stats">
           <div>征戰時間: <b>${mins}:${secs}</b></div>
           <div>討伐魔物: <b>${summary.kills}</b> (首領: <b>${summary.bossKills}</b>)</div>
           <div>獲得金幣: <b style="color:var(--rpg-gold-bright)">+${summary.goldEarned}</b></div>
-          <div>局外歷練: <b style="color:#90cdf4">+${summary.xpEarned} XP (Lv.${this.meta.metaLevel})</b></div>
+          <div>局外歷練: <b style="color:#8cd8f5">+${summary.xpEarned} XP (Lv.${this.meta.metaLevel})</b></div>
         </div>
         <div class="build-overview-banner" style="text-align:left; margin:12px 0;">
-          <div><strong>⚒️ 本局永久帶出兵裝:</strong>
+          <div><strong>◆ 本局永久帶出兵裝:</strong>
             ${summary.newlyExtractedNames.length > 0 ? summary.newlyExtractedNames.join('、') : '<span class="muted">無新鍛造未解鎖武器</span>'}
           </div>
-          <div style="margin-top:6px;"><strong>👑 首領神兵共鳴紀錄:</strong>
+          <div style="margin-top:6px;"><strong>✦ 首領神兵共鳴紀錄:</strong>
             ${summary.resonanceLog.length > 0
               ? summary.resonanceLog.map(r => r.status === 'overflow_gold'
                   ? `<div>• ${r.weaponName}: 滿共鳴轉化 → +${r.goldBonus} 金幣</div>`
@@ -3111,14 +3119,14 @@ export class DevasUIController {
       if (activeBoss) {
         const bPct = Math.max(0, Math.min(100, (activeBoss.hp / Math.max(1, activeBoss.maxHp)) * 100));
         const teleTxt = activeBoss.specialWindup > 0 && activeBoss.specialTelegraph?.label
-          ? `<div class="boss-tele-alert">⚠️ 蓄力施放：${activeBoss.specialTelegraph.label}（抓準時機按 [F] 完美格擋或閃避！）</div>`
+          ? `<div class="boss-tele-alert">◆ 蓄力施放：${activeBoss.specialTelegraph.label}（抓準時機按 [F] 完美格擋或閃避）</div>`
           : '';
         const bossHtml = `
           <div class="boss-bar-head">
             <span style="display:inline-flex;align-items:center;gap:6px;">
               ${ico(activeBoss.sprite, 'xs')}
               <span>${activeBoss.name}</span>
-              ${activeBoss.bossEnraged ? '<span class="boss-enrage-tag">🔥 狂暴二階段</span>' : ''}
+              ${activeBoss.bossEnraged ? '<span class="boss-enrage-tag">PHASE II · 狂暴</span>' : ''}
             </span>
             <span style="font-family:monospace;">${Math.ceil(activeBoss.hp)} / ${activeBoss.maxHp}</span>
           </div>
@@ -3210,7 +3218,7 @@ export class DevasUIController {
 
     const hotbarHtml = `
       ${mainBoxes}
-      <div class="hot-slot" data-hot-act="swap_hands" data-hot-tip="swap_hands"><span class="hk">V</span><b style="color:var(--rpg-gold-bright);font-size:16px;">⇄</b></div>
+      <div class="hot-slot hot-swap" data-hot-act="swap_hands" data-hot-tip="swap_hands"><span class="hk">V</span><b style="color:var(--rpg-gold-bright);font-size:18px;">⇄</b></div>
       ${offBoxes}
       <div class="hot-sep"></div>
       <div class="hot-slot" data-hot-act="block_f" data-hot-tip="block_f"><span class="hk">F</span>${ico('cat_shield', 'md')}${fCd}</div>
@@ -3219,14 +3227,14 @@ export class DevasUIController {
       ${tacBoxes}
       ${abBox}
       <div class="hot-sep"></div>
-      <div class="hot-slot ${game.autoAttack ? 'on-toggle' : ''}" data-hot-act="toggle_auto" data-hot-tip="toggle_auto">
-        <span class="hk">Y</span>${ico('eff_sword', 'sm')}<span class="hsub">${game.autoAttack ? 'AUTO' : 'OFF'}</span>
+      <div class="hot-slot hot-util ${game.autoAttack ? 'on-toggle' : ''}" data-hot-act="toggle_auto" data-hot-tip="toggle_auto">
+        <span class="hk">Y</span>${ico('eff_sword', 'md')}<span class="hsub">${game.autoAttack ? 'AUTO' : 'OFF'}</span>
       </div>
-      <div class="hot-slot ${game.autoAim ? 'on-toggle' : ''}" data-hot-act="toggle_aim" data-hot-tip="toggle_aim">
-        <span class="hk">T</span>${ico('ico_arrow_buff', 'sm')}<span class="hsub">${game.autoAim ? 'AIM' : 'OFF'}</span>
+      <div class="hot-slot hot-util ${game.autoAim ? 'on-toggle' : ''}" data-hot-act="toggle_aim" data-hot-tip="toggle_aim">
+        <span class="hk">T</span>${ico('ico_arrow_buff', 'md')}<span class="hsub">${game.autoAim ? 'AIM' : 'OFF'}</span>
       </div>
-      <div class="hot-slot" data-hot-act="ping_dir" data-hot-tip="ping_dir">
-        <span class="hk">P</span>${ico('ico_ping', 'sm')}<span class="hsub">標記</span>
+      <div class="hot-slot hot-util" data-hot-act="ping_dir" data-hot-tip="ping_dir">
+        <span class="hk">P</span>${ico('ico_ping', 'md')}<span class="hsub">標記</span>
       </div>
     `;
 

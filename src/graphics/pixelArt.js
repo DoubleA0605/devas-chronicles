@@ -2,6 +2,7 @@
 import { ELEMENTS, RARITY } from '../constants.js';
 import { PACK_ASSETS } from '../data/packAssets.js';
 import { ULTIMATE_MAP } from '../data/items_perks.js';
+import { drawKeyVisualHeroFrame } from './heroPixelArt.js';
 
 const spriteCache = new Map();
 const flashCache = new Map();
@@ -242,9 +243,11 @@ export function getWeaponShowcaseUrl(weapon, bladedElem = 'fire') {
   return url;
 }
 
-// ===================== HD 64x64 NATIVE 16-FRAME HERO PIXEL ANIMATOR =====================
+// ===================== ULTRA-HD 128x128 NATIVE 16-FRAME HERO PIXEL ANIMATOR =====================
+// True 128x128 pixel art canvas with multi-tone cel shading, twin-specular anime eyes,
+// layered armor filigree, dynamic cape/hair physics, and hero-specific headgear/wings/halos!
 // Frames 0..3:  Idle Breathing (4 frames: chest breathe, hair sway, cape flutter, blink on frame 3)
-// Frames 4..11: Smooth 8-Phase Run Cycle (8 anatomical stride phases + dynamic cape & hair flow)
+// Frames 4..11: Smooth 8-Phase Run Cycle (8 anatomical stride phases + knee bend + flowing cape)
 // Frames 12..15: Attack / Cast Cycle (wind-up, explosive lunge, peak energy flash, follow-through)
 const FALLBACK_PALETTES = [
   { hair: '#ecc94b', hairAccent: '#fef08a', eye: '#38bdf8', skin: '#fde2cc', armor: '#2d3748', armorHi: '#a0aec0', cape: '#2b6cb0', trim: '#63b3ed', style: 'ponytail' },
@@ -260,16 +263,22 @@ function drawHdHeroFrame(ctx, pal, frameIdx) {
   const isWalk = f >= 4 && f < 12;
   const isAtk = f >= 12;
 
-  const hairDark = shadeHex(pal.hair, 0.72);
-  const hairLight = shadeHex(pal.hair, 1.22);
-  const armorDark = shadeHex(pal.armor, 0.68);
+  const hairDark = shadeHex(pal.hair, 0.66);
+  const hairMid = pal.hair;
+  const hairLight = shadeHex(pal.hair, 1.24);
+  const armorDeep = shadeHex(pal.armor, 0.56);
+  const armorDark = shadeHex(pal.armor, 0.76);
   const armorMid = pal.armor;
-  const armorHi = pal.armorHi || shadeHex(pal.armor, 1.35);
-  const capeDark = shadeHex(pal.cape, 0.68);
+  const armorHi = pal.armorHi || shadeHex(pal.armor, 1.38);
+  const capeDeep = shadeHex(pal.cape, 0.54);
+  const capeDark = shadeHex(pal.cape, 0.74);
   const capeMid = pal.cape;
-  const skinDark = shadeHex(pal.skin, 0.86);
+  const capeLight = shadeHex(pal.cape, 1.22);
+  const skinDark = shadeHex(pal.skin, 0.85);
+  const skinMid = pal.skin;
+  const skinHi = shadeHex(pal.skin, 1.07);
+  const eyeDeep = shadeHex(pal.eye, 0.55);
 
-  // Compute exact animation kinematics across all 16 frames!
   let bobY = 0;
   let leanX = 0;
   let leftLegX = 0, leftLegY = 0, rightLegX = 0, rightLegY = 0;
@@ -280,227 +289,269 @@ function drawHdHeroFrame(ctx, pal, frameIdx) {
   let atkGlow = 0;
 
   if (isIdle) {
-    // 4-frame gentle breathing & breeze
-    const breathe = [0, 0, -1, 0][f];
-    bobY = breathe;
-    capeWave = [0, 1, 2, 1][f];
-    hairWave = [0, 1, 1, 0][f];
+    bobY = [0, -1, -2, -1][f];
+    capeWave = [0, 2, 4, 2][f];
+    hairWave = [0, 1, 3, 1][f];
     blink = (f === 3);
   } else if (isWalk) {
-    // 8-frame anatomical run cycle (phase 0..7)
     const wp = f - 4;
     const rad = (wp / 8) * Math.PI * 2;
     const stride = Math.sin(rad);
     const liftL = Math.max(0, -Math.cos(rad));
     const liftR = Math.max(0, Math.cos(rad));
-    bobY = Math.round(-Math.abs(Math.sin(rad)) * 2.2);
-    leanX = 1;
-    leftLegX = Math.round(stride * 5.5);
-    leftLegY = Math.round(-liftL * 3.5);
-    rightLegX = Math.round(-stride * 5.5);
-    rightLegY = Math.round(-liftR * 3.5);
-    leftArmX = Math.round(-stride * 4);
-    leftArmY = Math.round(liftR * 1.5);
-    rightArmX = Math.round(stride * 4);
-    rightArmY = Math.round(liftL * 1.5);
-    capeWave = Math.round(3 + Math.sin(rad - 0.8) * 2.5);
-    hairWave = Math.round(2 + Math.cos(rad) * 2);
+    bobY = Math.round(-Math.abs(Math.sin(rad)) * 4.5);
+    leanX = 2;
+    leftLegX = Math.round(stride * 11);
+    leftLegY = Math.round(-liftL * 7);
+    rightLegX = Math.round(-stride * 11);
+    rightLegY = Math.round(-liftR * 7);
+    leftArmX = Math.round(-stride * 8);
+    leftArmY = Math.round(liftR * 3);
+    rightArmX = Math.round(stride * 8);
+    rightArmY = Math.round(liftL * 3);
+    capeWave = Math.round(6 + Math.sin(rad - 0.8) * 5);
+    hairWave = Math.round(4 + Math.cos(rad) * 4);
   } else if (isAtk) {
-    // 4-frame attack / cast sequence: 12=windup, 13=lunge, 14=peak impact, 15=recovery
     const ap = f - 12;
-    leanX = [-2, 3, 4, 1][ap];
-    bobY = [1, -2, -1, 0][ap];
-    leftLegX = [-2, -4, -3, -1][ap];
-    rightLegX = [1, 5, 5, 2][ap];
-    rightArmX = [-5, 7, 8, 3][ap];
-    rightArmY = [-3, -2, 0, 1][ap];
-    leftArmX = [2, -4, -5, -1][ap];
-    capeWave = [1, 6, 7, 3][ap];
-    hairWave = [-1, 5, 6, 2][ap];
-    atkGlow = [0.25, 0.75, 1.0, 0.35][ap];
+    leanX = [-4, 6, 8, 2][ap];
+    bobY = [2, -4, -2, 0][ap];
+    leftLegX = [-4, -9, -7, -2][ap];
+    rightLegX = [2, 10, 11, 4][ap];
+    rightArmX = [-10, 14, 16, 6][ap];
+    rightArmY = [-6, -4, 0, 2][ap];
+    leftArmX = [4, -8, -10, -2][ap];
+    capeWave = [2, 12, 15, 6][ap];
+    hairWave = [-2, 10, 13, 4][ap];
+    atkGlow = [0.3, 0.8, 1.0, 0.35][ap];
   }
 
-  const cx = 32 + leanX;
-  const baseY = 12 + bobY;
+  const cx = 64 + leanX;
+  const baseY = 22 + bobY;
 
-  // --- 1. Back Silhouette Special Props (Wings / Halo / Chains / Twin-tails / Long Hair) ---
+  // --- 1. Iconic Back Silhouette Props (Wings / Halo / Chains / Silk Ribbons) ---
   if (pal.style === 'wings') {
-    // Apocalyptic tattered obsidian-crimson energy wings
-    const wf = Math.round(Math.sin((f / 16) * Math.PI * 2) * 2);
-    hd(ctx, cx - 22, baseY + 14 + wf, 12, 16, '#18181b');
-    hd(ctx, cx - 26, baseY + 10 + wf, 9, 10, '#7f1d1d');
-    hd(ctx, cx - 24, baseY + 12 + wf, 4, 4, '#ef4444');
-    hd(ctx, cx + 10, baseY + 14 - wf, 12, 16, '#18181b');
-    hd(ctx, cx + 17, baseY + 10 - wf, 9, 10, '#7f1d1d');
-    hd(ctx, cx + 20, baseY + 12 - wf, 4, 4, '#ef4444');
+    const wf = Math.round(Math.sin((f / 16) * Math.PI * 2) * 4);
+    // Tattered obsidian-crimson energy deity wings
+    hd(ctx, cx - 44, baseY + 26 + wf, 24, 32, '#14121c');
+    hd(ctx, cx - 52, baseY + 18 + wf, 18, 20, '#7f1d1d');
+    hd(ctx, cx - 48, baseY + 22 + wf, 10, 12, '#dc2626');
+    hd(ctx, cx - 46, baseY + 24 + wf, 4, 6, '#fef08a');
+    hd(ctx, cx + 20, baseY + 26 - wf, 24, 32, '#14121c');
+    hd(ctx, cx + 34, baseY + 18 - wf, 18, 20, '#7f1d1d');
+    hd(ctx, cx + 38, baseY + 22 - wf, 10, 12, '#dc2626');
+    hd(ctx, cx + 42, baseY + 24 - wf, 4, 6, '#fef08a');
   } else if (pal.style === 'halo') {
-    // Floating geometric teal spacetime halo behind shoulders
-    const hf = f % 4 === 1 || f % 4 === 2 ? -1 : 0;
-    hd(ctx, cx - 15, baseY + 6 + hf, 30, 2, '#5eead4');
-    hd(ctx, cx - 17, baseY + 10 + hf, 3, 12, '#2dd4bf');
-    hd(ctx, cx + 14, baseY + 10 + hf, 3, 12, '#2dd4bf');
-    hd(ctx, cx - 15, baseY + 22 + hf, 30, 2, '#14b8a6');
+    const hf = Math.round(Math.sin((f / 8) * Math.PI) * 3);
+    hd(ctx, cx - 32, baseY + 12 + hf, 64, 4, '#5eead4');
+    hd(ctx, cx - 35, baseY + 18 + hf, 5, 26, '#2dd4bf');
+    hd(ctx, cx + 30, baseY + 18 + hf, 5, 26, '#2dd4bf');
+    hd(ctx, cx - 32, baseY + 44 + hf, 64, 4, '#14b8a6');
+    hd(ctx, cx - 30, baseY + 13 + hf, 60, 2, '#ecfeff');
   } else if (pal.style === 'warden') {
-    // Floating amethyst lock-chains & monolith shards
-    const cf = Math.round(Math.sin((f / 8) * Math.PI) * 2);
-    hd(ctx, cx - 20, baseY + 14 + cf, 4, 14, '#7e22ce');
-    hd(ctx, cx - 19, baseY + 16 + cf, 2, 10, '#d8b4fe');
-    hd(ctx, cx + 16, baseY + 12 - cf, 4, 14, '#7e22ce');
-    hd(ctx, cx + 17, baseY + 14 - cf, 2, 10, '#d8b4fe');
+    const cf = Math.round(Math.sin((f / 8) * Math.PI) * 4);
+    hd(ctx, cx - 42, baseY + 24 + cf, 8, 30, '#581c87');
+    hd(ctx, cx - 40, baseY + 26 + cf, 4, 24, '#c084fc');
+    hd(ctx, cx - 39, baseY + 30 + cf, 2, 16, '#f3e8ff');
+    hd(ctx, cx + 34, baseY + 22 - cf, 8, 30, '#581c87');
+    hd(ctx, cx + 36, baseY + 24 - cf, 4, 24, '#c084fc');
+    hd(ctx, cx + 37, baseY + 28 - cf, 2, 16, '#f3e8ff');
   } else if (pal.style === 'dancer') {
-    // Swirling floating mint-jade silk dancer ribbons
-    const rf = Math.round(Math.sin((f / 8) * Math.PI * 2) * 3);
-    hd(ctx, cx - 22 - capeWave * 0.4, baseY + 20 + rf, 10, 4, '#a7f3d0');
-    hd(ctx, cx - 25 - capeWave * 0.5, baseY + 24 + rf, 7, 10, '#6ee7b7');
-    hd(ctx, cx + 13, baseY + 18 - rf, 10, 4, '#a7f3d0');
-    hd(ctx, cx + 18, baseY + 22 - rf, 6, 11, '#34d399');
+    const rf = Math.round(Math.sin((f / 8) * Math.PI * 2) * 5);
+    hd(ctx, cx - 46 - capeWave * 0.4, baseY + 38 + rf, 22, 8, '#a7f3d0');
+    hd(ctx, cx - 50 - capeWave * 0.5, baseY + 46 + rf, 14, 20, '#34d399');
+    hd(ctx, cx - 48 - capeWave * 0.5, baseY + 48 + rf, 5, 14, '#ecfdf5');
+    hd(ctx, cx + 24, baseY + 36 - rf, 22, 8, '#a7f3d0');
+    hd(ctx, cx + 36, baseY + 44 - rf, 14, 22, '#34d399');
+    hd(ctx, cx + 40, baseY + 46 - rf, 5, 14, '#ecfdf5');
   }
 
-  // --- 2. Flowing Multi-Layer Cape / Cloak ---
+  // --- 2. Multi-Layer Billowing Cloak / Cape (with dynamic fold highlights & gilded hem!) ---
   const cShift = Math.round(capeWave);
-  hd(ctx, cx - 13 - cShift, baseY + 17, 25 + Math.round(cShift * 0.6), 21, capeDark);
-  hd(ctx, cx - 11 - Math.round(cShift * 0.7), baseY + 16, 22 + Math.round(cShift * 0.4), 19, capeMid);
-  // Gilded / glowing bottom trim on cape
-  hd(ctx, cx - 12 - cShift, baseY + 35, 24 + Math.round(cShift * 0.6), 3, pal.trim);
+  hd(ctx, cx - 26 - cShift, baseY + 35, 50 + Math.round(cShift * 0.65), 42, capeDeep);
+  hd(ctx, cx - 23 - Math.round(cShift * 0.75), baseY + 33, 45 + Math.round(cShift * 0.45), 38, capeDark);
+  hd(ctx, cx - 19 - Math.round(cShift * 0.5), baseY + 34, 38 + Math.round(cShift * 0.3), 34, capeMid);
+  // Subtle cape vertical cloth fold highlight
+  hd(ctx, cx - 10 - Math.round(cShift * 0.4), baseY + 38, 6, 26, capeLight);
+  hd(ctx, cx + 8 - Math.round(cShift * 0.2), baseY + 40, 5, 24, capeLight);
+  // Gilded/glowing lower cape trim + border filigree
+  hd(ctx, cx - 24 - cShift, baseY + 71, 47 + Math.round(cShift * 0.65), 5, pal.trim);
+  hd(ctx, cx - 22 - cShift, baseY + 72, 43 + Math.round(cShift * 0.65), 2, '#ffffff66');
 
-  // Back long hair for long-haired styles
+  // --- 3. Back Flowing Hair (Long hair / Twin-tails / High Ponytail) ---
   if (['valkyrie', 'priestess', 'twintails', 'ponytail', 'goggles', 'strategist', 'wings', 'witch', 'warden', 'dancer'].includes(pal.style)) {
     const hw = Math.round(hairWave);
     if (pal.style === 'twintails' || pal.style === 'goggles') {
-      hd(ctx, cx - 16 - hw, baseY + 6, 7, 22, hairDark);
-      hd(ctx, cx - 15 - hw, baseY + 7, 5, 19, pal.hair);
-      hd(ctx, cx - 14 - hw, baseY + 12, 2, 10, pal.hairAccent);
-      hd(ctx, cx + 9 + Math.round(hw * 0.4), baseY + 6, 7, 22, hairDark);
-      hd(ctx, cx + 10 + Math.round(hw * 0.4), baseY + 7, 5, 19, pal.hair);
-      hd(ctx, cx + 12 + Math.round(hw * 0.4), baseY + 12, 2, 10, pal.hairAccent);
+      hd(ctx, cx - 34 - hw, baseY + 12, 15, 44, hairDark);
+      hd(ctx, cx - 31 - hw, baseY + 14, 10, 38, hairMid);
+      hd(ctx, cx - 29 - hw, baseY + 20, 4, 24, pal.hairAccent);
+      hd(ctx, cx - 27 - hw, baseY + 18, 2, 12, hairLight);
+      hd(ctx, cx + 19 + Math.round(hw * 0.45), baseY + 12, 15, 44, hairDark);
+      hd(ctx, cx + 21 + Math.round(hw * 0.45), baseY + 14, 10, 38, hairMid);
+      hd(ctx, cx + 25 + Math.round(hw * 0.45), baseY + 20, 4, 24, pal.hairAccent);
     } else if (pal.style === 'ponytail') {
-      hd(ctx, cx - 17 - hw, baseY + 5, 10, 18, hairDark);
-      hd(ctx, cx - 15 - hw, baseY + 6, 7, 15, pal.hair);
-      hd(ctx, cx - 14 - hw, baseY + 9, 3, 10, pal.hairAccent);
+      hd(ctx, cx - 35 - hw, baseY + 10, 20, 38, hairDark);
+      hd(ctx, cx - 31 - hw, baseY + 12, 14, 32, hairMid);
+      hd(ctx, cx - 28 - hw, baseY + 18, 6, 20, pal.hairAccent);
+      hd(ctx, cx - 26 - hw, baseY + 14, 3, 10, hairLight);
     } else {
-      hd(ctx, cx - 12 - Math.round(hw * 0.6), baseY + 7, 24, 20, hairDark);
-      hd(ctx, cx - 10 - Math.round(hw * 0.4), baseY + 8, 20, 17, pal.hair);
+      hd(ctx, cx - 25 - Math.round(hw * 0.65), baseY + 14, 50, 42, hairDark);
+      hd(ctx, cx - 22 - Math.round(hw * 0.45), baseY + 16, 44, 36, hairMid);
+      hd(ctx, cx - 16 - Math.round(hw * 0.3), baseY + 22, 8, 22, hairLight);
+      hd(ctx, cx + 10 - Math.round(hw * 0.3), baseY + 24, 6, 20, pal.hairAccent);
     }
   }
 
-  // --- 3. Animated Legs & Armored Boots (High-Density 8-Phase Stride!) ---
-  const legBaseY = 44 + Math.round(bobY * 0.4);
+  // --- 4. Animated Legs, Thigh Armor & Knee-High Armored Boots ---
+  const legBaseY = 88 + Math.round(bobY * 0.45);
   // Left leg
-  hd(ctx, cx - 7 + leftLegX, legBaseY + leftLegY, 5, 7, armorDark);
-  hd(ctx, cx - 7 + leftLegX, legBaseY + 6 + leftLegY, 6, 5, '#2b1e19');
-  hd(ctx, cx - 6 + leftLegX, legBaseY + 6 + leftLegY, 4, 2, pal.trim);
+  hd(ctx, cx - 14 + leftLegX, legBaseY + leftLegY, 10, 14, armorDeep);
+  hd(ctx, cx - 12 + leftLegX, legBaseY + leftLegY, 6, 12, armorDark);
+  hd(ctx, cx - 15 + leftLegX, legBaseY + 12 + leftLegY, 12, 12, '#241a18');
+  hd(ctx, cx - 13 + leftLegX, legBaseY + 12 + leftLegY, 8, 4, pal.trim);
+  hd(ctx, cx - 13 + leftLegX, legBaseY + 18 + leftLegY, 8, 4, '#3d2c26');
   // Right leg
-  hd(ctx, cx + 2 + rightLegX, legBaseY + rightLegY, 5, 7, armorDark);
-  hd(ctx, cx + 2 + rightLegX, legBaseY + 6 + rightLegY, 6, 5, '#3b2922');
-  hd(ctx, cx + 3 + rightLegX, legBaseY + 6 + rightLegY, 4, 2, pal.trim);
+  hd(ctx, cx + 4 + rightLegX, legBaseY + rightLegY, 10, 14, armorDeep);
+  hd(ctx, cx + 6 + rightLegX, legBaseY + rightLegY, 6, 12, armorDark);
+  hd(ctx, cx + 3 + rightLegX, legBaseY + 12 + rightLegY, 12, 12, '#2d201c');
+  hd(ctx, cx + 5 + rightLegX, legBaseY + 12 + rightLegY, 8, 4, pal.trim);
+  hd(ctx, cx + 5 + rightLegX, legBaseY + 18 + rightLegY, 8, 4, '#4a362e');
 
-  // --- 4. Torso, Armored Cuirass / Gown, Shoulder Pauldrons & Belt ---
-  hd(ctx, cx - 9, baseY + 17, 18, 16, armorDark);
-  hd(ctx, cx - 8, baseY + 18, 16, 13, armorMid);
-  // Chest highlight & central emblem
-  hd(ctx, cx - 5, baseY + 19, 10, 7, armorHi);
-  hd(ctx, cx - 2, baseY + 20, 4, 4, pal.trim);
-  // Skirt / Coat-tails over thighs
-  hd(ctx, cx - 10, baseY + 31, 20, 5, armorMid);
-  hd(ctx, cx - 9, baseY + 34, 18, 2, pal.trim);
-  // Ornate Belt & Buckle
-  hd(ctx, cx - 9, baseY + 29, 18, 3, '#3b2314');
-  hd(ctx, cx - 2, baseY + 29, 4, 3, '#f6e05e');
-  // Detailed Pauldrons / Mantle
-  hd(ctx, cx - 12, baseY + 17, 6, 6, armorHi);
-  hd(ctx, cx - 12, baseY + 17, 6, 2, pal.trim);
-  hd(ctx, cx + 6, baseY + 17, 6, 6, armorHi);
-  hd(ctx, cx + 6, baseY + 17, 6, 2, pal.trim);
+  // --- 5. Layered Torso, Cuirass / Gown, Collar Lapels, Sash & Pauldrons ---
+  hd(ctx, cx - 18, baseY + 34, 36, 33, armorDeep);
+  hd(ctx, cx - 16, baseY + 36, 32, 27, armorMid);
+  // Breastplate / Corset highlight panel
+  hd(ctx, cx - 11, baseY + 38, 22, 15, armorHi);
+  hd(ctx, cx - 7, baseY + 40, 14, 8, shadeHex(armorHi, 1.15));
+  // Central Chest Gemstone / Crest Emblem
+  hd(ctx, cx - 4, baseY + 41, 8, 8, pal.trim);
+  hd(ctx, cx - 2, baseY + 43, 4, 4, '#ffffff');
+  // Pleated Skirt / Coat-tails over waist
+  hd(ctx, cx - 21, baseY + 62, 42, 12, armorDark);
+  hd(ctx, cx - 18, baseY + 63, 36, 9, armorMid);
+  hd(ctx, cx - 4, baseY + 63, 8, 10, armorHi);
+  hd(ctx, cx - 19, baseY + 71, 38, 3, pal.trim);
+  // Ornate Belt & Golden Buckle
+  hd(ctx, cx - 18, baseY + 58, 36, 6, '#362114');
+  hd(ctx, cx - 18, baseY + 58, 36, 2, '#5c3a21');
+  hd(ctx, cx - 5, baseY + 57, 10, 8, '#e2b857');
+  hd(ctx, cx - 3, baseY + 59, 6, 4, pal.eye);
+  // Layered Shoulder Pauldrons / Royal Mantle
+  hd(ctx, cx - 25, baseY + 34, 12, 12, armorDark);
+  hd(ctx, cx - 24, baseY + 35, 10, 9, armorHi);
+  hd(ctx, cx - 25, baseY + 34, 12, 3, pal.trim);
+  hd(ctx, cx + 13, baseY + 34, 12, 12, armorDark);
+  hd(ctx, cx + 14, baseY + 35, 10, 9, armorHi);
+  hd(ctx, cx + 13, baseY + 34, 12, 3, pal.trim);
 
-  // --- 5. Animated Arms & Gauntlets ---
+  // --- 6. Articulated Arms, Bracers & Hands ---
   // Back arm
-  hd(ctx, cx - 11 + leftArmX, baseY + 22 + leftArmY, 4, 8, armorDark);
-  hd(ctx, cx - 11 + leftArmX, baseY + 28 + leftArmY, 4, 3, pal.skin);
+  hd(ctx, cx - 22 + leftArmX, baseY + 44 + leftArmY, 8, 16, armorDark);
+  hd(ctx, cx - 22 + leftArmX, baseY + 54 + leftArmY, 8, 4, pal.trim);
+  hd(ctx, cx - 21 + leftArmX, baseY + 58 + leftArmY, 7, 6, skinMid);
   // Front weapon arm
-  hd(ctx, cx + 7 + rightArmX, baseY + 22 + rightArmY, 4, 8, armorHi);
-  hd(ctx, cx + 7 + rightArmX, baseY + 28 + rightArmY, 4, 3, pal.skin);
+  hd(ctx, cx + 14 + rightArmX, baseY + 44 + rightArmY, 8, 16, armorHi);
+  hd(ctx, cx + 14 + rightArmX, baseY + 54 + rightArmY, 8, 4, pal.trim);
+  hd(ctx, cx + 15 + rightArmX, baseY + 58 + rightArmY, 7, 6, skinHi);
 
-  // --- 6. High-Definition Anime Head, Expressive Eyes & Hair ---
-  // Neck
-  hd(ctx, cx - 3, baseY + 14, 6, 4, skinDark);
-  // Face silhouette (16x15 HD pixels!)
-  hd(ctx, cx - 8, baseY + 2, 16, 13, pal.skin);
-  hd(ctx, cx - 6, baseY + 14, 12, 2, skinDark);
-  // Subtle anime blush
-  hd(ctx, cx - 6, baseY + 11, 2, 1, '#fda4af');
-  hd(ctx, cx + 5, baseY + 11, 2, 1, '#fda4af');
+  // --- 7. High-Resolution Anime Head (34x30 pixels!), Twin-Highlight Eyes & Layered Hair ---
+  // Neck + Collarbone shadow
+  hd(ctx, cx - 6, baseY + 29, 12, 7, skinDark);
+  hd(ctx, cx - 5, baseY + 30, 10, 4, skinMid);
+  // Face sculpt (soft chin taper)
+  hd(ctx, cx - 16, baseY + 5, 32, 23, skinMid);
+  hd(ctx, cx - 14, baseY + 26, 28, 4, skinMid);
+  hd(ctx, cx - 10, baseY + 29, 20, 2, skinDark);
+  hd(ctx, cx - 12, baseY + 8, 24, 12, skinHi);
+  // Soft cheek blush
+  hd(ctx, cx - 13, baseY + 22, 5, 2, '#fda4af88');
+  hd(ctx, cx + 9, baseY + 22, 5, 2, '#fda4af88');
+  // Delicate anime mouth
+  hd(ctx, cx - 3, baseY + 25, 6, 2, '#c57b72');
 
-  // Expressive Eyes (blink on idle frame 3!)
+  // Expressive Twin-Highlight Anime Eyes (blink on idle frame 3!)
   if (blink) {
-    hd(ctx, cx - 5, baseY + 9, 4, 1, '#1e1b2e');
-    hd(ctx, cx + 2, baseY + 9, 4, 1, '#1e1b2e');
+    hd(ctx, cx - 11, baseY + 18, 9, 2, '#1c172b');
+    hd(ctx, cx + 3, baseY + 18, 9, 2, '#1c172b');
   } else {
-    // Left eye
-    hd(ctx, cx - 5, baseY + 7, 4, 4, '#ffffff');
-    hd(ctx, cx - 4, baseY + 7, 3, 4, pal.eye);
-    hd(ctx, cx - 4, baseY + 7, 1, 1, '#ffffff');
-    hd(ctx, cx - 5, baseY + 6, 4, 1, '#1a1525');
+    // Left eye (9x9 pixel sculpt!)
+    hd(ctx, cx - 11, baseY + 13, 9, 9, '#ffffff');
+    hd(ctx, cx - 10, baseY + 14, 7, 8, pal.eye);
+    hd(ctx, cx - 9, baseY + 15, 5, 5, eyeDeep);
+    hd(ctx, cx - 9, baseY + 14, 3, 3, '#ffffff'); // Main specular glint
+    hd(ctx, cx - 6, baseY + 19, 2, 2, '#fef08a'); // Secondary iris shimmer
+    hd(ctx, cx - 12, baseY + 12, 10, 2, '#181326'); // Upper lash
     // Right eye
-    hd(ctx, cx + 2, baseY + 7, 4, 4, '#ffffff');
-    hd(ctx, cx + 3, baseY + 7, 3, 4, pal.eye);
-    hd(ctx, cx + 3, baseY + 7, 1, 1, '#ffffff');
-    hd(ctx, cx + 2, baseY + 6, 4, 1, '#1a1525');
+    hd(ctx, cx + 3, baseY + 13, 9, 9, '#ffffff');
+    hd(ctx, cx + 4, baseY + 14, 7, 8, pal.eye);
+    hd(ctx, cx + 5, baseY + 15, 5, 5, eyeDeep);
+    hd(ctx, cx + 5, baseY + 14, 3, 3, '#ffffff');
+    hd(ctx, cx + 8, baseY + 19, 2, 2, '#fef08a');
+    hd(ctx, cx + 3, baseY + 12, 10, 2, '#181326');
 
-    // Special hero eye accents: Strategist glasses / Inquisitor glowing golden truth eye!
     if (pal.style === 'strategist') {
-      hd(ctx, cx - 6, baseY + 7, 5, 1, '#eab308');
-      hd(ctx, cx + 1, baseY + 7, 5, 1, '#eab308');
-      hd(ctx, cx - 1, baseY + 8, 2, 1, '#eab308');
+      // Refined golden-rimmed spectacles
+      hd(ctx, cx - 13, baseY + 13, 12, 2, '#e2b857');
+      hd(ctx, cx - 13, baseY + 21, 12, 2, '#e2b857');
+      hd(ctx, cx + 2, baseY + 13, 12, 2, '#e2b857');
+      hd(ctx, cx + 2, baseY + 21, 12, 2, '#e2b857');
+      hd(ctx, cx - 1, baseY + 16, 3, 2, '#e2b857');
     } else if (pal.style === 'inquisitor') {
-      hd(ctx, cx + 1, baseY + 6, 6, 6, 'rgba(255,245,112,0.45)');
-      hd(ctx, cx + 3, baseY + 8, 2, 2, '#ffffff');
+      // Glowing golden truth crest eye
+      hd(ctx, cx + 2, baseY + 11, 12, 12, 'rgba(255,245,112,0.45)');
+      hd(ctx, cx + 6, baseY + 15, 4, 4, '#ffffff');
     }
   }
 
-  // Front Hair Crown, Layered Bangs & Highlight Streaks
-  hd(ctx, cx - 10, baseY - 2, 20, 7, pal.hair);
-  hd(ctx, cx - 9, baseY - 3, 18, 3, hairLight);
-  hd(ctx, cx - 10, baseY + 2, 4, 10, pal.hair);
-  hd(ctx, cx + 6, baseY + 2, 4, 10, pal.hair);
-  // Stylized jagged anime bangs
-  hd(ctx, cx - 7, baseY + 3, 3, 4, pal.hair);
-  hd(ctx, cx - 3, baseY + 2, 3, 5, pal.hair);
-  hd(ctx, cx + 1, baseY + 3, 3, 4, pal.hair);
-  hd(ctx, cx + 4, baseY + 2, 3, 4, pal.hair);
-  // Colored hair accent streak
-  hd(ctx, cx - 2, baseY - 1, 2, 6, pal.hairAccent);
-  hd(ctx, cx + 5, baseY + 1, 2, 5, pal.hairAccent);
+  // Front Hair Crown, Specular Halo Band, Detailed Anime Bangs & Streaks
+  hd(ctx, cx - 20, baseY - 4, 40, 14, hairMid);
+  hd(ctx, cx - 18, baseY - 7, 36, 7, hairLight);
+  hd(ctx, cx - 14, baseY - 3, 28, 3, '#ffffff48'); // Anime hair specular sheen halo!
+  // Framing side locks
+  hd(ctx, cx - 21, baseY + 4, 8, 22, hairDark);
+  hd(ctx, cx - 19, baseY + 5, 6, 20, hairMid);
+  hd(ctx, cx + 13, baseY + 4, 8, 22, hairDark);
+  hd(ctx, cx + 13, baseY + 5, 6, 20, hairMid);
+  // Multi-strand tapered anime bangs
+  hd(ctx, cx - 14, baseY + 6, 6, 9, hairMid);
+  hd(ctx, cx - 7, baseY + 5, 6, 11, hairMid);
+  hd(ctx, cx + 1, baseY + 6, 6, 10, hairMid);
+  hd(ctx, cx + 8, baseY + 5, 6, 9, hairMid);
+  // Vibrant signature hair accent streaks
+  hd(ctx, cx - 5, baseY - 2, 4, 13, pal.hairAccent);
+  hd(ctx, cx + 10, baseY + 2, 4, 11, pal.hairAccent);
 
-  // --- 7. Iconic Hero Headgear (Valkyrie wings, Witch hat, Goggles, Priestess hood/crown!) ---
+  // --- 8. Detailed Hero Headgear (Valkyrie wings, Starry Witch Hat, Brass Goggles, Tiara) ---
   if (pal.style === 'valkyrie') {
-    hd(ctx, cx - 12, baseY - 4, 4, 6, '#f8fafc');
-    hd(ctx, cx - 10, baseY - 2, 3, 4, '#d4af37');
-    hd(ctx, cx + 8, baseY - 4, 4, 6, '#f8fafc');
-    hd(ctx, cx + 7, baseY - 2, 3, 4, '#d4af37');
+    hd(ctx, cx - 25, baseY - 9, 8, 13, '#f8fafc');
+    hd(ctx, cx - 22, baseY - 5, 6, 8, '#d4af37');
+    hd(ctx, cx + 17, baseY - 9, 8, 13, '#f8fafc');
+    hd(ctx, cx + 16, baseY - 5, 6, 8, '#d4af37');
   } else if (pal.style === 'witch') {
-    // Wide-brimmed starry amethyst witch hat!
-    hd(ctx, cx - 15, baseY - 2, 30, 3, '#2e1065');
-    hd(ctx, cx - 14, baseY - 1, 28, 1, '#facc15');
-    hd(ctx, cx - 9, baseY - 8, 18, 6, '#3b0764');
-    hd(ctx, cx - 5, baseY - 12, 11, 5, '#4c1d95');
-    hd(ctx, cx - 1, baseY - 10, 3, 2, '#fde047');
+    hd(ctx, cx - 31, baseY - 4, 62, 6, '#2e1065');
+    hd(ctx, cx - 29, baseY - 2, 58, 2, '#facc15');
+    hd(ctx, cx - 18, baseY - 15, 36, 12, '#3b0764');
+    hd(ctx, cx - 11, baseY - 23, 22, 10, '#4c1d95');
+    hd(ctx, cx - 4, baseY - 20, 6, 4, '#fde047');
   } else if (pal.style === 'goggles') {
-    hd(ctx, cx - 8, baseY + 1, 16, 3, '#78350f');
-    hd(ctx, cx - 7, baseY, 5, 4, '#f59e0b');
-    hd(ctx, cx - 6, baseY + 1, 3, 2, '#38bdf8');
-    hd(ctx, cx + 2, baseY, 5, 4, '#f59e0b');
-    hd(ctx, cx + 3, baseY + 1, 3, 2, '#38bdf8');
+    hd(ctx, cx - 17, baseY + 1, 34, 6, '#78350f');
+    hd(ctx, cx - 15, baseY - 1, 11, 9, '#f59e0b');
+    hd(ctx, cx - 13, baseY + 1, 7, 5, '#38bdf8');
+    hd(ctx, cx - 12, baseY + 2, 3, 2, '#ffffff');
+    hd(ctx, cx + 4, baseY - 1, 11, 9, '#f59e0b');
+    hd(ctx, cx + 6, baseY + 1, 7, 5, '#38bdf8');
+    hd(ctx, cx + 7, baseY + 2, 3, 2, '#ffffff');
   } else if (pal.style === 'priestess' || pal.style === 'dancer') {
-    hd(ctx, cx - 8, baseY - 2, 16, 2, '#eab308');
-    hd(ctx, cx - 1, baseY - 4, 3, 3, pal.eye);
+    hd(ctx, cx - 16, baseY - 4, 32, 4, '#eab308');
+    hd(ctx, cx - 3, baseY - 8, 6, 6, pal.eye);
+    hd(ctx, cx - 1, baseY - 7, 2, 2, '#ffffff');
   }
 
-  // --- 8. Attack / Cast Kinetic Energy Aura (Frames 12..15) ---
+  // --- 9. Attack / Cast Kinetic Energy Aura (Frames 12..15) ---
   if (atkGlow > 0) {
     ctx.save();
-    ctx.globalAlpha = atkGlow * 0.65;
-    hd(ctx, cx + 8 + rightArmX, baseY + 20 + rightArmY, 6, 12, pal.trim);
-    hd(ctx, cx + 10 + rightArmX, baseY + 22 + rightArmY, 3, 8, '#ffffff');
+    ctx.globalAlpha = atkGlow * 0.72;
+    hd(ctx, cx + 16 + rightArmX, baseY + 40 + rightArmY, 12, 24, pal.trim);
+    hd(ctx, cx + 19 + rightArmX, baseY + 44 + rightArmY, 6, 16, '#ffffff');
     ctx.restore();
   }
 }
@@ -513,9 +564,9 @@ export function getHeroFrameSprite(ultId, frameIdx = 0, colorIdx = 0) {
     const pal = (ultId && ULTIMATE_MAP[ultId]?.palette) || FALLBACK_PALETTES[(colorIdx || 0) % FALLBACK_PALETTES.length];
     frames = new Array(16);
     for (let i = 0; i < 16; i++) {
-      const { c, ctx } = createCanvas(64);
-      drawHdHeroFrame(ctx, pal, i);
-      frames[i] = outlineCanvas(c, 1, '#0c0914');
+      const { c, ctx } = createCanvas(128);
+      drawKeyVisualHeroFrame(ctx, ultId, pal, i);
+      frames[i] = outlineCanvas(c, 1, '#0b0914');
     }
     heroFrameCache.set(key, frames);
   }
@@ -708,6 +759,182 @@ export function initAllPixelSprites() {
     hd(ctx, 40, 12, 10, 14, '#e2e8f0');
     hd(ctx, 20, 40, 24, 5, '#d97706');
     hd(ctx, 29, 39, 6, 7, '#fde047');
+  }, 64, true, true, 1, true);
+
+  // Bespoke Crisp 64x64 HD UI / Stat / Action-Bar Icons (Replaces tiny/grey baked Minecraft icons!)
+  registerProceduralSprite('eff_shield', (ctx) => {
+    // Gleaming Sapphire & Champagne-Gold Kite Shield (DEF)
+    hd(ctx, 13, 10, 38, 26, '#c8a654');
+    hd(ctx, 17, 14, 30, 22, '#2563eb');
+    hd(ctx, 17, 36, 30, 10, '#c8a654');
+    hd(ctx, 21, 36, 22, 8, '#1d4ed8');
+    hd(ctx, 23, 46, 18, 8, '#c8a654');
+    hd(ctx, 26, 46, 12, 5, '#1e40af');
+    hd(ctx, 29, 54, 6, 4, '#c8a654');
+    hd(ctx, 20, 16, 12, 14, '#60a5fa');
+    hd(ctx, 29, 14, 6, 32, '#f4e2b8');
+    hd(ctx, 19, 25, 26, 5, '#f4e2b8');
+    hd(ctx, 22, 17, 4, 4, '#ffffff');
+  }, 64, true, true, 1, true);
+
+  registerProceduralSprite('cat_shield', (ctx) => {
+    // Ornate Steel & Gold Paladin Guard Shield (F Block / Party Seat)
+    hd(ctx, 12, 9, 40, 28, '#d9be83');
+    hd(ctx, 16, 13, 32, 22, '#334155');
+    hd(ctx, 16, 35, 32, 10, '#d9be83');
+    hd(ctx, 20, 35, 24, 8, '#1e293b');
+    hd(ctx, 23, 45, 18, 8, '#d9be83');
+    hd(ctx, 27, 45, 10, 5, '#0f172a');
+    hd(ctx, 29, 53, 6, 4, '#d9be83');
+    hd(ctx, 19, 15, 12, 16, '#64748b');
+    hd(ctx, 27, 20, 10, 14, '#38bdf8');
+    hd(ctx, 29, 22, 5, 7, '#e0f2fe');
+  }, 64, true, true, 1, true);
+
+  registerProceduralSprite('eff_sword', (ctx) => {
+    // Blazing Crimson-Gold Greatsword Blade (STR / Y Auto / Lv)
+    for (let i = 0; i < 26; i++) {
+      hd(ctx, 20 + i, 38 - i, 7, 7, '#e2e8f0');
+      hd(ctx, 22 + i, 36 - i, 4, 4, '#ffffff');
+      hd(ctx, 19 + i, 40 - i, 5, 4, '#f97316');
+    }
+    hd(ctx, 43, 10, 9, 9, '#ffffff');
+    hd(ctx, 14, 34, 18, 5, '#d9be83');
+    hd(ctx, 22, 32, 5, 18, '#d9be83');
+    for (let i = 0; i < 10; i++) hd(ctx, 10 + i, 50 - i, 5, 5, '#7c2d12');
+    hd(ctx, 8, 50, 7, 7, '#f59e0b');
+  }, 64, true, true, 1, true);
+
+  registerProceduralSprite('cat_weapon', (ctx) => {
+    // Crossed Gilded Longswords (Armory / E Skill / Tab Backpack)
+    for (let i = 0; i < 28; i++) {
+      hd(ctx, 14 + i, 44 - i, 6, 6, '#cbd5e1');
+      hd(ctx, 16 + i, 42 - i, 3, 3, '#ffffff');
+      hd(ctx, 44 - i, 44 - i, 6, 6, '#94a3b8');
+      hd(ctx, 44 - i, 42 - i, 3, 3, '#f8fafc');
+    }
+    hd(ctx, 11, 39, 13, 5, '#d9be83');
+    hd(ctx, 40, 39, 13, 5, '#d9be83');
+    hd(ctx, 8, 48, 8, 8, '#e0b84e');
+    hd(ctx, 48, 48, 8, 8, '#e0b84e');
+    hd(ctx, 28, 26, 8, 8, '#f4e2b8');
+  }, 64, true, true, 1, true);
+
+  registerProceduralSprite('cat_mana', (ctx) => {
+    // Luminous Sapphire Arcane Mana Crystal (Mana Bar / Six-Stats)
+    hd(ctx, 26, 7, 12, 10, '#38bdf8');
+    hd(ctx, 20, 15, 24, 16, '#0284c7');
+    hd(ctx, 15, 25, 34, 14, '#0369a1');
+    hd(ctx, 20, 39, 24, 10, '#0284c7');
+    hd(ctx, 26, 49, 12, 8, '#0c4a6e');
+    hd(ctx, 22, 16, 12, 22, '#7dd3fc');
+    hd(ctx, 25, 19, 6, 14, '#e0f2fe');
+    hd(ctx, 27, 21, 3, 6, '#ffffff');
+  }, 64, true, true, 1, true);
+
+  registerProceduralSprite('hud_ult', (ctx) => {
+    // Radiant Champagne-Gold Astral Ultimate Star Crest ([Q] / Ultimates Tab)
+    hd(ctx, 28, 6, 8, 52, '#f4e2b8');
+    hd(ctx, 6, 28, 52, 8, '#f4e2b8');
+    hd(ctx, 22, 18, 20, 28, '#eab308');
+    hd(ctx, 18, 22, 28, 20, '#eab308');
+    hd(ctx, 24, 24, 16, 16, '#fef08a');
+    hd(ctx, 28, 28, 8, 8, '#ffffff');
+    // 4 diagonal rays
+    hd(ctx, 14, 14, 8, 8, '#d9be83');
+    hd(ctx, 42, 14, 8, 8, '#d9be83');
+    hd(ctx, 14, 42, 8, 8, '#d9be83');
+    hd(ctx, 42, 42, 8, 8, '#d9be83');
+  }, 64, true, true, 1, true);
+
+  registerProceduralSprite('cat_perk', (ctx) => {
+    // Gilded Emerald-Gold Arcane Grimoire Tome (K Perks)
+    hd(ctx, 13, 10, 38, 44, '#1e3a4c');
+    hd(ctx, 17, 13, 30, 38, '#285269');
+    hd(ctx, 13, 10, 7, 44, '#b89444');
+    hd(ctx, 13, 10, 38, 4, '#e6cc8a');
+    hd(ctx, 13, 50, 38, 4, '#e6cc8a');
+    hd(ctx, 47, 10, 4, 44, '#e6cc8a');
+    hd(ctx, 27, 20, 10, 22, '#6ee7b7');
+    hd(ctx, 22, 26, 20, 10, '#6ee7b7');
+    hd(ctx, 29, 28, 6, 6, '#ffffff');
+  }, 64, true, true, 1, true);
+
+  registerProceduralSprite('cat_support', (ctx) => {
+    // Precision Brass & Champagne Astrolabe Gear (Keybinds Settings)
+    hd(ctx, 26, 8, 12, 48, '#d9be83');
+    hd(ctx, 8, 26, 48, 12, '#d9be83');
+    hd(ctx, 14, 14, 36, 36, '#b89444');
+    hd(ctx, 18, 18, 28, 28, '#f4e2b8');
+    hd(ctx, 24, 24, 16, 16, '#132833');
+    hd(ctx, 28, 28, 8, 8, '#67cde8');
+  }, 64, true, true, 1, true);
+
+  registerProceduralSprite('cat_healing', (ctx) => {
+    // Luminous Emerald Restoration Cross (Healing / Regen)
+    hd(ctx, 22, 10, 20, 44, '#16a34a');
+    hd(ctx, 10, 22, 44, 20, '#16a34a');
+    hd(ctx, 25, 13, 14, 38, '#4ade80');
+    hd(ctx, 13, 25, 38, 14, '#4ade80');
+    hd(ctx, 27, 18, 6, 16, '#dcfce7');
+    hd(ctx, 18, 27, 16, 6, '#dcfce7');
+  }, 64, true, true, 1, true);
+
+  registerProceduralSprite('ico_arrow_buff', (ctx) => {
+    // Crisp Cyan-Gold Precision Targeting Reticle (T Auto-Aim)
+    hd(ctx, 14, 14, 36, 5, '#67cde8');
+    hd(ctx, 14, 45, 36, 5, '#67cde8');
+    hd(ctx, 14, 14, 5, 36, '#67cde8');
+    hd(ctx, 45, 14, 5, 36, '#67cde8');
+    hd(ctx, 29, 6, 6, 16, '#f4e2b8');
+    hd(ctx, 29, 42, 6, 16, '#f4e2b8');
+    hd(ctx, 6, 29, 16, 6, '#f4e2b8');
+    hd(ctx, 42, 29, 16, 6, '#f4e2b8');
+    hd(ctx, 28, 28, 8, 8, '#ef4444');
+    hd(ctx, 30, 30, 4, 4, '#ffffff');
+  }, 64, true, true, 1, true);
+
+  registerProceduralSprite('ico_gold', (ctx) => {
+    // Gleaming Royal Gold Sovereign Coin
+    hd(ctx, 16, 10, 32, 44, '#b45309');
+    hd(ctx, 10, 16, 44, 32, '#b45309');
+    hd(ctx, 16, 14, 32, 36, '#eab308');
+    hd(ctx, 14, 16, 36, 32, '#eab308');
+    hd(ctx, 19, 17, 26, 30, '#facc15');
+    hd(ctx, 28, 20, 8, 24, '#fef08a');
+    hd(ctx, 23, 25, 18, 14, '#ca8a04');
+    hd(ctx, 27, 27, 10, 10, '#fef9c3');
+  }, 64, true, true, 1, true);
+
+  registerProceduralSprite('cat_spell', (ctx) => {
+    // Luminous Amethyst Arcane Spell Scroll & Rune Orb
+    hd(ctx, 14, 12, 36, 40, '#7c3aed');
+    hd(ctx, 18, 16, 28, 32, '#a855f7');
+    hd(ctx, 12, 10, 40, 6, '#e0bc60');
+    hd(ctx, 12, 48, 40, 6, '#e0bc60');
+    hd(ctx, 24, 22, 16, 20, '#e9d5ff');
+    hd(ctx, 29, 26, 6, 12, '#ffffff');
+  }, 64, true, true, 1, true);
+
+  registerProceduralSprite('cat_ability', (ctx) => {
+    // Faceted Cyan-Gold Unique Relic Prism
+    hd(ctx, 24, 8, 16, 10, '#f4e2b8');
+    hd(ctx, 16, 18, 32, 14, '#38bdf8');
+    hd(ctx, 12, 26, 40, 12, '#0284c7');
+    hd(ctx, 18, 38, 28, 10, '#38bdf8');
+    hd(ctx, 24, 48, 16, 8, '#d9be83');
+    hd(ctx, 24, 20, 12, 18, '#e0f2fe');
+    hd(ctx, 27, 23, 5, 8, '#ffffff');
+  }, 64, true, true, 1, true);
+
+  registerProceduralSprite('cat_gadget', (ctx) => {
+    // Brass & Amber Tactical Alchemist Orb
+    hd(ctx, 24, 8, 16, 8, '#d9be83');
+    hd(ctx, 16, 18, 32, 34, '#b45309');
+    hd(ctx, 12, 24, 40, 22, '#ea580c');
+    hd(ctx, 18, 22, 28, 26, '#f97316');
+    hd(ctx, 22, 25, 12, 12, '#fef08a');
+    hd(ctx, 24, 27, 5, 5, '#ffffff');
   }, 64, true, true, 1, true);
 
   registerProceduralSprite('wpn_great_bow', (ctx) => {
@@ -1113,161 +1340,393 @@ export function initAllPixelSprites() {
     p(ctx, 14, 6, 4, 5, '#fff570');
   });
 
-  // 5. MONSTERS (64x64)
+  // 5. TRUE NATIVE 64x64 HD MONSTERS (scale=1 high-density pixel art!)
   const slimes = [
-    { key: 'slime_water', c1: '#36d6ff', c2: '#ebf8ff' },
-    { key: 'slime_earth', c1: '#68d391', c2: '#c6f6d5' },
-    { key: 'slime_fire',  c1: '#ff4d36', c2: '#fbd38d' }
+    { key: 'slime_water', c0: '#1a85b8', c1: '#36d6ff', c2: '#b3f0ff', core: '#0d4f73' },
+    { key: 'slime_earth', c0: '#276749', c1: '#48bb78', c2: '#c6f6d5', core: '#1c4532' },
+    { key: 'slime_fire',  c0: '#b91c1c', c1: '#ff4d36', c2: '#fde68a', core: '#7f1d1d' }
   ];
   for (const s of slimes) {
     registerProceduralSprite(s.key, (ctx) => {
-      p(ctx, 6, 14, 20, 12, s.c1);
-      p(ctx, 9, 10, 14, 5, s.c1);
-      p(ctx, 9, 12, 6, 3, s.c2);
-      p(ctx, 11, 18, 3, 3, '#1a202c');
-      p(ctx, 18, 18, 3, 3, '#1a202c');
-    }, 64, true, false);
+      hd(ctx, 10, 32, 44, 22, s.c0);
+      hd(ctx, 12, 24, 40, 26, s.c1);
+      hd(ctx, 17, 17, 30, 12, s.c1);
+      hd(ctx, 22, 14, 20, 6, s.c2);
+      // Translucent inner core & glossy highlight bubbles
+      hd(ctx, 20, 30, 24, 14, s.core);
+      hd(ctx, 17, 21, 10, 6, s.c2);
+      hd(ctx, 19, 22, 4, 3, '#ffffff');
+      hd(ctx, 41, 28, 4, 4, s.c2);
+      // Expressive glowing eyes
+      hd(ctx, 21, 34, 6, 7, '#0f172a');
+      hd(ctx, 22, 35, 2, 2, '#ffffff');
+      hd(ctx, 37, 34, 6, 7, '#0f172a');
+      hd(ctx, 38, 35, 2, 2, '#ffffff');
+    }, 64, true, false, 1);
   }
-  registerProceduralSprite('mob_goblin', (ctx) => {
-    p(ctx, 10, 14, 12, 11, '#744210');
-    p(ctx, 9, 6, 14, 9, '#48bb78');
-    p(ctx, 5, 8, 4, 3, '#48bb78');
-    p(ctx, 23, 8, 4, 3, '#48bb78');
-    p(ctx, 12, 9, 2, 2, '#e53e3e');
-    p(ctx, 18, 9, 2, 2, '#e53e3e');
-    p(ctx, 22, 12, 4, 10, '#a0aec0');
-  }, 64, true, false);
-  registerProceduralSprite('mob_wind_sprite', (ctx) => {
-    p(ctx, 9, 8, 14, 14, '#55ff66');
-    p(ctx, 4, 11, 24, 6, '#9ae6b4');
-    p(ctx, 12, 12, 3, 3, '#1a202c');
-    p(ctx, 17, 12, 3, 3, '#1a202c');
-  }, 64, true, false);
-  registerProceduralSprite('mob_skeleton_mage', (ctx) => {
-    p(ctx, 9, 13, 14, 14, '#553c9a');
-    p(ctx, 11, 5, 10, 9, '#edf2f7');
-    p(ctx, 13, 8, 2, 2, '#9b4dff');
-    p(ctx, 17, 8, 2, 2, '#9b4dff');
-    p(ctx, 24, 6, 3, 20, '#805ad5');
-    p(ctx, 23, 4, 5, 5, '#ff4d36');
-  }, 64, true, false);
-  registerProceduralSprite('mob_golem', (ctx) => {
-    p(ctx, 6, 8, 20, 18, '#718096');
-    p(ctx, 3, 11, 6, 13, '#4a5568');
-    p(ctx, 23, 11, 6, 13, '#4a5568');
-    p(ctx, 11, 11, 4, 3, '#ba6630');
-    p(ctx, 17, 11, 4, 3, '#ba6630');
-    p(ctx, 13, 16, 6, 6, '#ecc94b');
-  }, 64, true, false);
-  registerProceduralSprite('mob_lux_sentinel', (ctx) => {
-    p(ctx, 9, 7, 14, 19, '#ecc94b');
-    p(ctx, 4, 9, 24, 6, '#fff570');
-    p(ctx, 13, 11, 6, 6, '#ffffff');
-  }, 64, true, false);
-  registerProceduralSprite('mob_void_wraith', (ctx) => {
-    p(ctx, 8, 6, 16, 20, '#322659');
-    p(ctx, 10, 9, 12, 14, '#805ad5');
-    p(ctx, 12, 11, 3, 3, '#ff4d36');
-    p(ctx, 17, 11, 3, 3, '#ff4d36');
-  }, 64, true, false);
-  registerProceduralSprite('mob_wave_sensor', (ctx) => {
-    p(ctx, 6, 10, 20, 12, '#2b6cb0');
-    p(ctx, 9, 6, 14, 20, '#3182ce');
-    p(ctx, 4, 13, 24, 6, '#ecc94b');
-    p(ctx, 11, 11, 10, 10, '#fff570');
-    p(ctx, 14, 13, 4, 6, '#1a202c');
-    p(ctx, 15, 14, 2, 2, '#ff4d36');
-  }, 64, true, false);
 
-  // 6. EXPANDED 10 DISTINCT BOSSES (96x96 = 32x32 logical grid at scale 3)
+  registerProceduralSprite('mob_goblin', (ctx) => {
+    // Armored Savage Goblin Raider (64x64 native HD)
+    hd(ctx, 20, 44, 9, 12, '#4a250b');
+    hd(ctx, 35, 44, 9, 12, '#4a250b');
+    hd(ctx, 18, 28, 28, 20, '#5a3210');
+    hd(ctx, 21, 30, 22, 14, '#8b5a2b');
+    hd(ctx, 20, 40, 24, 4, '#2d3748');
+    hd(ctx, 29, 39, 6, 5, '#ecc94b');
+    // Head + Pointed Ears + Jagged Mohawk
+    hd(ctx, 18, 12, 28, 18, '#2f855a');
+    hd(ctx, 20, 14, 24, 15, '#48bb78');
+    hd(ctx, 8, 16, 11, 6, '#38a169');
+    hd(ctx, 45, 16, 11, 6, '#38a169');
+    hd(ctx, 22, 19, 6, 4, '#ef4444');
+    hd(ctx, 23, 20, 2, 2, '#fef08a');
+    hd(ctx, 36, 19, 6, 4, '#ef4444');
+    hd(ctx, 37, 20, 2, 2, '#fef08a');
+    // Jagged iron cleaver
+    hd(ctx, 46, 22, 8, 22, '#64748b');
+    hd(ctx, 48, 24, 5, 18, '#cbd5e0');
+    hd(ctx, 51, 24, 2, 16, '#ffffff');
+  }, 64, true, false, 1);
+
+  registerProceduralSprite('mob_wind_sprite', (ctx) => {
+    // Ethereal Gale Spirit with layered translucent wings (64x64 native HD)
+    hd(ctx, 6, 20, 52, 14, '#34d399');
+    hd(ctx, 10, 22, 44, 10, '#a7f3d0');
+    hd(ctx, 14, 16, 36, 6, '#ecfdf5');
+    hd(ctx, 19, 15, 26, 28, '#10b981');
+    hd(ctx, 22, 17, 20, 22, '#6ee7b7');
+    hd(ctx, 25, 20, 14, 14, '#d1fae5');
+    hd(ctx, 24, 25, 5, 6, '#064e3b');
+    hd(ctx, 25, 26, 2, 2, '#ffffff');
+    hd(ctx, 35, 25, 5, 6, '#064e3b');
+    hd(ctx, 36, 26, 2, 2, '#ffffff');
+    // Swirling breeze tail
+    hd(ctx, 26, 42, 12, 12, '#34d399');
+    hd(ctx, 29, 46, 6, 10, '#a7f3d0');
+  }, 64, true, false, 1);
+
+  registerProceduralSprite('mob_skeleton_mage', (ctx) => {
+    // Arcane Lich Acolyte with tattered purple hood, skull & ember staff (64x64 HD)
+    hd(ctx, 17, 26, 30, 30, '#3b0764');
+    hd(ctx, 20, 28, 24, 26, '#581c87');
+    hd(ctx, 27, 28, 10, 26, '#7e22ce');
+    hd(ctx, 26, 30, 12, 3, '#ecc94b');
+    // Detailed skull face
+    hd(ctx, 21, 9, 22, 19, '#e2e8f0');
+    hd(ctx, 23, 11, 18, 14, '#ffffff');
+    hd(ctx, 24, 16, 5, 5, '#1e1b4b');
+    hd(ctx, 25, 17, 3, 3, '#c084fc');
+    hd(ctx, 35, 16, 5, 5, '#1e1b4b');
+    hd(ctx, 36, 17, 3, 3, '#c084fc');
+    hd(ctx, 27, 24, 10, 3, '#cbd5e0');
+    // Arcane fire staff
+    hd(ctx, 48, 12, 5, 42, '#581c87');
+    hd(ctx, 49, 14, 2, 38, '#a855f7');
+    hd(ctx, 45, 6, 11, 11, '#ef4444');
+    hd(ctx, 47, 8, 7, 7, '#f6e05e');
+    hd(ctx, 49, 10, 3, 3, '#ffffff');
+  }, 64, true, false, 1);
+
+  registerProceduralSprite('mob_golem', (ctx) => {
+    // Heavy Crystal-Core Stone Golem (64x64 HD)
+    hd(ctx, 13, 14, 38, 38, '#475569');
+    hd(ctx, 16, 17, 32, 30, '#64748b');
+    hd(ctx, 20, 19, 24, 12, '#94a3b8');
+    // Massive boulder arms
+    hd(ctx, 5, 20, 12, 28, '#334155');
+    hd(ctx, 7, 22, 8, 22, '#64748b');
+    hd(ctx, 47, 20, 12, 28, '#334155');
+    hd(ctx, 49, 22, 8, 22, '#64748b');
+    // Glowing amber runes & chest core
+    hd(ctx, 21, 22, 8, 5, '#f97316');
+    hd(ctx, 35, 22, 8, 5, '#f97316');
+    hd(ctx, 25, 31, 14, 14, '#d97706');
+    hd(ctx, 28, 34, 8, 8, '#fef08a');
+    hd(ctx, 30, 36, 4, 4, '#ffffff');
+  }, 64, true, false, 1);
+
+  registerProceduralSprite('mob_lux_sentinel', (ctx) => {
+    // Radiant Golden Automaton Sentinel (64x64 HD)
+    hd(ctx, 8, 18, 48, 13, '#d97706');
+    hd(ctx, 11, 20, 42, 9, '#fef08a');
+    hd(ctx, 19, 12, 26, 40, '#b45309');
+    hd(ctx, 22, 15, 20, 34, '#f59e0b');
+    hd(ctx, 25, 18, 14, 26, '#fde68a');
+    hd(ctx, 26, 22, 12, 12, '#38bdf8');
+    hd(ctx, 28, 24, 8, 8, '#ffffff');
+  }, 64, true, false, 1);
+
+  registerProceduralSprite('mob_void_wraith', (ctx) => {
+    // Abyssal Void Wraith with jagged shadow cloak & scarlet eyes (64x64 HD)
+    hd(ctx, 14, 12, 36, 42, '#1e1b4b');
+    hd(ctx, 18, 16, 28, 32, '#4c1d95');
+    hd(ctx, 22, 20, 20, 22, '#7c3aed');
+    hd(ctx, 24, 22, 5, 6, '#ff2e2e');
+    hd(ctx, 25, 23, 2, 2, '#fef08a');
+    hd(ctx, 35, 22, 5, 6, '#ff2e2e');
+    hd(ctx, 36, 23, 2, 2, '#fef08a');
+    // Floating dark wispy tendrils
+    hd(ctx, 16, 48, 6, 10, '#312e81');
+    hd(ctx, 29, 50, 6, 10, '#4c1d95');
+    hd(ctx, 42, 48, 6, 10, '#312e81');
+  }, 64, true, false, 1);
+
+  registerProceduralSprite('mob_wave_sensor', (ctx) => {
+    // All-Seeing Astral Radar Eye Drone (64x64 HD)
+    hd(ctx, 8, 25, 48, 14, '#ca8a04');
+    hd(ctx, 11, 27, 42, 10, '#facc15');
+    hd(ctx, 14, 16, 36, 32, '#1d4ed8');
+    hd(ctx, 18, 12, 28, 40, '#2563eb');
+    hd(ctx, 20, 20, 24, 24, '#fef08a');
+    hd(ctx, 24, 24, 16, 16, '#0f172a');
+    hd(ctx, 28, 28, 8, 8, '#ef4444');
+    hd(ctx, 30, 29, 3, 3, '#ffffff');
+  }, 64, true, false, 1);
+
+  // 6. ULTRA-HD 256x256 BOSSES (All 10 Distinct Bosses — 128x128 detailed grid at 2px crisp blocks!)
+  // Helper: draws at 2x pixel blocks inside 256x256 canvas (0..127 logical coords!)
+  const bp = (ctx, x, y, w, h, color) => hd(ctx, x * 2, y * 2, w * 2, h * 2, color);
   const bossDraws = {
     boss_colossus: (ctx) => {
-      p(ctx, 5, 6, 22, 22, '#4a5568', 3);
-      p(ctx, 2, 9, 6, 16, '#2d3748', 3);
-      p(ctx, 24, 9, 6, 16, '#2d3748', 3);
-      p(ctx, 9, 3, 14, 6, '#ff4d36', 3);
-      p(ctx, 10, 12, 4, 3, '#fff570', 3);
-      p(ctx, 18, 12, 4, 3, '#fff570', 3);
-      p(ctx, 12, 18, 8, 7, '#36d6ff', 3);
+      // Ignis Crystal-Magma Colossus (256x256)
+      // Towering obsidian shoulders & molten magma crown
+      bp(ctx, 10, 32, 26, 62, '#1e293b');
+      bp(ctx, 14, 36, 18, 52, '#334155');
+      bp(ctx, 92, 32, 26, 62, '#1e293b');
+      bp(ctx, 96, 36, 18, 52, '#334155');
+      bp(ctx, 12, 40, 20, 8, '#ef4444');
+      bp(ctx, 96, 40, 20, 8, '#ef4444');
+      // Armored titan torso & legs
+      bp(ctx, 28, 24, 72, 84, '#334155');
+      bp(ctx, 34, 28, 60, 74, '#475569');
+      bp(ctx, 40, 32, 48, 36, '#64748b');
+      // Volcanic jagged crystal crown
+      bp(ctx, 38, 12, 52, 18, '#b91c1c');
+      bp(ctx, 44, 6, 12, 20, '#ff4d36');
+      bp(ctx, 58, 4, 12, 22, '#f97316');
+      bp(ctx, 72, 6, 12, 20, '#ff4d36');
+      bp(ctx, 61, 8, 6, 12, '#fef08a');
+      // Glowing molten visor eyes
+      bp(ctx, 42, 44, 16, 10, '#7f1d1d');
+      bp(ctx, 44, 46, 12, 6, '#fff570');
+      bp(ctx, 70, 44, 16, 10, '#7f1d1d');
+      bp(ctx, 72, 46, 12, 6, '#fff570');
+      // Radiant Aqua-Crystal Reactor Chest Core + magma cracks
+      bp(ctx, 46, 64, 36, 30, '#0c4a6e');
+      bp(ctx, 50, 68, 28, 22, '#36d6ff');
+      bp(ctx, 56, 72, 16, 14, '#e0f2fe');
+      bp(ctx, 60, 75, 8, 8, '#ffffff');
+      bp(ctx, 36, 84, 10, 4, '#ff4d36');
+      bp(ctx, 82, 84, 10, 4, '#ff4d36');
     },
     boss_selene: (ctx) => {
-      p(ctx, 8, 8, 16, 20, '#2a4365', 3);
-      p(ctx, 4, 10, 24, 10, '#36d6ff', 3);
-      p(ctx, 11, 4, 10, 8, '#ebf8ff', 3);
-      p(ctx, 12, 8, 3, 2, '#9b4dff', 3);
-      p(ctx, 17, 8, 3, 2, '#9b4dff', 3);
-      p(ctx, 6, 2, 20, 3, '#fff570', 3);
+      // Full-Moon Priestess Selene's Shadow (256x256)
+      // Giant luminous crescent moon halo behind head
+      bp(ctx, 24, 6, 80, 12, '#facc15');
+      bp(ctx, 28, 8, 72, 8, '#fef9c3');
+      bp(ctx, 18, 14, 14, 14, '#facc15');
+      bp(ctx, 96, 14, 14, 14, '#facc15');
+      // Billowing frost-water priestess mantle & wings
+      bp(ctx, 14, 40, 100, 42, '#0c4a6e');
+      bp(ctx, 18, 44, 92, 34, '#0284c7');
+      bp(ctx, 24, 48, 80, 26, '#36d6ff');
+      // Layered royal lunar robes
+      bp(ctx, 36, 36, 56, 78, '#1e3a5f');
+      bp(ctx, 42, 40, 44, 70, '#2a4365');
+      bp(ctx, 52, 44, 24, 64, '#38bdf8');
+      bp(ctx, 56, 48, 16, 56, '#e0f2fe');
+      // Silver-white lunar hair & face
+      bp(ctx, 42, 18, 44, 28, '#cbd5e0');
+      bp(ctx, 46, 20, 36, 24, '#f8fafc');
+      bp(ctx, 48, 30, 11, 8, '#7c3aed');
+      bp(ctx, 50, 32, 5, 4, '#e9d5ff');
+      bp(ctx, 69, 30, 11, 8, '#7c3aed');
+      bp(ctx, 71, 32, 5, 4, '#e9d5ff');
+      // Gilded lunar trim
+      bp(ctx, 36, 108, 56, 6, '#e2b857');
     },
     boss_pegasus: (ctx) => {
-      p(ctx, 4, 12, 24, 11, '#f7fafc', 3);
-      p(ctx, 2, 5, 12, 9, '#fff570', 3);
-      p(ctx, 18, 4, 9, 10, '#edf2f7', 3);
-      p(ctx, 23, 2, 4, 4, '#ecc94b', 3);
-      p(ctx, 11, 13, 10, 5, '#63b3ed', 3);
-      p(ctx, 7, 23, 4, 6, '#cbd5e0', 3);
-      p(ctx, 21, 23, 4, 6, '#cbd5e0', 3);
+      // Radiant Winged Pegasus Sovereign (256x256)
+      // Wide feathered golden-white angelic wings
+      bp(ctx, 8, 18, 52, 36, '#eab308');
+      bp(ctx, 12, 22, 44, 28, '#fef08a');
+      bp(ctx, 16, 26, 34, 20, '#ffffff');
+      bp(ctx, 68, 18, 52, 36, '#eab308');
+      bp(ctx, 72, 22, 44, 28, '#fef08a');
+      // Armored celestial stallion body
+      bp(ctx, 20, 48, 86, 42, '#cbd5e0');
+      bp(ctx, 24, 52, 78, 34, '#f8fafc');
+      bp(ctx, 42, 52, 42, 22, '#2563eb');
+      bp(ctx, 46, 56, 34, 14, '#63b3ed');
+      bp(ctx, 54, 58, 18, 10, '#facc15');
+      // Regal head, mane & golden horn
+      bp(ctx, 76, 18, 32, 38, '#e2e8f0');
+      bp(ctx, 80, 22, 24, 30, '#ffffff');
+      bp(ctx, 94, 8, 12, 16, '#f59e0b');
+      bp(ctx, 97, 10, 6, 12, '#fef08a');
+      bp(ctx, 92, 30, 8, 6, '#38bdf8');
+      // Armored hooves/legs
+      bp(ctx, 26, 88, 14, 28, '#cbd5e0');
+      bp(ctx, 26, 108, 14, 8, '#eab308');
+      bp(ctx, 84, 88, 14, 28, '#cbd5e0');
+      bp(ctx, 84, 108, 14, 8, '#eab308');
     },
     boss_muramasa: (ctx) => {
-      p(ctx, 8, 8, 16, 20, '#1a202c', 3);
-      p(ctx, 6, 4, 20, 6, '#9b4dff', 3);
-      p(ctx, 9, 2, 3, 5, '#ff4d36', 3);
-      p(ctx, 20, 2, 3, 5, '#ff4d36', 3);
-      p(ctx, 11, 10, 3, 3, '#ff4d36', 3);
-      p(ctx, 18, 10, 3, 3, '#ff4d36', 3);
-      p(ctx, 25, 4, 4, 24, '#e53e3e', 3);
+      // Demon-God Blademaster Muramasa (256x256)
+      // Towering crimson cursed katana
+      bp(ctx, 98, 10, 14, 104, '#7f1d1d');
+      bp(ctx, 101, 14, 8, 96, '#ef4444');
+      bp(ctx, 104, 18, 3, 86, '#fecaca');
+      bp(ctx, 92, 86, 26, 6, '#d4af37');
+      // Dark samurai shogun armor & violet spirit aura
+      bp(ctx, 24, 34, 74, 80, '#111827');
+      bp(ctx, 30, 38, 62, 70, '#1f2937');
+      bp(ctx, 36, 46, 50, 14, '#7f1d1d');
+      bp(ctx, 36, 66, 50, 14, '#7f1d1d');
+      bp(ctx, 34, 44, 54, 4, '#d4af37');
+      bp(ctx, 34, 64, 54, 4, '#d4af37');
+      // Demon Kabuto helm with blazing crimson horns
+      bp(ctx, 26, 18, 70, 22, '#581c87');
+      bp(ctx, 32, 22, 58, 16, '#9333ea');
+      bp(ctx, 34, 6, 12, 22, '#dc2626');
+      bp(ctx, 37, 8, 6, 16, '#fca5a5');
+      bp(ctx, 76, 6, 12, 22, '#dc2626');
+      bp(ctx, 79, 8, 6, 16, '#fca5a5');
+      // Glowing scarlet oni eyes
+      bp(ctx, 42, 40, 12, 8, '#ff2e2e');
+      bp(ctx, 45, 42, 6, 4, '#fef08a');
+      bp(ctx, 68, 40, 12, 8, '#ff2e2e');
+      bp(ctx, 71, 42, 6, 4, '#fef08a');
     },
     boss_jormungandr: (ctx) => {
-      p(ctx, 5, 16, 22, 11, '#276749', 3);
-      p(ctx, 8, 7, 16, 12, '#38a169', 3);
-      p(ctx, 10, 3, 12, 6, '#68d391', 3);
-      p(ctx, 11, 7, 3, 3, '#9b4dff', 3);
-      p(ctx, 18, 7, 3, 3, '#9b4dff', 3);
-      p(ctx, 12, 11, 2, 4, '#ffffff', 3);
-      p(ctx, 18, 11, 2, 4, '#ffffff', 3);
+      // World Serpent Jormungandr (256x256)
+      // Coiled emerald-jade serpent body with scale plates
+      bp(ctx, 16, 64, 96, 48, '#14532d');
+      bp(ctx, 22, 68, 84, 38, '#166534');
+      for (let i = 0; i < 6; i++) {
+        bp(ctx, 26 + i * 13, 74, 9, 12, '#22c55e');
+        bp(ctx, 28 + i * 13, 90, 9, 10, '#4ade80');
+      }
+      // Rising armored hood & serpent head
+      bp(ctx, 28, 28, 72, 46, '#15803d');
+      bp(ctx, 34, 32, 60, 38, '#22c55e');
+      bp(ctx, 38, 12, 52, 28, '#4ade80');
+      bp(ctx, 44, 16, 40, 18, '#86efac');
+      // Venomous violet slit eyes & razor ivory fangs
+      bp(ctx, 42, 28, 14, 12, '#581c87');
+      bp(ctx, 46, 30, 6, 8, '#e9d5ff');
+      bp(ctx, 72, 28, 14, 12, '#581c87');
+      bp(ctx, 76, 30, 6, 8, '#e9d5ff');
+      bp(ctx, 46, 44, 8, 18, '#ffffff');
+      bp(ctx, 74, 44, 8, 18, '#ffffff');
+      bp(ctx, 48, 56, 4, 6, '#a855f7');
+      bp(ctx, 76, 56, 4, 6, '#a855f7');
     },
     boss_shamash: (ctx) => {
-      p(ctx, 6, 7, 20, 21, '#b7791f', 3);
-      p(ctx, 3, 3, 26, 5, '#fff570', 3);
-      p(ctx, 9, 9, 14, 14, '#ecc94b', 3);
-      p(ctx, 12, 12, 8, 8, '#ff4d36', 3);
-      p(ctx, 14, 14, 4, 4, '#ffffff', 3);
+      // Solar Judgment Avatar Shamash (256x256)
+      // Blazing sun-ray crown
+      bp(ctx, 12, 12, 104, 18, '#f59e0b');
+      bp(ctx, 16, 16, 96, 10, '#fef08a');
+      for (let i = 0; i < 5; i++) {
+        bp(ctx, 22 + i * 20, 4, 8, 14, '#fff570');
+      }
+      // Monolithic gilded sun deity carapace
+      bp(ctx, 24, 28, 80, 86, '#92400e');
+      bp(ctx, 30, 34, 68, 74, '#d97706');
+      bp(ctx, 36, 40, 56, 62, '#f59e0b');
+      bp(ctx, 42, 46, 44, 46, '#fde047');
+      // Blazing solar furnace core
+      bp(ctx, 48, 52, 32, 32, '#dc2626');
+      bp(ctx, 54, 58, 20, 20, '#ff7733');
+      bp(ctx, 58, 62, 12, 12, '#ffffff');
     },
     boss_hive_queen: (ctx) => {
-      p(ctx, 3, 8, 26, 9, '#bee3f8', 3);
-      p(ctx, 8, 10, 16, 17, '#ecc94b', 3);
-      p(ctx, 8, 14, 16, 3, '#1a202c', 3);
-      p(ctx, 8, 20, 16, 3, '#1a202c', 3);
-      p(ctx, 11, 4, 10, 7, '#d69e2e', 3);
-      p(ctx, 12, 6, 3, 3, '#e53e3e', 3);
-      p(ctx, 17, 6, 3, 3, '#e53e3e', 3);
+      // Venom Hive Empress Vespa (256x256)
+      // Iridescent translucent crystal wings
+      bp(ctx, 8, 30, 112, 34, '#93c5fd');
+      bp(ctx, 14, 34, 100, 26, '#e0f2fe');
+      bp(ctx, 20, 38, 88, 14, '#ffffff');
+      // Striped gilded queen thorax & stinger abdomen
+      bp(ctx, 32, 38, 64, 74, '#d97706');
+      bp(ctx, 36, 42, 56, 66, '#facc15');
+      bp(ctx, 34, 54, 60, 12, '#18181b');
+      bp(ctx, 34, 76, 60, 12, '#18181b');
+      bp(ctx, 44, 96, 40, 12, '#18181b');
+      bp(ctx, 58, 108, 12, 14, '#a855f7');
+      // Royal jeweled head & crimson compound eyes
+      bp(ctx, 42, 16, 44, 26, '#ca8a04');
+      bp(ctx, 46, 20, 36, 20, '#facc15');
+      bp(ctx, 48, 24, 12, 12, '#dc2626');
+      bp(ctx, 51, 26, 4, 4, '#fecaca');
+      bp(ctx, 68, 24, 12, 12, '#dc2626');
+      bp(ctx, 71, 26, 4, 4, '#fecaca');
+      bp(ctx, 54, 8, 20, 10, '#fef08a');
     },
     boss_waltz: (ctx) => {
-      p(ctx, 6, 10, 20, 18, '#553c9a', 3);
-      p(ctx, 9, 13, 14, 15, '#9b4dff', 3);
-      p(ctx, 11, 4, 10, 8, '#edf2f7', 3);
-      p(ctx, 11, 6, 10, 3, '#1a202c', 3);
-      p(ctx, 13, 7, 2, 2, '#f687b3', 3);
-      p(ctx, 17, 7, 2, 2, '#f687b3', 3);
+      // Mad Masquerade Phantom Waltz (256x256)
+      // Swirling amethyst opera gown & phantom cloak
+      bp(ctx, 20, 42, 88, 74, '#3b0764');
+      bp(ctx, 28, 46, 72, 66, '#581c87');
+      bp(ctx, 38, 52, 52, 56, '#9333ea');
+      bp(ctx, 46, 58, 36, 46, '#c084fc');
+      bp(ctx, 24, 108, 80, 6, '#f472b6');
+      // Porcelain masquerade head & black domino mask
+      bp(ctx, 42, 16, 44, 30, '#e2e8f0');
+      bp(ctx, 46, 20, 36, 24, '#ffffff');
+      bp(ctx, 42, 24, 44, 12, '#18181b');
+      bp(ctx, 50, 28, 10, 6, '#f472b6');
+      bp(ctx, 53, 29, 4, 3, '#ffffff');
+      bp(ctx, 68, 28, 10, 6, '#f472b6');
+      bp(ctx, 71, 29, 4, 3, '#ffffff');
+      // Floating crescent notes
+      bp(ctx, 12, 26, 12, 24, '#f472b6');
+      bp(ctx, 104, 26, 12, 24, '#c084fc');
     },
     boss_destroyer_dragon: (ctx) => {
-      p(ctx, 2, 8, 28, 12, '#742a2a', 3);
-      p(ctx, 9, 7, 14, 20, '#1a202c', 3);
-      p(ctx, 11, 3, 10, 8, '#cc1111', 3);
-      p(ctx, 9, 1, 3, 4, '#ecc94b', 3);
-      p(ctx, 20, 1, 3, 4, '#ecc94b', 3);
-      p(ctx, 12, 6, 3, 2, '#fff570', 3);
-      p(ctx, 17, 6, 3, 2, '#fff570', 3);
-      p(ctx, 13, 13, 6, 8, '#ff4d36', 3);
+      // Mythic Cataclysm Dragon Lord of Destruction (256x256)
+      // Sweeping massive crimson-obsidian dragon wings
+      bp(ctx, 4, 28, 120, 48, '#450a0a');
+      bp(ctx, 8, 32, 112, 38, '#7f1d1d');
+      bp(ctx, 14, 36, 100, 26, '#991b1b');
+      bp(ctx, 22, 42, 84, 12, '#dc2626');
+      // Obsidian scaled dragon body
+      bp(ctx, 34, 26, 60, 86, '#0f172a');
+      bp(ctx, 40, 30, 48, 76, '#1e293b');
+      // Horned dragon skull & glowing molten jaw
+      bp(ctx, 42, 12, 44, 30, '#991b1b');
+      bp(ctx, 46, 16, 36, 24, '#dc2626');
+      bp(ctx, 34, 4, 12, 18, '#d97706');
+      bp(ctx, 36, 6, 6, 12, '#fef08a');
+      bp(ctx, 82, 4, 12, 18, '#d97706');
+      bp(ctx, 86, 6, 6, 12, '#fef08a');
+      bp(ctx, 48, 24, 12, 8, '#fff570');
+      bp(ctx, 68, 24, 12, 8, '#fff570');
+      // Apocalyptic glowing heart core
+      bp(ctx, 50, 52, 28, 34, '#ef4444');
+      bp(ctx, 55, 58, 18, 22, '#f97316');
+      bp(ctx, 59, 63, 10, 12, '#fef08a');
     },
     boss_proto_destroyer: (ctx) => {
-      p(ctx, 5, 5, 22, 22, '#1a202c', 3);
-      p(ctx, 3, 11, 26, 10, '#cc1111', 3);
-      p(ctx, 9, 9, 14, 14, '#742a2a', 3);
-      p(ctx, 12, 12, 8, 8, '#fff570', 3);
-      p(ctx, 14, 14, 4, 4, '#ffffff', 3);
+      // Mythic Orbital Sovereign Proto-Destroyer (256x256)
+      // Twin floating railgun pylons & crimson orbital wings
+      bp(ctx, 8, 42, 112, 42, '#7f1d1d');
+      bp(ctx, 14, 46, 100, 34, '#dc2626');
+      bp(ctx, 4, 24, 14, 80, '#1e293b');
+      bp(ctx, 7, 28, 8, 72, '#ef4444');
+      bp(ctx, 110, 24, 14, 80, '#1e293b');
+      bp(ctx, 113, 28, 8, 72, '#ef4444');
+      // Central obsidian-gold orbital monolith chassis
+      bp(ctx, 22, 18, 84, 92, '#111827');
+      bp(ctx, 28, 24, 72, 80, '#1f2937');
+      bp(ctx, 34, 30, 60, 68, '#7f1d1d');
+      bp(ctx, 42, 38, 44, 52, '#ef4444');
+      // Blinding white-gold mythic singularity eye
+      bp(ctx, 48, 46, 32, 32, '#facc15');
+      bp(ctx, 54, 52, 20, 20, '#fef9c3');
+      bp(ctx, 58, 56, 12, 12, '#ffffff');
     }
   };
   for (const [bKey, fn] of Object.entries(bossDraws)) {
-    registerProceduralSprite(bKey, fn, 96, true, true);
+    registerProceduralSprite(bKey, fn, 256, true, true, 2);
   }
 }

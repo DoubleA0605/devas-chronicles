@@ -3,21 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Devas Chronicles — 諸神編年史：俯視角肉鴿生存與鍛造 (1–5P Co-op)</title>
+  <title>Devas Chronicles — 諸神編年史</title>
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
   <canvas id="game-canvas"></canvas>
 
-  <!-- ==================== 諸神編年史：中世紀暗金 RPG 整備大廳 ==================== -->
+  <!-- ==================== 諸神編年史：星穹秘殿整備大廳 ==================== -->
   <section id="meta-hub">
     <header class="rpg-topbar">
       <div class="rpg-brand">
         <span class="rpg-crest" data-ico="wpn_excalibur"></span>
-        <div>
-          <h1>DEVAS CHRONICLES · 諸神編年史</h1>
-          <small>原版神兵傳承 · 六元素共鳴 · 陣地鍛造生存 (1–5 人合作)</small>
-        </div>
+        <h1>DEVAS CHRONICLES<span class="brand-sep">◆</span>諸神編年史</h1>
       </div>
 
       <nav class="rpg-nav" id="meta-nav-tabs">
@@ -30,7 +27,7 @@
 
       <div class="rpg-right-telemetry">
         <div id="meta-header-stats" class="rpg-top-telemetry"></div>
-        <button class="top-room-pill" id="top-room-badge" title="點擊返回出征大廳建立/加入房間或開始遊戲">🏰 單人整備中</button>
+        <button class="top-room-pill" id="top-room-badge" title="點擊返回出征大廳建立/加入房間或開始遊戲">◆ 單人整備中</button>
       </div>
     </header>
 
@@ -87,16 +84,16 @@
     <div class="hud-bottom">
       <div id="hud-hotbar-slots"></div>
       <div class="hud-menu-btns">
-        <button class="hud-icon-btn" id="hud-btn-build" title="陣地建造 [B]"><span data-ico="bld_arrow_turret"></span><kbd>B</kbd></button>
-        <button class="hud-icon-btn" id="hud-btn-craft" title="魔晶鍛造 [C]"><span data-ico="bld_forge"></span><kbd>C</kbd></button>
-        <button class="hud-icon-btn" id="hud-btn-backpack" title="流派總覽與行囊 [Tab]"><span data-ico="cat_weapon"></span><kbd>Tab</kbd></button>
-        <button class="hud-icon-btn" id="hud-btn-perks" title="已解鎖天賦秘典 [K]"><span data-ico="cat_perk"></span><kbd>K</kbd></button>
-        <button class="hud-icon-btn warn" id="hud-btn-retreat" title="提前撤離結算"><span data-ico="flag_blue"></span><kbd>撤離</kbd></button>
+        <button class="hud-icon-btn" id="hud-btn-build" title="陣地建造 [B]"><span data-ico="bld_arrow_turret" data-ico-sz="md"></span><kbd>B 建造</kbd></button>
+        <button class="hud-icon-btn" id="hud-btn-craft" title="魔晶鍛造 [C]"><span data-ico="bld_forge" data-ico-sz="md"></span><kbd>C 鍛造</kbd></button>
+        <button class="hud-icon-btn" id="hud-btn-backpack" title="流派總覽與行囊 [Tab]"><span data-ico="cat_weapon" data-ico-sz="md"></span><kbd>Tab 行囊</kbd></button>
+        <button class="hud-icon-btn" id="hud-btn-perks" title="已解鎖天賦秘典 [K]"><span data-ico="cat_perk" data-ico-sz="md"></span><kbd>K 天賦</kbd></button>
+        <button class="hud-icon-btn warn" id="hud-btn-retreat" title="提前撤離結算"><span data-ico="flag_blue" data-ico-sz="md"></span><kbd>撤離</kbd></button>
       </div>
     </div>
   </section>
 
-  <!-- 局內面板 ([B] / [C] / [Tab]) -->
+  <!-- 局內面板 ([B] / [C] / [Tab] / [K]) -->
   <div id="inrun-panel-overlay" class="hidden">
     <div id="inrun-panel-content" data-scroll-id="inrun-panel"></div>
   </div>
@@ -113,7 +110,7 @@
   <!-- [Q] 終極大招高精立繪動漫特寫 Cut-In -->
   <div id="ult-cutin-banner" class="ult-cutin-banner hidden"></div>
 
-  <!-- 底部工具欄華麗中世紀懸停提示卡 (Ornate Gold-Bordered Tooltip) -->
+  <!-- 底部工具欄華麗懸停提示卡 -->
   <div id="hotbar-item-tooltip" class="rpg-hover-tooltip hidden"></div>
 
   <script src="./bundle.js"></script>
