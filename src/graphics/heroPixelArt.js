@@ -1,7 +1,7 @@
-// High-Precision 128×128 16-Frame Key-Visual-Matched Anime Hero Pixel Art Engine
-// Each of the 15 Ultimate Heroes is custom-sculpted on a crisp 128×128 integer pixel grid
-// to closely match their high-resolution anime portrait key visual (hair, eyes, expression,
-// outfit silhouette, embroidery, accessories, wings/halos/chains/wind-chimes & lighting).
+// High-Precision 256×256 16-Frame Key-Visual-Matched Anime Hero Pixel Art Engine
+// Each of the 15 Ultimate Heroes is custom-sculpted on a crisp 256×256 integer pixel grid
+// (128×128 base anatomy scaled 2× cleanly + native 256×256 1px micro-detail pass for irises,
+// eyelashes, specular hair strands, gold filigree rivets & sparkling aura filaments).
 //
 // Animation Layout (16 Frames):
 //   Frames  0..3 : Idle Breathing, Gentle Hair/Cape/Ribbon Sway, Floating Props, Natural Blink (F3)
@@ -268,8 +268,10 @@ const HERO_VISUALS = {
   }
 };
 
-// ===================== MAIN 128×128 16-FRAME HERO RENDERER =====================
+// ===================== MAIN 256×256 16-FRAME HERO RENDERER =====================
 export function drawKeyVisualHeroFrame(ctx, ultId, fallbackPal, frameIdx) {
+  ctx.save();
+  ctx.scale(2, 2);
   const f = ((frameIdx % 16) + 16) % 16;
   const isIdle = f < 4;
   const isWalk = f >= 4 && f < 12;
@@ -1118,4 +1120,55 @@ export function drawKeyVisualHeroFrame(ctx, ultId, fallbackPal, frameIdx) {
     pStar(ctx, cx + 20 + armRX, bodyY + 22 + armRY, 6, '#ffffff');
     ctx.restore();
   }
+  ctx.restore();
+
+  // =========================================================================
+  // LAYER 10: NATIVE 256×256 1PX MICRO-DETAIL PASS (Crisp Irises, Hair Strands, Gold Filigree!)
+  // =========================================================================
+  const cx2 = Math.round(cx * 2);
+  const hy2 = Math.round(headY * 2);
+  const by2 = Math.round(bodyY * 2);
+  const hip2 = Math.round(hipY * 2);
+  const fw2 = Math.round(floatWave * 2);
+
+  if (!blink) {
+    // Ultra-crisp 256×256 iris pupils, crescent lower eye rim & delicate wing lashes
+    const eyeTop2 = hy2 + (v.gender === 'f' ? 8 : 10);
+    const eyeH2 = v.gender === 'f' ? 16 : 12;
+    for (const [ex2, isL] of [[cx2 - 22, true], [cx2 + 6, false]]) {
+      // Deep crisp pupil core
+      pRect(ctx, ex2 + 6, eyeTop2 + 5, 4, Math.max(4, eyeH2 - 9), '#110c1c');
+      // Pinpoint secondary micro-glint
+      pRect(ctx, ex2 + 4, eyeTop2 + 2, 3, 3, '#ffffff');
+      px(ctx, ex2 + 11, eyeTop2 + 4, '#ffffff');
+      // Delicate lower iris reflection crescent
+      pRect(ctx, ex2 + 5, eyeTop2 + eyeH2 - 3, 6, 2, v.eyeHi);
+      // Outer winged eyelash flick (1px sharp!)
+      const wingX = isL ? ex2 - 3 : ex2 + 17;
+      pRect(ctx, wingX, eyeTop2 - 1, 2, 2, '#140f20');
+      px(ctx, isL ? wingX - 1 : wingX + 2, eyeTop2 - 2, '#140f20');
+    }
+  }
+
+  // Fine 1px hair specular glints & crisp strand separators across crown
+  for (let i = -20; i <= 20; i += 5) {
+    pRect(ctx, cx2 + i, hy2 - 15 + Math.abs(i % 3), 2, 5, 'rgba(255,255,255,0.42)');
+    pRect(ctx, cx2 + i + 2, hy2 - 8, 1, 7, v.hairDark);
+  }
+
+  // Micro-filigree gold buttons / crystal specular points on outfit & collar
+  pRect(ctx, cx2 - 1, by2 + 10, 2, 2, '#ffffff');
+  for (let r = -12; r <= 12; r += 6) {
+    px(ctx, cx2 + r, hip2 + 2, v.trimHi);
+  }
+
+  // Native 256×256 crisp 1px sparkling aura motes around hero
+  const m1x = cx2 - 64 + Math.round(Math.cos(phase) * 8);
+  const m1y = by2 - 10 + fw2;
+  const m2x = cx2 + 64 - Math.round(Math.cos(phase) * 8);
+  const m2y = by2 + 16 - fw2;
+  pStar(ctx, m1x, m1y, 3, v.trimHi);
+  px(ctx, m1x, m1y, '#ffffff');
+  pStar(ctx, m2x, m2y, 2, v.eyeHi);
+  px(ctx, m2x, m2y, '#ffffff');
 }

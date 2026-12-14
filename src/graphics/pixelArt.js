@@ -564,9 +564,9 @@ export function getHeroFrameSprite(ultId, frameIdx = 0, colorIdx = 0) {
     const pal = (ultId && ULTIMATE_MAP[ultId]?.palette) || FALLBACK_PALETTES[(colorIdx || 0) % FALLBACK_PALETTES.length];
     frames = new Array(16);
     for (let i = 0; i < 16; i++) {
-      const { c, ctx } = createCanvas(128);
+      const { c, ctx } = createCanvas(256);
       drawKeyVisualHeroFrame(ctx, ultId, pal, i);
-      frames[i] = outlineCanvas(c, 1, '#0b0914');
+      frames[i] = outlineCanvas(c, 2, '#0b0914');
     }
     heroFrameCache.set(key, frames);
   }
@@ -935,6 +935,62 @@ export function initAllPixelSprites() {
     hd(ctx, 18, 22, 28, 26, '#f97316');
     hd(ctx, 22, 25, 12, 12, '#fef08a');
     hd(ctx, 24, 27, 5, 5, '#ffffff');
+  }, 64, true, true, 1, true);
+
+  registerProceduralSprite('cat_bow', (ctx) => {
+    // Emerald Ranger Recurve Bow Icon
+    hd(ctx, 17, 10, 2, 44, '#e2e8f0');
+    hd(ctx, 19, 9, 13, 5, '#15803d');
+    hd(ctx, 30, 13, 8, 38, '#22c55e');
+    hd(ctx, 33, 17, 4, 30, '#86efac');
+    hd(ctx, 19, 50, 13, 5, '#15803d');
+    hd(ctx, 14, 30, 34, 3, '#f4e2b8');
+    hd(ctx, 46, 27, 8, 9, '#dcfce7');
+  }, 64, true, true, 1, true);
+
+  registerProceduralSprite('cat_wand', (ctx) => {
+    // Sapphire Arcane Scepter Icon
+    for (let i = 0; i < 28; i++) hd(ctx, 12 + i, 48 - i, 5, 5, '#1e3a8a');
+    for (let i = 0; i < 24; i++) hd(ctx, 14 + i, 46 - i, 3, 3, '#60a5fa');
+    hd(ctx, 36, 10, 16, 16, '#38bdf8');
+    hd(ctx, 40, 14, 8, 8, '#e0f2fe');
+    hd(ctx, 42, 16, 4, 4, '#ffffff');
+  }, 64, true, true, 1, true);
+
+  registerProceduralSprite('cat_light', (ctx) => {
+    // Radiant Solar Eye & Starburst Icon
+    hd(ctx, 28, 8, 8, 48, '#facc15');
+    hd(ctx, 8, 28, 48, 8, '#facc15');
+    hd(ctx, 18, 18, 28, 28, '#fef08a');
+    hd(ctx, 25, 25, 14, 14, '#ffffff');
+  }, 64, true, true, 1, true);
+
+  registerProceduralSprite('cat_water', (ctx) => {
+    // Luminous Azure Droplet Icon
+    hd(ctx, 28, 9, 8, 10, '#7dd3fc');
+    hd(ctx, 22, 18, 20, 12, '#38bdf8');
+    hd(ctx, 16, 28, 32, 16, '#0284c7');
+    hd(ctx, 20, 44, 24, 9, '#0369a1');
+    hd(ctx, 22, 24, 8, 12, '#bae6fd');
+    hd(ctx, 24, 26, 4, 6, '#ffffff');
+  }, 64, true, true, 1, true);
+
+  registerProceduralSprite('cat_mobility', (ctx) => {
+    // Ethereal Mist Wing / Aether Veil Icon
+    hd(ctx, 12, 22, 36, 12, '#cbd5e1');
+    hd(ctx, 18, 14, 30, 14, '#f1f5f9');
+    hd(ctx, 24, 34, 26, 12, '#94a3b8');
+    hd(ctx, 24, 18, 16, 8, '#ffffff');
+  }, 64, true, true, 1, true);
+
+  registerProceduralSprite('eff_paralysis', (ctx) => {
+    // High-Voltage Cyan Lightning Bolt Icon
+    hd(ctx, 30, 7, 14, 12, '#67e8f9');
+    hd(ctx, 22, 19, 20, 11, '#22d3ee');
+    hd(ctx, 16, 28, 26, 10, '#67e8f9');
+    hd(ctx, 26, 38, 14, 10, '#06b6d4');
+    hd(ctx, 20, 46, 12, 10, '#a5f3fc');
+    hd(ctx, 26, 22, 8, 12, '#ffffff');
   }, 64, true, true, 1, true);
 
   registerProceduralSprite('wpn_great_bow', (ctx) => {
@@ -1483,9 +1539,8 @@ export function initAllPixelSprites() {
     hd(ctx, 30, 29, 3, 3, '#ffffff');
   }, 64, true, false, 1);
 
-  // 6. ULTRA-HD 256x256 BOSSES (All 10 Distinct Bosses — 128x128 detailed grid at 2px crisp blocks!)
-  // Helper: draws at 2x pixel blocks inside 256x256 canvas (0..127 logical coords!)
-  const bp = (ctx, x, y, w, h, color) => hd(ctx, x * 2, y * 2, w * 2, h * 2, color);
+  // 6. ULTRA-HD 512x512 BOSSES (All 10 Distinct Bosses — 128x128 base architecture at 4px + native 512x512 micro-detail pass!)
+  const bp = (ctx, x, y, w, h, color) => hd(ctx, x * 4, y * 4, w * 4, h * 4, color);
   const bossDraws = {
     boss_colossus: (ctx) => {
       // Ignis Crystal-Magma Colossus (256x256)
@@ -1726,7 +1781,44 @@ export function initAllPixelSprites() {
       bp(ctx, 58, 56, 12, 12, '#ffffff');
     }
   };
+  // Native 512x512 fine micro-detail pass for every Boss (armor rivets, glowing arcane runes, specular flares!)
+  const drawBoss512MicroDetail = (ctx, bKey) => {
+    const accentMap = {
+      boss_colossus: ['#ff4d36', '#36d6ff', '#fef08a'],
+      boss_selene: ['#38bdf8', '#facc15', '#e0f2fe'],
+      boss_pegasus: ['#fef08a', '#63b3ed', '#ffffff'],
+      boss_muramasa: ['#ef4444', '#c084fc', '#f4e2b8'],
+      boss_jormungandr: ['#4ade80', '#a855f7', '#dcfce7'],
+      boss_shamash: ['#fef08a', '#ff7733', '#ffffff'],
+      boss_hive_queen: ['#facc15', '#a855f7', '#e0f2fe'],
+      boss_waltz: ['#f472b6', '#c084fc', '#ffffff'],
+      boss_destroyer_dragon: ['#ef4444', '#facc15', '#ffffff'],
+      boss_proto_destroyer: ['#ef4444', '#facc15', '#ffffff']
+    };
+    const [c1, c2, c3] = accentMap[bKey] || ['#f4e2b8', '#67cde8', '#ffffff'];
+    // Subtle forged armor bevel highlights & symmetrical filigree rivets on 512x512 grid
+    for (let i = 0; i < 8; i++) {
+      const y = 132 + i * 32;
+      hd(ctx, 168, y, 4, 14, c1);
+      hd(ctx, 340, y, 4, 14, c1);
+      hd(ctx, 174, y + 4, 3, 3, c3);
+      hd(ctx, 335, y + 4, 3, 3, c3);
+    }
+    // Crisp celestial diamond energy nodes & 2px arcane corner sparks
+    for (const [sx, sy] of [[96, 140], [416, 140], [120, 360], [392, 360], [256, 76]]) {
+      hd(ctx, sx - 6, sy - 1, 12, 2, c2);
+      hd(ctx, sx - 1, sy - 6, 2, 12, c2);
+      hd(ctx, sx - 2, sy - 2, 4, 4, c3);
+    }
+    // Central high-energy core specular glint
+    hd(ctx, 248, 224, 16, 3, c3);
+    hd(ctx, 254, 218, 4, 15, c3);
+  };
+
   for (const [bKey, fn] of Object.entries(bossDraws)) {
-    registerProceduralSprite(bKey, fn, 256, true, true, 2);
+    registerProceduralSprite(bKey, (ctx) => {
+      fn(ctx);
+      drawBoss512MicroDetail(ctx, bKey);
+    }, 512, true, true, 3);
   }
 }

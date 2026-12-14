@@ -3083,28 +3083,28 @@ export class DevasGameEngine {
       }
     }
 
-    // 7. Ultra-HD 128x128 Hero Dash Afterimages
+    // 7. Ultra-HD 256x256 Hero Dash Afterimages
     for (const af of this.afterimages) {
       ctx.save();
       ctx.globalAlpha = (af.life / 0.28) * 0.48;
       ctx.translate(Math.round(af.x), Math.round(af.y));
       if ((af.facing || 1) < 0) ctx.scale(-1, 1);
-      ctx.drawImage(getHeroFrameSprite(af.ultId, af.frame || 6, af.colorIdx), -50, -58, 100, 100);
+      ctx.drawImage(getHeroFrameSprite(af.ultId, af.frame || 6, af.colorIdx), -52, -60, 104, 104);
       ctx.restore();
     }
 
-    // 8. Monsters (64x64 HD) & Bosses (256x256 Ultra-HD rendered crisply at 144x144!)
+    // 8. Monsters (64x64 HD) & Bosses (512x512 Ultra-HD rendered crisply at 160x160!)
     for (const m of this.monsters) {
       if (m.dead) continue;
-      if (m.x < camX - 180 || m.x > camX + W + 180 || m.y < camY - 180 || m.y > camY + H + 180) continue;
+      if (m.x < camX - 200 || m.x > camX + W + 200 || m.y < camY - 200 || m.y > camY + H + 200) continue;
 
-      const sz = m.isBoss ? 144 : 64;
+      const sz = m.isBoss ? 160 : 64;
       const half = sz / 2;
 
       // Ground contact shadow beneath every monster & boss
-      ctx.fillStyle = m.isBoss ? 'rgba(0, 0, 0, 0.46)' : 'rgba(0, 0, 0, 0.30)';
+      ctx.fillStyle = m.isBoss ? 'rgba(0, 0, 0, 0.48)' : 'rgba(0, 0, 0, 0.30)';
       ctx.beginPath();
-      ctx.ellipse(m.x, m.y + half * 0.64, m.isBoss ? 52 : 20, m.isBoss ? 18 : 8, 0, 0, Math.PI * 2);
+      ctx.ellipse(m.x, m.y + half * 0.64, m.isBoss ? 58 : 20, m.isBoss ? 20 : 8, 0, 0, Math.PI * 2);
       ctx.fill();
 
       // Boss Phase 2 Enrage Aura
@@ -3612,13 +3612,13 @@ export class DevasGameEngine {
       ctx.drawImage(getSprite('mount_pegasus'), Math.round(p.x - 32), Math.round(p.y - 16));
     }
 
-    // Ultra-HD 128x128 16-Frame Key-Visual Hero Sprite (rendered crisply at 100x100 with directional flip!)
+    // Ultra-HD 256x256 16-Frame Key-Visual Hero Sprite (rendered crisply at 104x104 with directional flip!)
     const heroFrame = this._resolveHeroFrame(p);
     const heroSpr = getHeroFrameSprite(p.ultimateId, heroFrame, p.colorIdx);
     ctx.save();
     ctx.translate(Math.round(p.x), Math.round(p.y));
     if ((p.facing || 1) < 0) ctx.scale(-1, 1);
-    ctx.drawImage(heroSpr, -50, -58, 100, 100);
+    ctx.drawImage(heroSpr, -52, -60, 104, 104);
     ctx.restore();
 
     // Held Mainhand Weapon & Offhand Shield Sprite (96x96 HD models + dynamic attack lunge!)

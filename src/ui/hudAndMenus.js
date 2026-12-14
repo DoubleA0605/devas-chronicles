@@ -32,6 +32,9 @@ import {
 import { hasResources, isNearArcaneForge, executeCraftingRecipe } from '../systems/buildCraftSystem.js';
 import { triggerShieldBlockKey, triggerWeaponSkillE, triggerTacticalSlot } from '../systems/combatSystem.js';
 import { EFFECT_LABELS } from '../game.js';
+import {
+  renderHomePage, renderCharacterPage, renderStorePage, renderCoopRoomPage, renderSettingsPage
+} from './hsrMetaPages.js';
 
 const ico = (key, sizeCls = 'sm') =>
   `<img class="px-icon ${sizeCls}" src="${getIconUrl(key)}" alt="" draggable="false" />`;
@@ -43,8 +46,14 @@ export class DevasUIController {
     this.onStartRun = onStartRun;
     this.game = null;
 
-    this.activeMetaTab = 'lobby';
-    this.lobbyMode = 'host'; // 'host' | 'join' | 'solo'
+    this.activeMetaTab = 'home';
+    this.activeCharSub = 'details'; // 'details' | 'weapons' | 'perks' | 'traces'
+    this.charWeaponCat = 'all';
+    this.charPerkSub = 'perk';
+    this.storeCat = 'perk';
+    this.storeOwnedFilter = 'all';
+    this.inspectedCharBuild = null;
+    this.lobbyMode = 'host'; // 'host' | 'join'
     this.roomCodeDraft = 'DEVAS1';
     this.lobbyStatusText = '單人整備中';
     this.selectedTacSlot = 0;
@@ -498,33 +507,44 @@ export class DevasUIController {
     return true;
   }
 
-  // ===================== META HUB RENDERING =====================
+  // ===================== META HUB RENDERING (HSR FULL-BLEED PAGES) =====================
   renderMetaHub() {
     this._withPreservedScroll(() => {
       validateStartingLoadout(this.meta);
       this._updateLobbyRosterUi();
-      const reqXp = getMetaXpRequired(this.meta.metaLevel);
-      const costUsed = computeLoadoutCost(this.meta.startingLoadout);
-      const metaMaxCost = this._getMetaMaxCost();
-      document.getElementById('meta-header-stats').innerHTML = `
-        <span class="pill gold">${ico('ico_gold', 'xs')} <b>${this.meta.gold}</b></span>
-        <span class="pill xp" title="Lv.${this.meta.metaLevel} (${Math.floor(this.meta.metaXp)}/${reqXp}) · 每 1 級局外等級提供 +1% 局內 EXP 加成 (目前 +${this.meta.metaLevel}%)">${ico('hud_ult', 'xs')} <b>Lv.${this.meta.metaLevel}</b></span>
-        <span class="pill cost ${costUsed >= metaMaxCost ? 'warn' : ''}" title="負重上限：Lv.50/100 各 +5，Lv.600/700/800/900/1000 各 +1 (最高 35 Cost)">${ico('ico_cost', 'xs')} <b>${costUsed}/${metaMaxCost}</b></span>
-      `;
 
       const body = document.getElementById('meta-tab-body');
-      if (this.activeMetaTab === 'lobby') {
-        this._renderMetaLobbyTab(body);
-      } else if (this.activeMetaTab === 'armory') {
-        this._renderMetaArmoryTab(body);
-      } else if (this.activeMetaTab === 'shop') {
-        this._renderMetaShopTab(body);
-      } else if (this.activeMetaTab === 'stats_ult') {
-        this._renderMetaStatsAndUltTab(body);
+      if (!body) return;
+      if (this.activeMetaTab === 'home') {
+        renderHomePage(this, body);
+      } else if (this.activeMetaTab === 'character' || this.activeMetaTab === 'armory' || this.activeMetaTab === 'stats_ult') {
+        renderCharacterPage(this, body);
+      } else if (this.activeMetaTab === 'store' || this.activeMetaTab === 'shop') {
+        renderStorePage(this, body);
+      } else if (this.activeMetaTab === 'coop' || this.activeMetaTab === 'lobby') {
+        renderCoopRoomPage(this, body);
       } else if (this.activeMetaTab === 'settings') {
-        this._renderMetaSettingsTab(body);
+        renderSettingsPage(this, body);
+      } else {
+        renderHomePage(this, body);
       }
     });
+  }
+
+  // Dedicated Store-Only Purchase (keeps Buy Page separate from Character Build/Perks Page!)
+  _buyShopItemOnly(sub, id) {
+    const catalog = sub === 'perk' ? PERKS : sub === 'spell' ? SPELLS : ABILITY_ITEMS;
+    const unlockedList = sub === 'perk' ? this.meta.unlockedPerks
+      : sub === 'spell' ? this.meta.unlockedSpells : this.meta.unlockedAbilityItems;
+    if (unlockedList.includes(id)) return;
+    const item = catalog.find(x => x.id === id);
+    if (!item) return;
+    if (this.meta.gold < item.goldPrice) return this.showToast('◆ 金幣不足！進局討伐魔物與首領可快速獲取金幣');
+    this.meta.gold -= item.goldPrice;
+    unlockedList.push(item.id);
+    saveMetaSave(this.meta);
+    this.showToast(`◆ 已購入「${item.name}」！可前往角色天賦頁自由配置`);
+    this.renderMetaHub();
   }
 
   // ===================== 0. DEDICATED HOST ROOM & START GAME LOBBY SCREEN =====================

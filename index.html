@@ -9,30 +9,13 @@
 <body>
   <canvas id="game-canvas"></canvas>
 
-  <!-- ==================== 諸神編年史：星穹秘殿整備大廳 ==================== -->
+  <!-- ==================== 諸神編年史：主頁與各分頁容器 ==================== -->
   <section id="meta-hub">
-    <header class="rpg-topbar">
-      <div class="rpg-brand">
-        <span class="rpg-crest" data-ico="wpn_excalibur"></span>
-        <h1>DEVAS CHRONICLES<span class="brand-sep">◆</span>諸神編年史</h1>
-      </div>
-
-      <nav class="rpg-nav" id="meta-nav-tabs">
-        <button class="rpg-tab active" data-meta-tab="lobby"><span data-ico="flag_blue"></span> 出征大廳</button>
-        <button class="rpg-tab" data-meta-tab="armory"><span data-ico="cat_weapon"></span> 軍械庫配裝</button>
-        <button class="rpg-tab" data-meta-tab="shop"><span data-ico="ico_gold"></span> 王國商會</button>
-        <button class="rpg-tab" data-meta-tab="stats_ult"><span data-ico="hud_ult"></span> 六維與大絕</button>
-        <button class="rpg-tab" data-meta-tab="settings"><span data-ico="cat_support"></span> 鍵位設定</button>
-      </nav>
-
-      <div class="rpg-right-telemetry">
-        <div id="meta-header-stats" class="rpg-top-telemetry"></div>
-        <button class="top-room-pill" id="top-room-badge" title="點擊返回出征大廳建立/加入房間或開始遊戲">◆ 單人整備中</button>
-      </div>
-    </header>
-
     <main id="meta-tab-body" data-scroll-id="meta-body"></main>
   </section>
+
+  <!-- 討伐規則彈窗 -->
+  <div id="rules-modal" class="hidden"></div>
 
   <!-- ==================== 局內戰鬥與建造 HUD ==================== -->
   <section id="inrun-hud" class="hidden">

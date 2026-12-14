@@ -8,13 +8,24 @@ import { computeLoadoutCost, getMetaSkillPointBudget, getMetaMaxCost } from '../
 
 const SAVE_KEY = 'devas_web_chronicles_save_v1';
 
+function makeDefaultCharBuild() {
+  return {
+    mainWeapons: ['broken_odachi', 'archers_bow', 'scholar_wand'],
+    offhands: [],
+    spells: [],
+    abilityItems: [],
+    perks: []
+  };
+}
+
 export function createDefaultMetaSave() {
   const starterWeapons = WEAPONS.filter(w => w.starter).map(w => w.id);
+  const initialBuild = makeDefaultCharBuild();
   return {
     playerName: '冒險者_' + Math.floor(100 + Math.random() * 900),
     metaLevel: 1,
     metaXp: 0,
-    gold: 250, // Small starter gold so new players can try buying a 1-Cost Perk/Spell/Ability Item in Meta Shop!
+    gold: 250,
     metaStats: {
       health: 0,
       defense: 0,
@@ -29,18 +40,59 @@ export function createDefaultMetaSave() {
     unlockedPerks: [],
     unlockedSpells: [],
     unlockedAbilityItems: [],
-    startingLoadout: {
-      mainWeapons: ['broken_odachi', 'archers_bow', 'scholar_wand'],
-      offhands: [],
-      spells: [],
-      abilityItems: [],
-      perks: []
+    startingLoadout: initialBuild,
+    characterBuilds: {
+      ult_rampage: JSON.parse(JSON.stringify(initialBuild))
     },
     presets: [null, null, null, null],
     keybinds: { ...DEFAULT_KEYBINDS },
     totalRuns: 0,
     totalBossKills: 0
   };
+}
+
+export function getCharacterBuild(meta, ultId) {
+  if (!meta.characterBuilds || typeof meta.characterBuilds !== 'object') {
+    meta.characterBuilds = {};
+  }
+  const key = ultId || meta.selectedUltimate || 'ult_rampage';
+  if (!meta.characterBuilds[key]) {
+    meta.characterBuilds[key] = makeDefaultCharBuild();
+  }
+  return meta.characterBuilds[key];
+}
+
+export function syncActiveCharacterBuild(meta) {
+  const key = meta.selectedUltimate || 'ult_rampage';
+  if (!meta.characterBuilds || typeof meta.characterBuilds !== 'object') {
+    meta.characterBuilds = {};
+  }
+  meta.characterBuilds[key] = {
+    mainWeapons: [...(meta.startingLoadout?.mainWeapons || [])],
+    offhands: [...(meta.startingLoadout?.offhands || [])],
+    spells: [...(meta.startingLoadout?.spells || [])],
+    abilityItems: [...(meta.startingLoadout?.abilityItems || [])],
+    perks: [...(meta.startingLoadout?.perks || [])]
+  };
+}
+
+export function switchSelectedCharacter(meta, nextUltId) {
+  if (!nextUltId) return;
+  // Save current character's build first
+  syncActiveCharacterBuild(meta);
+  meta.selectedUltimate = nextUltId;
+  // Load target character's own dedicated build!
+  const target = getCharacterBuild(meta, nextUltId);
+  meta.startingLoadout = {
+    mainWeapons: [...(target.mainWeapons || [])],
+    offhands: [...(target.offhands || [])],
+    spells: [...(target.spells || [])],
+    abilityItems: [...(target.abilityItems || [])],
+    perks: [...(target.perks || [])]
+  };
+  validateStartingLoadout(meta);
+  syncActiveCharacterBuild(meta);
+  saveMetaSave(meta);
 }
 
 export function loadMetaSave() {
@@ -55,8 +107,15 @@ export function loadMetaSave() {
       metaStats: { ...base.metaStats, ...(parsed.metaStats || {}) },
       resonance: { ...(parsed.resonance || {}) },
       startingLoadout: { ...base.startingLoadout, ...(parsed.startingLoadout || {}) },
+      characterBuilds: { ...(parsed.characterBuilds || {}) },
       keybinds: { ...base.keybinds, ...(parsed.keybinds || {}) }
     };
+    const selKey = merged.selectedUltimate || 'ult_rampage';
+    if (!merged.characterBuilds[selKey]) {
+      merged.characterBuilds[selKey] = JSON.parse(JSON.stringify(merged.startingLoadout));
+    } else {
+      merged.startingLoadout = JSON.parse(JSON.stringify(merged.characterBuilds[selKey]));
+    }
     // Ensure all 3 Common starter weapons are always unlocked, and retroactively unlock any weapon meeting the 5 / 10 Resonance cap!
     for (const w of WEAPONS) {
       if (w.starter && !merged.unlockedWeapons.includes(w.id)) {
@@ -80,6 +139,7 @@ export function loadMetaSave() {
 
 export function saveMetaSave(meta) {
   try {
+    syncActiveCharacterBuild(meta);
     localStorage.setItem(SAVE_KEY, JSON.stringify(meta));
   } catch (e) {
     console.warn('Save failed:', e);

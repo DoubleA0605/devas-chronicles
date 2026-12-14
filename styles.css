@@ -109,19 +109,15 @@ html, body {
   pointer-events: none;
 }
 
-/* ===================== CELESTIAL TEAL-SLATE HUB SHELL ===================== */
+/* ===================== FULL-BLEED HSR SHELL ===================== */
 #meta-hub {
   position: fixed;
   inset: 0;
   z-index: 30;
-  background:
-    radial-gradient(ellipse 68% 44% at 15% 4%, rgba(217, 196, 142, 0.11), transparent 62%),
-    radial-gradient(ellipse 64% 52% at 88% 96%, rgba(44, 114, 134, 0.16), transparent 62%),
-    radial-gradient(circle at 50% 42%, rgba(22, 48, 61, 0.45), transparent 70%),
-    linear-gradient(180deg, #0d1d26 0%, #071117 100%);
+  background: #08111a;
   display: flex;
   flex-direction: column;
-  padding: 0 22px 14px;
+  padding: 0;
   overflow: hidden;
 }
 
@@ -362,8 +358,10 @@ html, body {
   position: relative;
   z-index: 2;
   flex: 1;
-  overflow-y: auto;
-  padding: 12px 4px 4px 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  padding: 0;
 }
 
 /* ===================== STEPPED-NOTCH ARCHITECTURAL PANEL FRAMES (IMAGE 4) ===================== */
@@ -1737,3 +1735,913 @@ html, body {
 .cloud-server-box { margin-top: 9px; padding-top: 8px; border-top: 1px dashed rgba(217, 196, 142, 0.25); }
 .cloud-server-box summary { font-size: 11px; color: var(--rpg-muted); cursor: pointer; user-select: none; }
 .cloud-server-box summary:hover { color: var(--rpg-gold-bright); }
+
+/* ============================================================================
+ * 1. HONKAI: STAR RAIL DIVERGENT UNIVERSE MAIN PAGE (Reference Image 1)
+ * ============================================================================ */
+.hsr-home-shell {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 70% 70% at 32% 48%, rgba(212, 175, 92, 0.18), transparent 64%),
+    radial-gradient(ellipse 60% 60% at 18% 82%, rgba(24, 52, 72, 0.45), transparent 70%),
+    linear-gradient(135deg, #121012 0%, #1c1710 46%, #0c121a 100%);
+}
+
+/* Dramatic Full-Height Active Character Key Visual on Left Stage */
+.hsr-home-hero-bg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 68%;
+  overflow: hidden;
+  pointer-events: none;
+}
+.hsr-home-hero-bg img.hero-backdrop {
+  position: absolute;
+  left: 8%;
+  top: 0;
+  height: 100%;
+  width: 78%;
+  object-fit: cover;
+  object-position: center 14%;
+  filter: contrast(1.06) saturate(1.05);
+  mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0.35) 0%, rgba(0, 0, 0, 0.96) 24%, rgba(0, 0, 0, 0.96) 72%, transparent 100%);
+  -webkit-mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0.35) 0%, rgba(0, 0, 0, 0.96) 24%, rgba(0, 0, 0, 0.96) 72%, transparent 100%);
+}
+.hsr-home-hero-bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 42% 46%, rgba(240, 206, 122, 0.14), transparent 55%),
+    linear-gradient(180deg, rgba(12, 14, 20, 0.42) 0%, transparent 22%, transparent 72%, rgba(9, 11, 16, 0.88) 100%);
+}
+
+/* Left Floating Navigation Overlay (Exact Image 1 Left Rail!) */
+.hsr-home-left {
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 340px;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 24px 28px 22px;
+  pointer-events: none;
+}
+.hsr-home-left > * { pointer-events: auto; }
+
+.hsr-home-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.hsr-home-brand-emblem {
+  width: 34px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid var(--rpg-gold);
+  background: rgba(16, 20, 28, 0.82);
+  transform: rotate(45deg);
+  flex-shrink: 0;
+}
+.hsr-home-brand-emblem img { width: 20px; height: 20px; transform: rotate(-45deg); }
+.hsr-home-brand-txt small {
+  display: block;
+  font-size: 11px;
+  letter-spacing: 1.6px;
+  color: var(--rpg-gold);
+  text-transform: uppercase;
+  font-weight: 700;
+}
+.hsr-home-brand-txt strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 19px;
+  letter-spacing: 1.4px;
+  color: #ffffff;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
+}
+
+/* Clean Left Vertical Floating Menu (Herta's Store / Inspiration Circuit style!) */
+.hsr-home-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 26px;
+  margin-bottom: auto;
+}
+.hsr-home-nav-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  background: linear-gradient(90deg, rgba(16, 20, 28, 0.72), rgba(16, 20, 28, 0.16) 82%, transparent);
+  border: none;
+  border-left: 2px solid transparent;
+  padding: 9px 18px 9px 10px;
+  color: #f4efe3;
+  font-size: 14.5px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  cursor: pointer;
+  text-align: left;
+  width: fit-content;
+  min-width: 215px;
+  transition: transform 0.14s ease, border-color 0.15s ease, background 0.15s ease;
+}
+.hsr-home-nav-item:hover {
+  transform: translateX(5px);
+  border-left-color: var(--rpg-gold-bright);
+  background: linear-gradient(90deg, rgba(36, 42, 54, 0.88), rgba(24, 30, 40, 0.25) 85%, transparent);
+  color: var(--rpg-gold-bright);
+}
+.hsr-home-nav-ico {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(14, 18, 26, 0.88);
+  border: 1px solid rgba(232, 212, 160, 0.52);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.hsr-home-nav-item small {
+  display: block;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.8px;
+  color: rgba(242, 226, 182, 0.72);
+  text-transform: uppercase;
+}
+
+/* Bottom-Left Profile & Gold Telemetry Strip (Exact Image 1 Bottom-Left!) */
+.hsr-home-footer-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  background: rgba(14, 18, 26, 0.80);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(217, 196, 142, 0.34);
+  padding: 9px 12px;
+  max-width: 310px;
+}
+.hsr-home-prof-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.hsr-home-px-badge {
+  width: 44px;
+  height: 44px;
+  background: radial-gradient(circle, rgba(217, 196, 142, 0.18), rgba(10, 14, 22, 0.95));
+  border: 1px solid var(--rpg-gold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.hsr-home-px-badge img { width: 40px; height: 40px; image-rendering: pixelated; object-fit: contain; }
+.hsr-home-name-inp {
+  width: 100%;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid rgba(217, 196, 142, 0.32);
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 700;
+  padding: 2px 0;
+  outline: none;
+}
+.hsr-home-name-inp:focus { border-bottom-color: var(--rpg-gold-bright); }
+.hsr-home-xp-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11.5px;
+  font-family: var(--font-mono);
+  color: var(--rpg-gold-bright);
+  gap: 8px;
+}
+
+/* RIGHT DIAGONAL ALABASTER-IVORY ARCHITECTURAL WING (EXACT IMAGE 1!) */
+.hsr-home-right-wrap {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 50%;
+  min-width: 520px;
+  z-index: 3;
+  pointer-events: none;
+}
+/* Crisp Golden Diagonal Edge Trim */
+.hsr-home-right-wrap::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #b89855 0%, #e8d5a3 48%, #9a7f45 100%);
+  clip-path: polygon(22% 0, 100% 0, 100% 100%, 0% 100%);
+}
+/* Warm Alabaster-Parchment Surface (Image 1 Right Panel!) */
+.hsr-home-right {
+  position: absolute;
+  inset: 0;
+  left: 6px;
+  background:
+    radial-gradient(circle at 82% 72%, rgba(196, 175, 130, 0.24), transparent 55%),
+    linear-gradient(175deg, #f3f0e8 0%, #e5dfd1 58%, #d6cebe 100%);
+  clip-path: polygon(22% 0, 100% 0, 100% 100%, 0% 100%);
+  padding: 22px 34px 24px 128px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  color: #1a1d24;
+  pointer-events: auto;
+}
+@media (max-width: 1100px) {
+  .hsr-home-right-wrap { width: 58%; min-width: 440px; }
+  .hsr-home-right { padding: 18px 22px 18px 92px; }
+}
+
+.hsr-right-top-utils {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.hsr-rules-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(24, 28, 36, 0.08);
+  border: 1px solid rgba(24, 28, 36, 0.24);
+  color: #1f242e;
+  padding: 5px 13px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  transition: background 0.14s ease;
+}
+.hsr-rules-btn:hover { background: rgba(24, 28, 36, 0.16); }
+
+.hsr-right-hero-block {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: auto 0;
+}
+.hsr-ribbon-tag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  background: linear-gradient(90deg, transparent 0%, #23262e 16%, #181b22 100%);
+  color: #f2e2b6;
+  padding: 4px 14px 4px 28px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  align-self: flex-end;
+}
+.hsr-hero-display-title {
+  margin: 0;
+  text-align: right;
+  font-family: var(--font-display);
+  font-size: 32px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: #191d26;
+  letter-spacing: 1px;
+}
+.hsr-hero-display-sub {
+  text-align: right;
+  font-size: 13px;
+  font-weight: 700;
+  color: #5c5649;
+  letter-spacing: 0.6px;
+  margin-top: -6px;
+}
+
+/* Dark Gold-Trimmed Synchronicity Level Banner (Exact Image 1!) */
+.hsr-level-banner {
+  display: grid;
+  grid-template-columns: 62px 1fr;
+  gap: 8px;
+  align-items: stretch;
+  cursor: pointer;
+  transition: transform 0.14s ease;
+}
+.hsr-level-banner:hover { transform: translateX(-3px); }
+.hsr-level-cost-box {
+  background: #ffffff;
+  border: 1.5px solid #c5b48d;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 6px;
+  overflow: hidden;
+}
+.hsr-level-cost-box span {
+  width: 100%;
+  background: #23252c;
+  color: #f2e2b6;
+  font-size: 10.5px;
+  font-weight: 800;
+  text-align: center;
+  padding: 2px 0;
+}
+.hsr-level-main-card {
+  background: linear-gradient(135deg, #272622 0%, #16171c 100%);
+  border: 2px solid #c9ae72;
+  outline: 1px solid rgba(255, 245, 215, 0.30);
+  outline-offset: -4px;
+  padding: 9px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #f3e4bc;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+}
+.hsr-level-main-card .lv-meta small {
+  display: block;
+  font-size: 11px;
+  color: #c5b694;
+  letter-spacing: 0.6px;
+}
+.hsr-level-main-card .lv-num {
+  font-family: var(--font-display);
+  font-size: 34px;
+  font-weight: 800;
+  color: #f5e5ba;
+  line-height: 1;
+}
+
+/* Two Side-by-Side Metric Cards (Gallery of Possibilities / Computing Array!) */
+.hsr-metric-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.hsr-metric-card {
+  background: #f9f7f2;
+  border: 1px solid #c8beaa;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform 0.14s ease, border-color 0.14s ease;
+}
+.hsr-metric-card:hover { transform: translateY(-2px); border-color: #9e8244; }
+.hsr-metric-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  gap: 8px;
+}
+.hsr-metric-top strong {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #1c2029;
+  text-align: right;
+  line-height: 1.25;
+}
+.hsr-metric-top small {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #6b6558;
+}
+.hsr-metric-foot {
+  background: #2b2a29;
+  color: #f2e2b6;
+  text-align: right;
+  padding: 4px 12px;
+  font-size: 12px;
+  font-weight: 800;
+  font-family: var(--font-mono);
+}
+
+/* Bottom-Right Dual Launch Controls (Single Play + Multiplayer Room) */
+.hsr-home-launch-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.hsr-solo-ai-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #4a453b;
+}
+.hsr-solo-ai-pills { display: flex; gap: 4px; }
+.hsr-solo-ai-pill {
+  background: rgba(24, 28, 36, 0.08);
+  border: 1px solid rgba(24, 28, 36, 0.24);
+  color: #2c313d;
+  padding: 3px 9px;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.hsr-solo-ai-pill.active {
+  background: #1b2430;
+  border-color: #b5944c;
+  color: #f2e2b6;
+}
+
+/* Secondary Multiplayer Button right beneath Single Play CTA */
+.hsr-coop-entry-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 20px;
+  font-family: var(--font-display);
+  font-size: 14.5px;
+  font-weight: 800;
+  letter-spacing: 1.4px;
+  color: #f4e4bc;
+  background: linear-gradient(180deg, #1d2c38 0%, #101b24 100%);
+  border: 1.5px solid #bfa363;
+  outline: 1px solid rgba(242, 226, 182, 0.24);
+  outline-offset: -4px;
+  cursor: pointer;
+  transition: transform 0.14s ease, filter 0.14s ease;
+}
+.hsr-coop-entry-btn::before { content: "▸"; opacity: 0.72; }
+.hsr-coop-entry-btn::after { content: "◂"; opacity: 0.72; }
+.hsr-coop-entry-btn:hover { filter: brightness(1.14); transform: translateY(-1px); }
+
+/* ============================================================================
+ * 2. SHARED SUB-PAGE COSMIC SHELL & HEADER (Character / Store / Co-op / Settings)
+ * ============================================================================ */
+.hsr-subpage {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 68% 50% at 50% 42%, rgba(36, 68, 108, 0.34), transparent 68%),
+    radial-gradient(ellipse 46% 36% at 15% 12%, rgba(217, 196, 142, 0.09), transparent 62%),
+    linear-gradient(180deg, #0b1626 0%, #070e19 100%);
+}
+.hsr-subpage-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 10px 22px;
+  min-height: 54px;
+  background: rgba(9, 17, 29, 0.76);
+  border-bottom: 1px solid rgba(217, 196, 142, 0.26);
+  flex-shrink: 0;
+}
+.hsr-subpage-title {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+.hsr-subpage-title small {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 1.4px;
+  color: var(--rpg-gold);
+  text-transform: uppercase;
+  font-weight: 700;
+}
+.hsr-subpage-title strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 16.5px;
+  letter-spacing: 0.8px;
+  color: #ffffff;
+}
+.hsr-subpage-actions {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.hsr-close-x {
+  width: 36px;
+  height: 36px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(217, 196, 142, 0.38);
+  color: var(--rpg-ivory);
+  font-size: 18px;
+  font-weight: 400;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+.hsr-close-x:hover {
+  background: rgba(217, 196, 142, 0.16);
+  border-color: var(--rpg-gold-bright);
+  color: var(--rpg-gold-bright);
+}
+
+/* ============================================================================
+ * 3. HONKAI: STAR RAIL CHARACTER PAGE (Images 2 & 3 — Anaxa Details + Blade Ring!)
+ * ============================================================================ */
+.hsr-char-layout {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 74px 168px minmax(0, 1fr) 338px;
+  overflow: hidden;
+}
+@media (max-width: 1180px) {
+  .hsr-char-layout { grid-template-columns: 68px 142px minmax(0, 1fr) 300px; }
+}
+
+/* Far-Left Circular 15-Hero Portrait Rail (Exact Images 2 & 3!) */
+.hsr-roster-rail {
+  background: rgba(7, 13, 24, 0.64);
+  border-right: 1px solid rgba(217, 196, 142, 0.16);
+  padding: 10px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  overflow-y: auto;
+}
+.hsr-roster-orb {
+  position: relative;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  padding: 2px;
+  border: 2px solid rgba(255, 255, 255, 0.22);
+  background: #0d1626;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+.hsr-roster-orb:hover { transform: scale(1.07); border-color: var(--rpg-gold); }
+.hsr-roster-orb.active {
+  border-color: var(--rpg-gold-bright);
+  box-shadow: 0 0 14px rgba(242, 226, 182, 0.58);
+  transform: scale(1.06);
+}
+.hsr-roster-orb img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: center 14%;
+  display: block;
+}
+.hsr-roster-orb.active::after {
+  content: "✦";
+  position: absolute;
+  top: -4px;
+  right: -3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #141e2e;
+  border: 1px solid var(--rpg-gold-bright);
+  color: var(--rpg-gold-bright);
+  font-size: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Inner-Left Vertical Sub-Page Menu (Details / Weapons / Perks / Traces) */
+.hsr-char-nav {
+  padding: 22px 10px 14px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-right: 1px solid rgba(255, 255, 255, 0.06);
+}
+.hsr-char-nav-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: transparent;
+  border: none;
+  border-left: 2px solid transparent;
+  padding: 10px 10px;
+  color: var(--rpg-muted);
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  cursor: pointer;
+  text-align: left;
+  transition: color 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+}
+.hsr-char-nav-btn:hover { color: #ffffff; background: rgba(255, 255, 255, 0.04); }
+.hsr-char-nav-btn.active {
+  color: var(--rpg-gold-bright);
+  border-left-color: var(--rpg-gold-bright);
+  background: linear-gradient(90deg, rgba(217, 196, 142, 0.15), transparent);
+}
+.hsr-char-nav-btn small { display: block; font-size: 9.5px; font-weight: 600; color: rgba(147, 174, 188, 0.78); letter-spacing: 0.7px; text-transform: uppercase; }
+
+/* Center Stage Area */
+.hsr-char-center {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Details Sub-View: Luminous Cosmic Pedestal Stage (Exact Image 3 Anaxa Stage!) */
+.hsr-cosmic-stage {
+  position: relative;
+  flex: 1;
+  min-height: 460px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+/* Glowing Elliptical Cosmic Floor Platform Ring (Image 3!) */
+.hsr-cosmic-stage::after {
+  content: "";
+  position: absolute;
+  bottom: 58px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 84%;
+  height: 92px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(168, 212, 255, 0.24) 0%, rgba(103, 180, 240, 0.09) 55%, transparent 74%);
+  border: 1.5px solid rgba(218, 232, 255, 0.34);
+  box-shadow: 0 0 38px rgba(120, 186, 255, 0.18), inset 0 0 24px rgba(255, 255, 255, 0.08);
+  pointer-events: none;
+}
+.hsr-stage-duo {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 26px;
+  padding-bottom: 18px;
+}
+.hsr-stage-portrait-card {
+  width: 268px;
+  height: 368px;
+  border: 1.5px solid rgba(242, 226, 182, 0.65);
+  overflow: hidden;
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.68), 0 0 28px rgba(217, 196, 142, 0.16);
+  background: #09121e;
+}
+.hsr-stage-portrait-card img { width: 100%; height: 100%; object-fit: cover; object-position: center 14%; display: block; }
+
+.hsr-stage-pixel-figure {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.hsr-stage-pixel-figure img {
+  width: 220px;
+  height: 220px;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  object-fit: contain;
+  filter: drop-shadow(0 14px 20px rgba(0, 0, 0, 0.78));
+}
+.hsr-stage-pixel-tag {
+  font-size: 10.5px;
+  font-family: var(--font-mono);
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: var(--rpg-gold-bright);
+  background: rgba(9, 17, 29, 0.82);
+  border: 1px solid rgba(217, 196, 142, 0.45);
+  padding: 2px 10px;
+}
+
+/* Right Column inside Character Page (Stats / Spec / Active Effects) */
+.hsr-char-right {
+  background: rgba(9, 17, 29, 0.72);
+  border-left: 1px solid rgba(217, 196, 142, 0.22);
+  padding: 16px 18px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.hsr-stat-table {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(217, 196, 142, 0.18);
+  padding: 6px 10px;
+}
+.hsr-stat-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 2px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: 12.5px;
+}
+.hsr-stat-row:last-child { border-bottom: none; }
+.hsr-stat-row span { color: var(--rpg-muted); display: inline-flex; align-items: center; gap: 6px; }
+.hsr-stat-row b { color: #ffffff; font-weight: 800; font-family: var(--font-mono); }
+
+/* BLADE-INSPIRED ORBITAL RELIC / PERK BUILD RING (Reference Image 2!) */
+.hsr-orbit-stage {
+  position: relative;
+  width: 100%;
+  height: 296px;
+  margin: 2px 0 10px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.hsr-orbit-ring-outer {
+  position: absolute;
+  width: 224px;
+  height: 224px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(190, 214, 255, 0.34);
+  box-shadow: 0 0 28px rgba(103, 199, 232, 0.16), inset 0 0 24px rgba(217, 196, 142, 0.10);
+}
+.hsr-orbit-ring-inner {
+  position: absolute;
+  width: 146px;
+  height: 146px;
+  border-radius: 50%;
+  border: 1.5px dashed rgba(242, 226, 182, 0.44);
+}
+.hsr-orbit-core {
+  position: relative;
+  z-index: 2;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(217, 196, 142, 0.18), rgba(9, 17, 29, 0.92));
+  border: 1.5px solid var(--rpg-gold);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.hsr-orbit-core img { width: 58px; height: 58px; image-rendering: pixelated; object-fit: contain; }
+.hsr-orbit-core small { font-size: 9.5px; color: var(--rpg-gold-bright); font-weight: 800; }
+
+.hsr-orbit-node {
+  position: absolute;
+  z-index: 3;
+  width: 66px;
+  height: 66px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 42% 35%, rgba(44, 72, 108, 0.92), rgba(14, 24, 42, 0.96));
+  border: 2px solid rgba(186, 152, 255, 0.65);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.56);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+.hsr-orbit-node:hover { transform: scale(1.09); border-color: var(--rpg-gold-bright); box-shadow: 0 0 18px rgba(242, 226, 182, 0.42); }
+.hsr-orbit-node.empty { border-style: dashed; border-color: rgba(147, 174, 188, 0.42); opacity: 0.72; }
+.hsr-orbit-node .orb-lbl {
+  position: absolute;
+  bottom: -17px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  background: rgba(8, 15, 26, 0.92);
+  border: 1px solid rgba(217, 196, 142, 0.36);
+  padding: 1px 7px;
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--rpg-gold-bright);
+}
+.hsr-orbit-node .orb-rm {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--rpg-crimson);
+  color: #fff;
+  border: 1px solid #fff;
+  font-size: 9px;
+  font-weight: 900;
+  line-height: 15px;
+  text-align: center;
+  padding: 0;
+  cursor: pointer;
+}
+
+/* Orbital node positions around center (296px tall box) */
+.hsr-orbit-node.pos-tl { left: calc(50% - 148px); top: 24px; }
+.hsr-orbit-node.pos-tr { left: calc(50% + 82px);  top: 24px; }
+.hsr-orbit-node.pos-ml { left: calc(50% - 178px); top: 118px; }
+.hsr-orbit-node.pos-mr { left: calc(50% + 112px); top: 118px; }
+.hsr-orbit-node.pos-bl { left: calc(50% - 134px); top: 204px; }
+.hsr-orbit-node.pos-br { left: calc(50% + 68px);  top: 204px; }
+
+/* Filter Bar & Owned Build Grid inside Character Perks / Store */
+.hsr-filter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(217, 196, 142, 0.20);
+}
+.hsr-filter-tabs { display: flex; gap: 5px; flex-wrap: wrap; }
+.hsr-filter-tab {
+  background: rgba(14, 26, 40, 0.85);
+  border: 1px solid rgba(217, 196, 142, 0.25);
+  color: var(--rpg-muted);
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.hsr-filter-tab.active {
+  background: linear-gradient(180deg, #f2e4bd 0%, #d8c189 100%);
+  border-color: #fff4d6;
+  color: var(--rpg-ink);
+  font-weight: 800;
+}
+
+.hsr-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(134px, 1fr));
+  gap: 8px;
+}
+
+/* ============================================================================
+ * 4. DEDICATED KINGDOM STORE & MULTIPLAYER CO-OP SUB-PAGES
+ * ============================================================================ */
+.hsr-store-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 330px;
+  gap: 16px;
+  padding: 14px 22px;
+  overflow: hidden;
+}
+.hsr-store-left {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.hsr-coop-body {
+  flex: 1;
+  min-height: 0;
+  padding: 14px 22px;
+  overflow-y: auto;
+}
+
+#rules-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(6, 15, 21, 0.84);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
