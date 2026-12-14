@@ -304,57 +304,119 @@ export function renderCharacterPage(ui, container) {
   let rightHtml = '';
 
   if (sub === 'details') {
+    const powerScore = Math.round(
+      st.maxHp * 2.5 +
+      st.def * 8 +
+      (st.meleeStr + st.bowStr + st.wandStr) * 4 +
+      st.baseMana * 0.04 +
+      costUsed * 35 +
+      meta.metaLevel * 18
+    );
+    const eqWeapons = lo.mainWeapons.map(id => WEAPON_MAP[id]).filter(Boolean);
+    const primaryWpn = eqWeapons[0] || FIST_WEAPON;
+    const secondWpn = eqWeapons[1] || (lo.offhands[0] ? WEAPON_MAP[lo.offhands[0]] : null);
+    const firstSpell = lo.spells[0] ? SPELL_MAP[lo.spells[0]] : null;
+    const firstAb = lo.abilityItems[0] ? ABILITY_ITEM_MAP[lo.abilityItems[0]] : null;
+    const firstPerk = lo.perks[0] ? PERK_MAP[lo.perks[0]] : null;
+    const slot3Item = firstSpell || firstAb || firstPerk;
+
     centerHtml = `
-      <div class="hsr-cosmic-stage">
-        <div class="hsr-stage-duo">
-          <div class="hsr-stage-portrait-card" style="border-color:${ult.color}aa">
-            <img src="${ult.portrait}" alt="${ult.heroTitle || ult.name}" />
-          </div>
-          <div class="hsr-stage-pixel-figure">
-            <img src="${getHeroIconUrl(ult.id, 0)}" alt="${ult.name} 256×256" />
-            <span class="hsr-stage-pixel-tag">256×256 · 16-FRAME PIXEL</span>
+      <div class="hsr-splash-center">
+        <div class="hsr-power-crest">
+          <div class="hsr-power-num">${powerScore}</div>
+          <div class="hsr-power-line">
+            <span class="spear-l"></span>
+            <span class="hsr-power-lbl">COMBAT POWER · 戰力</span>
+            <span class="spear-r"></span>
           </div>
         </div>
       </div>
     `;
-    rightHtml = `
-      <div>
-        <div style="font-size:11px;font-weight:800;letter-spacing:1.4px;color:${ult.color};text-transform:uppercase;">${ult.heroEn || 'HERO'}</div>
-        <h2 style="margin:2px 0 0;font-family:var(--font-display);font-size:22px;color:#fff;">${ult.heroTitle || ult.name}</h2>
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-top:4px;">
-          <span style="color:var(--rpg-gold-bright);font-size:12px;letter-spacing:2px;">✦ ✦ ✦ ✦ ✦</span>
-          <span style="font-family:var(--font-mono);font-weight:800;color:var(--rpg-ivory);">Lv.${meta.metaLevel}</span>
-        </div>
-      </div>
-      <div class="ornate-divider" style="margin:2px 0;"></div>
 
-      <div class="hsr-stat-table">
-        <div class="hsr-stat-row"><span>${ico('hud_heart', 'xs')} 生命 HP</span><b style="color:#fc8181">${st.maxHp}</b></div>
-        <div class="hsr-stat-row"><span>${ico('eff_sword', 'xs')} 主武威力 (${wpn.name})</span><b style="color:var(--rpg-gold-bright)">${primaryAtkStr}</b></div>
-        <div class="hsr-stat-row"><span>${ico('eff_shield', 'xs')} 防禦 DEF</span><b style="color:#8cd8f5">${Math.round(st.def)} (${defRed}%)</b></div>
-        <div class="hsr-stat-row"><span>${ico('ico_speed', 'xs')} 移速 / 攻速</span><b>${Math.round(st.speedPct)}% · ${rateStr}</b></div>
-        <div class="hsr-stat-row"><span>${ico('cat_mana', 'xs')} 魔力 BaseMana</span><b style="color:#d6bcfa">${st.baseMana}</b></div>
-        <div class="hsr-stat-row"><span>${ico('ico_stamina', 'xs')} 耐力 Stamina</span><b style="color:#fef08a">${st.maxStamina}</b></div>
-        <div class="hsr-stat-row"><span>${ico('cat_weapon', 'xs')} 近 / 弓 / 杖 STR</span><b>${Math.round(st.meleeStr)} / ${Math.round(st.bowStr)} / ${Math.round(st.wandStr)}</b></div>
+    rightHtml = `
+      <div class="hsr-dossier-head">
+        <div style="min-width:0;flex:1;">
+          <div class="hsr-dossier-en">${ult.heroEn || 'HERO'}</div>
+          <h2 class="hsr-dossier-name">${ult.heroTitle || ult.name}</h2>
+        </div>
+        <div class="hsr-dossier-rank" style="color:${ult.color}">SSR</div>
+      </div>
+      <div class="hsr-dossier-rule" style="--hero-col:${ult.color}"></div>
+
+      <div class="hsr-dossier-tags">
+        <span>${ult.name.split(' ')[0]}</span>
+        <span>${primaryWpn.name}</span>
+        <span>${costUsed}/${maxCost} Cost</span>
+      </div>
+
+      <!-- 4 Diamond Trait Medallions (Reference Image Style!) -->
+      <div class="hsr-diamond-row">
+        <button class="hsr-diamond-medallion" data-char-sub-jump="weapons" title="主手兵裝：${primaryWpn.name}">
+          <span>${ico(primaryWpn.sprite, 'xs')}</span>
+        </button>
+        <button class="hsr-diamond-medallion" data-char-sub-jump="perks" title="天賦配置：已裝 ${lo.perks.length} 項">
+          <span>${ico('cat_perk', 'xs')}</span>
+        </button>
+        <button class="hsr-diamond-medallion" data-char-sub-jump="perks" title="戰術法術：已裝 ${lo.spells.length}/3">
+          <span>${ico('cat_spell', 'xs')}</span>
+        </button>
+        <button class="hsr-diamond-medallion" data-char-sub-jump="traces" title="六維天賦配點">
+          <span>${ico('hud_ult', 'xs')}</span>
+        </button>
+      </div>
+
+      <!-- Level Plate with '+' Traces Jump Button -->
+      <div class="hsr-dossier-lv-bar">
+        <div class="lv-left">
+          <small>LV.</small>
+          <strong>${meta.metaLevel}</strong>
+          <span>/ 1000</span>
+        </div>
+        <button class="hsr-lv-plus-btn" data-char-sub-jump="traces" title="前往六維天賦配點">＋</button>
+      </div>
+
+      <!-- Translucent Obsidian Stats Frame -->
+      <div class="hsr-dossier-stats">
+        <div class="hsr-stat-row"><span>${ico('hud_heart', 'xs')} HP</span><b>${st.maxHp}</b></div>
+        <div class="hsr-stat-row"><span>${ico('eff_sword', 'xs')} ATK · 主武威力</span><b style="color:var(--rpg-gold-bright)">${primaryAtkStr}</b></div>
+        <div class="hsr-stat-row"><span>${ico('eff_shield', 'xs')} DEF · 物理減傷</span><b>${Math.round(st.def)} (${defRed}%)</b></div>
+        <div class="hsr-stat-row"><span>${ico('ico_speed', 'xs')} SPD · 移速 / 頻率</span><b>${Math.round(st.speedPct)}% · ${rateStr}</b></div>
+        <div class="hsr-stat-row"><span>${ico('cat_mana', 'xs')} MANA · 基礎魔力</span><b>${st.baseMana}</b></div>
+        <div class="hsr-stat-row"><span>${ico('cat_weapon', 'xs')} STR · 近 / 弓 / 杖</span><b>${Math.round(st.meleeStr)} / ${Math.round(st.bowStr)} / ${Math.round(st.wandStr)}</b></div>
       </div>
       ${activeEms ? `<div class="live-em-row">${activeEms}</div>` : ''}
 
-      <div class="val-spec-ab" style="border-left-color:${ult.color}">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:3px;">
-          <span class="ab-trig" style="color:${ult.color}">【終極大絕 [Q]】${ult.name}</span>
-          <span class="pill gold" style="padding:1px 7px;font-size:10px;white-space:nowrap;flex-shrink:0;">EN ${ult.chargeCost}</span>
+      <!-- 4 Square Skill & Loadout Icon Dock (Reference Image Bottom-Right!) -->
+      <div class="hsr-skill-dock">
+        <div class="hsr-skill-tile active" style="border-color:${ult.color}" title="[Q] ${ult.name}：${ult.desc}">
+          ${ico(ult.icon, 'md')}
+          <span class="sk-lv">Q</span>
         </div>
-        ${ult.heroQuote ? `<div style="font-style:italic;color:var(--rpg-gold-bright);font-size:11.5px;margin-bottom:4px;">${ult.heroQuote}</div>` : ''}
-        <div style="font-size:12px;line-height:1.5;color:var(--rpg-ivory);">${ult.desc}</div>
+        <div class="hsr-skill-tile" data-char-sub-jump="weapons" title="主武：${primaryWpn.name}">
+          ${ico(primaryWpn.sprite, 'md')}
+          <span class="sk-lv">1</span>
+        </div>
+        <div class="hsr-skill-tile ${secondWpn ? '' : 'empty'}" data-char-sub-jump="weapons" title="${secondWpn ? secondWpn.name : '點擊配置副武 / 副手'}">
+          ${ico(secondWpn ? secondWpn.sprite : 'cat_shield', 'md')}
+          <span class="sk-lv">2</span>
+        </div>
+        <div class="hsr-skill-tile ${slot3Item ? '' : 'empty'}" data-char-sub-jump="perks" title="${slot3Item ? slot3Item.name : '點擊配置天賦與法術'}">
+          ${ico(slot3Item ? slot3Item.icon : 'cat_perk', 'md')}
+          <span class="sk-lv">${lo.perks.length}</span>
+        </div>
       </div>
 
-      <div style="display:flex;flex-direction:column;gap:7px;margin-top:auto;padding-top:8px;">
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
-          <button class="rpg-btn" data-char-sub-jump="weapons">${ico('cat_weapon', 'xs')} 配置兵裝</button>
-          <button class="rpg-btn" data-char-sub-jump="perks">${ico('cat_perk', 'xs')} 天賦流派</button>
+      <div class="hsr-dossier-ult-note" style="border-left-color:${ult.color}">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:2px;">
+          <b style="color:${ult.color};font-size:12px;">[Q] ${ult.name}</b>
+          <span class="pill gold" style="padding:1px 6px;font-size:10px;white-space:nowrap;flex-shrink:0;">EN ${ult.chargeCost}</span>
         </div>
-        <button class="rpg-btn gold" id="btn-char-deploy-solo" style="padding:10px;">以「${ult.heroTitle || ult.name}」單人出征 ▸</button>
+        <div style="font-size:11.5px;line-height:1.45;color:var(--rpg-ivory);">${ult.desc}</div>
       </div>
+
+      <button class="lobby-big-start-btn" id="btn-char-deploy-solo" style="padding:11px 16px;font-size:14px;margin-top:auto;">
+        <span>以「${ult.heroTitle || ult.name}」單人出征</span>
+      </button>
     `;
   } else if (sub === 'weapons') {
     const wCat = ui.charWeaponCat || 'all';
@@ -634,8 +696,16 @@ export function renderCharacterPage(ui, container) {
     `;
   }
 
+  const isSplash = sub === 'details';
   container.innerHTML = `
-    <div class="hsr-subpage">
+    <div class="hsr-subpage ${isSplash ? 'is-details-splash' : ''}" style="--hero-col:${ult.color || '#d9c48e'}">
+      ${isSplash ? `
+        <div class="hsr-detail-splash-bg">
+          <img class="splash-ambient" src="${ult.portrait}" alt="" />
+          <img class="splash-hero-art" src="${ult.portrait}" alt="${ult.heroTitle || ult.name}" />
+          <div class="splash-vignette"></div>
+        </div>
+      ` : ''}
       <header class="hsr-subpage-header">
         <div class="hsr-subpage-title">
           <span class="rpg-crest" style="width:28px;height:28px;">${ico(ult.icon, 'xs')}</span>
@@ -784,8 +854,16 @@ export function renderStorePage(ui, container) {
   const selItem = catalog.find(x => x.id === ui.inspectedShop.id) || catalog[0];
   const selOwned = selItem && unlockedList.includes(selItem.id);
 
+  const isSplash = sub === 'details';
   container.innerHTML = `
-    <div class="hsr-subpage">
+    <div class="hsr-subpage ${isSplash ? 'is-details-splash' : ''}" style="--hero-col:${ult.color || '#d9c48e'}">
+      ${isSplash ? `
+        <div class="hsr-detail-splash-bg">
+          <img class="splash-ambient" src="${ult.portrait}" alt="" />
+          <img class="splash-hero-art" src="${ult.portrait}" alt="${ult.heroTitle || ult.name}" />
+          <div class="splash-vignette"></div>
+        </div>
+      ` : ''}
       <header class="hsr-subpage-header">
         <div class="hsr-subpage-title">
           <span class="rpg-crest" style="width:28px;height:28px;">${ico('ico_gold', 'xs')}</span>
@@ -1067,8 +1145,16 @@ export function renderCoopRoomPage(ui, container) {
       </div>
     `;
 
+  const isSplash = sub === 'details';
   container.innerHTML = `
-    <div class="hsr-subpage">
+    <div class="hsr-subpage ${isSplash ? 'is-details-splash' : ''}" style="--hero-col:${ult.color || '#d9c48e'}">
+      ${isSplash ? `
+        <div class="hsr-detail-splash-bg">
+          <img class="splash-ambient" src="${ult.portrait}" alt="" />
+          <img class="splash-hero-art" src="${ult.portrait}" alt="${ult.heroTitle || ult.name}" />
+          <div class="splash-vignette"></div>
+        </div>
+      ` : ''}
       <header class="hsr-subpage-header">
         <div class="hsr-subpage-title">
           <span class="rpg-crest" style="width:28px;height:28px;">${ico('flag_blue', 'xs')}</span>
@@ -1253,8 +1339,16 @@ export function renderSettingsPage(ui, container) {
     ['perksMenu', 'cat_perk', '已解鎖天賦秘典獨立頁'],
     ['manaCharge', 'cat_mana', '長按突破 BaseMana 強行聚魔']
   ];
+  const isSplash = sub === 'details';
   container.innerHTML = `
-    <div class="hsr-subpage">
+    <div class="hsr-subpage ${isSplash ? 'is-details-splash' : ''}" style="--hero-col:${ult.color || '#d9c48e'}">
+      ${isSplash ? `
+        <div class="hsr-detail-splash-bg">
+          <img class="splash-ambient" src="${ult.portrait}" alt="" />
+          <img class="splash-hero-art" src="${ult.portrait}" alt="${ult.heroTitle || ult.name}" />
+          <div class="splash-vignette"></div>
+        </div>
+      ` : ''}
       <header class="hsr-subpage-header">
         <div class="hsr-subpage-title">
           <span class="rpg-crest" style="width:28px;height:28px;">${ico('cat_support', 'xs')}</span>
